@@ -21,7 +21,10 @@
         "center": true,
         "visible": false,
         "minWidth": 900,
-        "minHeight": 600
+        "minHeight": 600,
+        "maxWidth": 1180,
+        "maxHeight": 760,
+        "maximizable": false
       },
       {
         "label": "pet",

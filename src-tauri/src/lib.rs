@@ -40,10 +40,11 @@ use pluto_core::usage::{self, UsageService};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
-/// What the dashboard window remembers between runs: size, place, maximized. Not whether it was
-/// showing (Pluto decides that at startup: hidden for `--hidden`, shown otherwise).
+/// What the dashboard window remembers between runs: size and place. Not whether it was showing
+/// (Pluto decides that at startup: hidden for `--hidden`, shown otherwise), and not maximized: the
+/// window opens at its largest size and can only be made smaller (owner 2026-11-29).
 fn window_state_flags() -> StateFlags {
-    StateFlags::all() - StateFlags::VISIBLE
+    StateFlags::all() - StateFlags::VISIBLE - StateFlags::MAXIMIZED
 }
 
 /// Putting the dashboard away (closing it, the pet's double click, the shortcut) locks the diary,

@@ -36,7 +36,7 @@ export function FocusTile({ className }: { className?: string }) {
     return (
       <Tile title="Focus" className={className} bodyClassName="flex flex-col justify-center gap-4 p-5">
         <div id="focus-tile" className="flex items-baseline justify-between gap-3">
-          <span className="text-4xl font-semibold tabular-nums tracking-tight" role="timer" aria-label="Time left">{clock(remaining)}</span>
+          <span className="text-3xl font-semibold tabular-nums tracking-tight" role="timer" aria-label="Time left">{clock(remaining)}</span>
           <span className="min-w-0 truncate text-[13px] text-muted-foreground">{paused ? "Paused · " : ""}{what}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
@@ -54,7 +54,7 @@ export function FocusTile({ className }: { className?: string }) {
   return (
     <Tile title="Focus" className={className} bodyClassName="flex flex-col justify-center gap-4 p-5">
       <div id="focus-tile" className="flex items-center justify-between gap-3">
-        <span className="text-4xl font-semibold tabular-nums tracking-tight">{minutes}:00</span>
+        <span className="text-3xl font-semibold tabular-nums tracking-tight">{minutes}:00</span>
         <FocusLength minutes={minutes} onChange={(m) => void set(m)} />
       </div>
       <div className="flex gap-1.5" role="group" aria-label="Quick lengths">

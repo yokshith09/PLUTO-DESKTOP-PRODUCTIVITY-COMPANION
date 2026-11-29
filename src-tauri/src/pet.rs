@@ -238,6 +238,12 @@ pub fn follow_step(at: (f64, f64), target: (f64, f64), dt_ms: f64) -> (f64, f64)
     (at.0 + (target.0 - at.0) * f, at.1 + (target.1 - at.1) * f)
 }
 
+/// Should the pet trail the pointer this tick? Only while following is on, no drag is on and
+/// Tab Tantrum hasn't moved it aside. The window being laid out at card size does not pause it.
+pub fn follow_active(following: bool, holding: bool, parked: bool) -> bool {
+    following && !holding && !parked
+}
+
 /// `pet.follow_pointer` (off by default).
 fn follow_pointer(all: &std::collections::BTreeMap<String, Value>) -> bool {
     all.get("pet.follow_pointer")
@@ -1116,7 +1122,7 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
     }
     {
         // "Follow my pointer" (off by default): the window trails the pointer, just beside it, so
-        // the pet never covers what you click. Paused while the card or a bubble is open, during a
+        // the pet never covers what you click. Paused during a
         // drag and while Tab Tantrum has moved the pet aside. Nothing runs when it is off.
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
@@ -1127,11 +1133,14 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
                 else {
                     continue;
                 };
-                if !state.following.load(Ordering::SeqCst)
-                    || state.holding.load(Ordering::SeqCst)
-                    || state.expanded.load(Ordering::SeqCst)
-                    || state.parked.load(Ordering::SeqCst)
-                    || !w.is_visible().unwrap_or(false)
+                // Not paused by `expanded`: the page keeps the window laid out at pet-and-card
+                // size all the time (2026-11-02), so it is always "expanded" and the pet never
+                // moved (owner 2026-11-29: "Follow my pointer - not working").
+                if !follow_active(
+                    state.following.load(Ordering::SeqCst),
+                    state.holding.load(Ordering::SeqCst),
+                    state.parked.load(Ordering::SeqCst),
+                ) || !w.is_visible().unwrap_or(false)
                 {
                     at = None;
                     continue;
@@ -1305,6 +1314,14 @@ mod tests {
             at = follow_step(at, (100.0, 50.0), 30.0);
         }
         assert!((at.0 - 100.0).abs() < 0.5 && (at.1 - 50.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn following_runs_unless_dragging_or_parked() {
+        assert!(follow_active(true, false, false));
+        assert!(!follow_active(false, false, false));
+        assert!(!follow_active(true, true, false));
+        assert!(!follow_active(true, false, true));
     }
 
     #[test]

@@ -496,3 +496,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-11-21: website motion (3D Pluto, orbit scene, scroll effects; reduced motion respected); Mira and Raja deleted from the app; "Orbit" name checked, not adopted.
 - 2026-11-20 (evening): PW website built, not deployed: live pet demo, real app screens, Coming next sketches for P5 and P5b (no AI), five characters, the app's five colours. Counter still to do.
 - 2026-11-20: Tab Tantrum and Open tabs fixed (Unverified). New phase PW: website plus anonymous user counter, before P5. P5b now also has clipboard history, game mode, keep-awake, call mode. FS-1 back in the current version.
+- 2026-11-29: owner test of 0.6.1: Follow my pointer fixed, dashboard window capped at its opening size, U-5 free tile resize restored, pet age card first on Character. Next: P5 item 4.
