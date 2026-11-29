@@ -853,6 +853,8 @@ describe("task upgrades (FR-106..FR-109)", () => {
     await user.click(within(dialog).getByRole("radio", { name: "Chosen days" }));
     // Days are clicked on the month calendar (U-3); the next one may be in next month.
     const cal = within(dialog).getByRole("group", { name: "Calendar" });
+    // The calendar opens on the task's own month; near a month's end that is next month.
+    if (!within(cal).queryByRole("button", { name: /, today$/ })) await user.click(within(cal).getByRole("button", { name: "Previous month" }));
     await user.click(within(cal).getByRole("button", { name: /, today$/ }));
     const next = new Date();
     next.setDate(next.getDate() + 2);

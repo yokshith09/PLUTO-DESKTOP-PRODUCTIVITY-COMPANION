@@ -1,0 +1,16 @@
+{
+  "shopping, one per line": "Oats\nPeanut butter\nBananas",
+  "checklist with ticks": "- [ ] milk\n\n- [x] eggs\n\n- [ ] bread",
+  "nested checklist": "- [ ] Trip\n\n  - [ ] passport\n\n  - [x] tickets\n\n- [ ] taxi",
+  "headings and paragraphs": "# Physics\n\nWeek 3 notes.\n\n## Forces\n\nNewton's second law.\n\n### Example\n\nF = ma",
+  "bullets, star bullets and numbers": "- one\n- two\n\n\n- star a\n- star b\n\n1. first\n2. second\n3. third",
+  "bold, italic, code": "Some **bold**, some *italic*, some *star italic* and `inline code`.",
+  "code block": "Run this:\n\n```\npnpm test\ncargo test\n```\n\nThen push.",
+  "link and bare address": "See the course and https://example.com today.",
+  "quote": "> Stay hungry.\n\nSaid someone.",
+  "mixed lines and list": "Oats\nPeanut butter\n\n- [ ] milk\n\n- [ ] eggs",
+  "special characters": "Price: 5 \\* 3 = 15 \\\\ path C:\\\\Uni\\\\notes #not-a-heading 1. not a list? &lt;b&gt;tag&lt;/b&gt; & done_now",
+  "empty lines and trailing space": "Line one\nLine two\n\nAfter gap",
+  "horizontal rule": "Above\n\n---\n\nBelow",
+  "unicode": "Café ☕ – naïve 日本語 🐻"
+}

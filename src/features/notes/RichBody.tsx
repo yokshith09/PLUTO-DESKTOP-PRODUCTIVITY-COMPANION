@@ -1,11 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { EditorContent, Extension, useEditor, type Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import TaskList from "@tiptap/extension-task-list";
-import TaskItem from "@tiptap/extension-task-item";
-import Placeholder from "@tiptap/extension-placeholder";
-import HardBreak from "@tiptap/extension-hard-break";
-import { Markdown } from "tiptap-markdown";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Placeholder } from "@tiptap/extensions";
+import { getMarkdown, noteExtensions } from "./editorSetup";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { checkCount } from "./format";
@@ -38,7 +34,6 @@ function apply(editor: Editor, k: RichKind) {
   else c.toggleTaskList().run();
 }
 
-const getMarkdown = (e: Editor): string => (e.storage as { markdown: { getMarkdown: () => string } }).markdown.getMarkdown();
 
 /** Ticked items sink to the bottom of their list; an unticked one rises above the ticked ones. */
 function sinkTicked(editor: Editor) {
@@ -59,38 +54,6 @@ function sinkTicked(editor: Editor) {
   return changed;
 }
 
-/**
- * Notes are written one thing per line ("Oats\nPeanut butter"). In Markdown a single line break is
- * a space, which would run such a note into one line; here it stays a line break and is saved
- * back as a plain line break, so the note's text does not change.
- */
-const LineBreak = HardBreak.extend({
-  addStorage() {
-    return { markdown: { serialize(state: { write: (s: string) => void }) { state.write("\n"); }, parse: {} } };
-  },
-});
-
-/** Ctrl/Cmd+Enter ticks the checklist line you are on. */
-const TickShortcut = Extension.create({
-  name: "tickShortcut",
-  addKeyboardShortcuts() {
-    return {
-      "Mod-Enter": () => {
-        const { $from } = this.editor.state.selection;
-        for (let d = $from.depth; d > 0; d--) {
-          const n = $from.node(d);
-          if (n.type.name === "taskItem") {
-            const pos = $from.before(d);
-            this.editor.view.dispatch(this.editor.state.tr.setNodeMarkup(pos, undefined, { ...n.attrs, checked: !n.attrs.checked }));
-            return true;
-          }
-        }
-        return false;
-      },
-    };
-  },
-});
-
 export const RichBody = forwardRef<RichHandle, { value: string; onChange: (md: string) => void; className?: string }>(function RichBody({ value, onChange, className }, ref) {
   const [slash, setSlash] = useState<{ x: number; y: number; at: number; i: number } | null>(null);
   const [showDone, setShowDone] = useState(false);
@@ -100,15 +63,11 @@ export const RichBody = forwardRef<RichHandle, { value: string; onChange: (md: s
   changeRef.current = onChange;
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] }, hardBreak: false }),
-      LineBreak,
-      TaskList,
-      TaskItem.configure({ nested: true }),
+      ...noteExtensions(),
       Placeholder.configure({ placeholder: "Take a note…  Type / for a checklist, heading or list" }),
-      Markdown.configure({ html: false, tightLists: true, transformPastedText: true, linkify: false, breaks: true }),
-      TickShortcut,
     ],
     content: value,
+    contentType: "markdown",
     editorProps: { attributes: { "aria-label": "Note", "aria-multiline": "true", role: "textbox", spellcheck: "true", class: "outline-none" } },
     onUpdate: ({ editor: e, transaction }) => {
       if (transaction.getMeta("pluto-sink")) return;
@@ -131,7 +90,7 @@ export const RichBody = forwardRef<RichHandle, { value: string; onChange: (md: s
   useEffect(() => {
     if (!editor || editor.isFocused) return;
     if (getMarkdown(editor) !== value) {
-      editor.commands.setContent(value, false);
+      editor.commands.setContent(value, { emitUpdate: false, contentType: "markdown" });
       setMd(value);
     }
   }, [editor, value]);

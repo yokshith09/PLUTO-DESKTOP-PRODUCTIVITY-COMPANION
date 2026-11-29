@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- Note editor on Tiptap 3 (2026-11-29; owner: "do the Tiptap 3 upgrade"; Unverified on a real PC). Fixes the dependency audit (GHSA-cp6q-959q-f8rh, fixed only in Tiptap 3.30.4+): `@tiptap/*` 3.35.1, `@tiptap/markdown` replaces `tiptap-markdown`, `marked` 17.0.6 as the notes' own Markdown reader. **Notes are now saved more faithfully than before:** a new round-trip test over 14 realistic notes shows 10 come back exactly as typed and 4 only tidied ("*" bullets saved as "-", "_italic_" as "*italic*", formatting characters escaped, trailing spaces trimmed). Tiptap 2 had been **dropping links** ("[the course](https://…)" saved as "the course") and adding blank lines to checklists on every save; both are fixed (old behaviour recorded in `desktop-pet-docs/notes-roundtrip-tiptap2.json`). HTML typed in a note stays text, never formatting. Editor setup moved to `src/features/notes/editorSetup.ts`. Also fixed a test that failed in the last days of a month (the calendar opens on next month). `pnpm audit --prod`: no known vulnerabilities.
+
 ## [0.6.1] — 2026-11-27 (draft for owner testing on Windows and Mac; Unverified)
 
 Owner: "bump to 0.6.1". First version that counts itself (hello on first open, one ping a day, to `pluto-api.desktop-productivty.workers.dev` via the repository variable `PLUTO_COUNT_URL`) and the first release with fixed-name installers (`Pluto-Windows-Setup.exe`, `Pluto-macOS.dmg`) for direct downloads. Also in it: Quick Actions, Launch Buddy, the Character page layout, Follow my pointer, the hover card theme button, and the security updates. Everything listed below up to 0.6.0.
