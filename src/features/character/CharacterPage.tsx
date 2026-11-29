@@ -72,6 +72,8 @@ export function CharacterPage({ onOpenProfile }: { onOpenProfile?: () => void } 
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader title="Character" description="Your desktop companion. It sits on your screen and stays out of the way." />
+      {/* The pet's age and birthday card first (owner 2026-11-29: "bring that tile to top"). */}
+      <div className="mb-4" data-testid="companion-top"><CompanionPanel onOpenProfile={onOpenProfile} /></div>
       {/* The preview and its reactions stay in view while you pick a character or an outfit
           (owner 2026-11-24: "always I have to scroll up to see which one suits"; then: preview,
           reactions, then characters and outfits). Wide windows: a sticky column on the left.
@@ -148,7 +150,6 @@ export function CharacterPage({ onOpenProfile }: { onOpenProfile?: () => void } 
           </Row>
         </Panel>
 
-        <CompanionPanel onOpenProfile={onOpenProfile} />
         <NudgeSettings />
         <ReactionsPanel />
         </div>

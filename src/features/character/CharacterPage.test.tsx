@@ -32,6 +32,13 @@ describe("Character page preview (F1/F2)", () => {
     expect(screen.queryByRole("group", { name: "Preview animation" })).toBeNull();
   });
 
+  it("shows the pet's age card above everything else (owner 2026-11-29)", () => {
+    renderPage();
+    const top = screen.getByTestId("companion-top");
+    const preview = screen.getByTestId("character-preview");
+    expect(top.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("can follow the pointer: off to begin with, and small while on (owner 2026-11-24)", async () => {
     const set = vi.spyOn(ipc, "settingSet").mockResolvedValue(null as never);
     renderPage();
