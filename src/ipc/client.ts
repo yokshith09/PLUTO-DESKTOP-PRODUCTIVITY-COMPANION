@@ -1,6 +1,7 @@
 // Typed IPC client (F0-07): the only place that knows command names and argument shapes.
 import { call, type WaitingChat } from "./transport";
 import type {
+  CalendarView,
   LaunchReport,
   UsageSummary, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
   TaskStatus, TaskView, WorkUpdate, LinkInput, TaskPlan, RepeatDay, FocusSession, FocusStart, RetentionRules, RetentionCounts, Meeting, MeetingFilters, MeetingInput, MeetingSummary,
@@ -51,6 +52,10 @@ export const ipc = {
   projectPathOpen: (path: string) => call<null>("project_path_open", { path }),
   /** Launch Buddy: the shell opens the saved set with this id (it reads the set itself). */
   launchSetRun: (id: string) => call<LaunchReport>("launch_set_run", { id }),
+  /** Events from the saved calendar links (the shell downloads them; read-only). */
+  calendarEvents: (from: number, to: number, refresh = false) => call<CalendarView>("calendar_events", { from, to, refresh }),
+  /** Checks a calendar link before it is saved: how many events in the next 30 days. */
+  calendarCheck: (url: string) => call<number>("calendar_check", { url }),
   devGitRemoveFolder: (path: string) => call<GitWatchInfo>("dev_git_remove_folder", { path }),
   /** The last calls assistants made, newest first (in memory only). */
   mcpActivity: () => call<AssistantCall[]>("mcp_activity"),

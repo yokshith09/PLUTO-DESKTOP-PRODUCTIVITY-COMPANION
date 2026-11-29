@@ -422,6 +422,24 @@ export function createMock() {
     dev_chat_events: () => [{ assistant: "Claude Code", folder: "pluto", kind: "done", atMs: now() - 10 * 60_000 }, { assistant: "Claude Code", folder: "pluto", kind: "needs", atMs: now() - 16 * 60_000 }, { assistant: "Cursor", folder: "other", kind: "permission", atMs: now() - 8 * 60_000 }],
     project_path_pick: (a) => (a.kind === "folder" ? "E:/Projects/pluto" : "E:/Projects/pluto/README.md"),
     project_path_open: () => null,
+    // Calendar: a made-up calendar for any saved https link. "broken" in a link stands for one that
+    // isn't a calendar; "expired" for one that worked when added and stopped working later.
+    calendar_check: (a) => (/^(https|webcal):\/\//i.test(String(a.url)) && !/broken/.test(String(a.url)) ? 4 : fail("VALIDATION", "That link doesn't give a calendar. Use the secret address in iCal format (it ends in .ics).")),
+    calendar_events: (a) => {
+      const stored = prefs.get("calendar.feeds") as { feeds?: { name?: string; url: string }[] } | undefined;
+      const events: unknown[] = [];
+      const problems: unknown[] = [];
+      const day0 = new Date(Number(a.from));
+      const at = (d: number, h: number, m = 0) => new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + d, h, m).getTime();
+      for (const f of stored?.feeds ?? []) {
+        const calendar = f.name || "Calendar";
+        if (/broken|expired/.test(f.url)) { problems.push({ calendar, message: "The calendar link doesn't work any more. Copy a fresh secret iCal link from your calendar's settings." }); continue; }
+        for (let d = 0; d < 5; d++) events.push({ id: `standup-${d}`, title: "Stand-up", start: at(d, 9, 30), end: at(d, 9, 45), all_day: false, location: null, join_url: "https://meet.google.com/abc-defg-hij", calendar });
+        events.push({ id: "lecture", title: "Physics lecture", start: at(1, 11), end: at(1, 12, 30), all_day: false, location: "Room 101", join_url: null, calendar });
+        events.push({ id: "exam", title: "Exam week", start: at(3, 0), end: at(5, 0), all_day: true, location: null, join_url: null, calendar });
+      }
+      return { events, problems };
+    },
     // Launch Buddy: like the shell, run only what is saved under that id. No file system here:
     // a path with "missing" in it stands for a file that was moved.
     launch_set_run: (a) => {

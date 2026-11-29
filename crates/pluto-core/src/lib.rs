@@ -18,6 +18,7 @@ pub mod error;
 pub mod events;
 pub mod firefox;
 pub mod focus;
+pub mod ical;
 pub mod ids;
 pub mod labels;
 pub mod launch;

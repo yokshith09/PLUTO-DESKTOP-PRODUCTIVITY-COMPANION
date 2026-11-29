@@ -2,6 +2,7 @@
 //! here; logic lives in `pluto-core` (ADR-002).
 
 mod autostart;
+mod calendar;
 mod class_alerts;
 mod count;
 mod devwatch;
@@ -187,6 +188,8 @@ pub fn run() {
             devwatch::project_path_pick,
             devwatch::project_path_open,
             launch::launch_set_run,
+            calendar::calendar_events,
+            calendar::calendar_check,
             mcp::mcp_activity,
             ipc::setting_set,
             ipc::prefs_get,
@@ -459,6 +462,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             earlier_app::offer_removal(app.handle().clone(), settings.clone());
             app.manage(Arc::new(pet::PetState::default()));
+            app.manage(calendar::CalendarCache::default());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.

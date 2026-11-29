@@ -9,6 +9,7 @@ Every claim is tagged with how it was checked. **Fact** = seen in code, tests, G
 
 ## 00. Checkpoint 2026-11-19 (progress card: phases, milestones, features, release)
 
+> **2026-11-29 (later):** P5 item 3 calendar (iCal link) built, Unverified; next in P5: item 4, system resources badge.
 > **2026-11-29:** note editor moved to Tiptap 3; dependency audit clean (Rust and frontend). Links in notes are no longer lost on save. Needs a Windows check of notes (open, edit, tick, links) in the next build.
 > **0.6.1 (2026-11-27):** version bumped on the owner's word; the release workflow builds a **draft**. Owner: test on Windows (first open should add 1 install on the server), publish, then switch `DL_WINDOWS`/`DL_MAC` in Cloudflare to the direct links.
 > **Deploy 2026-11-27:** counting server **live** (`pluto-api.desktop-productivty.workers.dev`), download count tested by the owner. Left: repository variable `PLUTO_COUNT_URL`, release 0.6.1 (counts itself, fixed-name installers), then switch `DL_WINDOWS`/`DL_MAC` to direct links; admin dashboard; website hosting.

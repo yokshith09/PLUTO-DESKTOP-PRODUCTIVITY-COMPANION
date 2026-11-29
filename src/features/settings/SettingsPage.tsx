@@ -15,6 +15,7 @@ import { errorMessage, ipc } from "@/ipc";
 import { GLOBAL_SHORTCUTS } from "./shortcuts";
 import { ShortcutRow } from "./ShortcutRow";
 import { LaunchSetsPanel } from "@/features/launch/LaunchSetsPanel";
+import { CalendarFeedsPanel } from "@/features/calendar/CalendarFeedsPanel";
 import { ColourPicker } from "./ColourPicker";
 import { useSetting } from "@/hooks/useTheme";
 
@@ -77,6 +78,9 @@ export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initial
         <Row label="Open Pluto at login" hint="Starts quietly in the tray.">
           <Switch checked={autostart ?? false} onCheckedChange={(v) => void setAutostart(v)} aria-label="Open Pluto at login" />
         </Row>
+      </Section>
+      <Section title="Calendar">
+        <CalendarFeedsPanel />
       </Section>
       <Section title="Launch Buddy">
         <LaunchSetsPanel />

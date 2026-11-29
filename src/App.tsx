@@ -37,6 +37,7 @@ import { usePref } from "@/features/guide/usePref";
 import { QuickActions, type QuickAction } from "@/features/quick/QuickActions";
 import { notify } from "@/lib/notify";
 import { runSet } from "@/features/launch/useLaunchSets";
+import { useEventReminders } from "@/features/calendar/useEventReminders";
 
 const PAGES: readonly Page[] = ["today", "tasks", "time", "notes", "projects", "study", "diary", "meetings", "archive", "bin", "character", "mcp", "settings"];
 
@@ -64,6 +65,8 @@ function Screen() {
   // FR-109: in the evening, repeating tasks still open today.
   useRepeatReminder();
   useDayWithAssistants();
+  // P5 item 3: "Stand-up in 5 min" with Join, from saved calendar links.
+  useEventReminders();
   useWellbeingNudges();
   // FR-46: auto-delete by the user's rules (never by default).
   useAutoDelete();

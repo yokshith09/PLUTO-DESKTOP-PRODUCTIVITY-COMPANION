@@ -1291,3 +1291,33 @@ describe("Launch Buddy (P5 item 2)", () => {
     await waitFor(async () => expect((await ipc.focusCurrent())?.planned_ms).toBe(25 * 60_000));
   });
 });
+
+describe("Calendar from an iCal link (P5 item 3)", () => {
+  it("adds a calendar in Settings, shows its events in the week, and names a broken link", async () => {
+    const { ipc } = await import("@/ipc");
+    const user = userEvent.setup();
+    render(<App />);
+    await goTo(user, /^Settings/);
+    const link = await screen.findByLabelText("Calendar link");
+    await user.type(link, "webcal://calendar.google.com/calendar/ical/me/private-x/basic.ics{Enter}");
+    await petSays(/^Added Google Calendar/);
+    const list = await screen.findByRole("list", { name: "Calendars" });
+    expect(list.textContent).toContain("Google Calendar");
+    const stored = await ipc.prefsGet<{ feeds: { url: string }[] }>("calendar.feeds");
+    expect(stored?.feeds[0]?.url).toBe("https://calendar.google.com/calendar/ical/me/private-x/basic.ics");
+
+    // A link that isn't a calendar is refused when added (the pet says why)…
+    await user.type(link, "https://example.com/broken.ics{Enter}");
+    await petSays(/doesn't give a calendar/);
+    // …and a saved one that stops working later is named in Settings, not silently ignored.
+    await user.clear(link);
+    await user.type(link, "https://outlook.office365.com/owa/calendar/expired/calendar.ics{Enter}");
+    await petSays(/^Added Outlook/);
+    expect(await screen.findByText(/link doesn't work any more/)).toBeTruthy();
+
+    await goTo(user, /^Tasks/);
+    const week = await screen.findByRole("list", { name: "Next 7 days" });
+    await waitFor(() => expect(within(week).getAllByText("Stand-up").length).toBeGreaterThan(0));
+    expect(within(week).getAllByText("Exam week").length).toBe(2);
+  });
+});
