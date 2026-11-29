@@ -17,6 +17,7 @@ mod note_window;
 mod notify;
 mod pet;
 mod pets;
+mod resources;
 mod shortcuts;
 mod sites;
 mod tabs;
@@ -191,6 +192,7 @@ pub fn run() {
             launch::launch_set_run,
             calendar::calendar_events,
             calendar::calendar_check,
+            resources::system_resources,
             mcp::mcp_activity,
             ipc::setting_set,
             ipc::prefs_get,
@@ -464,6 +466,7 @@ pub fn run() {
             earlier_app::offer_removal(app.handle().clone(), settings.clone());
             app.manage(Arc::new(pet::PetState::default()));
             app.manage(calendar::CalendarCache::default());
+            app.manage(resources::ResourceReader::default());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.

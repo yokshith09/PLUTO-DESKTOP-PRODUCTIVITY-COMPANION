@@ -31,6 +31,7 @@ pub mod notes;
 pub mod pet_screen;
 pub mod pets;
 pub mod reminders;
+pub mod resources;
 pub mod retention;
 pub mod scheduler;
 pub mod settings;

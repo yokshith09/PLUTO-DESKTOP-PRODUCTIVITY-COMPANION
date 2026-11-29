@@ -1,3 +1,4 @@
+import { ResourcesBadge } from "@/features/resources/ResourcesBadge";
 import {
   Archive, BookHeart, CheckSquare, Clock3, FolderKanban, GraduationCap, LayoutDashboard, Moon, NotebookPen, PawPrint, Plug, Settings, Sun, Trash2, Users,
 } from "lucide-react";
@@ -84,6 +85,7 @@ export function Sidebar({ page, counts, onPage, isDark, onToggleTheme }: Props) 
       </Group>
 
       <div className="mt-auto space-y-0.5 border-t pt-3">
+        <ResourcesBadge />
         <div className="flex flex-col items-center gap-1 lg:flex-row">
           <div className="min-w-0 flex-1"><Item active={page === "settings"} onClick={go("settings")} tour="nav-settings" icon={<Settings />}>Settings</Item></div>
           <button

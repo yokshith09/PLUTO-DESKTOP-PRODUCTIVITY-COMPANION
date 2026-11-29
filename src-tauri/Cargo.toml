@@ -34,6 +34,7 @@ calamine = { version = "0.38.0", default-features = false }
 # provider (no C toolchain needed on Windows) and the OS's own certificate store.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+sysinfo = { version = "0.37", default-features = false, features = ["system", "disk"] }
 
 # The Windows foreground-app collector (src/tracking.rs). Only the features it calls.
 [target.'cfg(windows)'.dependencies]

@@ -1,3 +1,4 @@
+import { useBadgeOn } from "@/features/resources/ResourcesBadge";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { mod } from "@/lib/platform";
@@ -78,6 +79,7 @@ export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initial
         <Row label="Open Pluto at login" hint="Starts quietly in the tray.">
           <Switch checked={autostart ?? false} onCheckedChange={(v) => void setAutostart(v)} aria-label="Open Pluto at login" />
         </Row>
+        <ResourcesRow />
       </Section>
       <Section title="Calendar">
         <CalendarFeedsPanel />
@@ -128,5 +130,15 @@ export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initial
       </div>
       )}
     </div>
+  );
+}
+
+/** P5 item 4: the resources badge under the sidebar, off by default. */
+function ResourcesRow() {
+  const { on, set } = useBadgeOn();
+  return (
+    <Row label="Show system resources" hint="CPU, memory, disk and battery under the sidebar. Read every few seconds only while Pluto is on screen; nothing is kept or sent.">
+      <Switch checked={on} onCheckedChange={(v) => void set(v)} aria-label="Show system resources" />
+    </Row>
   );
 }

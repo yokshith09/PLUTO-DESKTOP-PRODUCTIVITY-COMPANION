@@ -424,6 +424,7 @@ export function createMock() {
     project_path_open: () => null,
     // Calendar: a made-up calendar for any saved https link. "broken" in a link stands for one that
     // isn't a calendar; "expired" for one that worked when added and stopped working later.
+    system_resources: () => ({ cpu: 23, ram: 71, disk: 92, battery: 64, charging: false }),
     calendar_check: (a) => (/^(https|webcal):\/\//i.test(String(a.url)) && !/broken/.test(String(a.url)) ? 4 : fail("VALIDATION", "That link doesn't give a calendar. Use the secret address in iCal format (it ends in .ics).")),
     calendar_events: (a) => {
       const stored = prefs.get("calendar.feeds") as { feeds?: { name?: string; url: string }[] } | undefined;
