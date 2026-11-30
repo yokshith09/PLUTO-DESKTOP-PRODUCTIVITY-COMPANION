@@ -1,4 +1,9 @@
-import { Radar } from "lucide-react";
+import { useState } from "react";
+import { Copy, Download, FileText, Radar } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { notify } from "@/lib/notify";
+import { NOTE, radarCsv, radarRows, radarText, type RadarRow } from "./radarReport";
 import { Tile } from "@/features/shell/PageHeader";
 import { useUsage } from "@/hooks/usePluto";
 import { formatDuration } from "@/lib/time";
@@ -11,6 +16,7 @@ import { cn } from "@/lib/utils";
  * background. A site that is not on the list is "not flagged", never "clean" (DECISIONS U16).
  */
 export function PrivacyRadar({ from, to, enabled, className }: { from: number; to: number; enabled: boolean; className?: string }) {
+  const [report, setReport] = useState(false);
   const { data: usage } = useUsage(from, to);
   const sites = usage?.domains ?? [];
   const flagged = sites.filter((d) => d.is_tracker);
@@ -66,11 +72,61 @@ export function PrivacyRadar({ from, to, enabled, className }: { from: number; t
               ))}
             </ul>
           </div>
+          <Button size="sm" variant="outline" onClick={() => setReport(true)}><FileText className="size-3.5" />Full report</Button>
+          <RadarReport open={report} onOpenChange={setReport} rows={radarRows(sites)} from={from} to={to} />
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             This only flags sites you opened that are themselves ad or tracking companies. Pluto does not see what a page loads in the background, so a site that isn’t flagged is not proven clean.
           </p>
         </div>
       )}
     </Tile>
+  );
+}
+
+const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** Every visited site in the period, with Copy as text and Save as a spreadsheet (P5 item 5). */
+function RadarReport({ open, onOpenChange, rows, from, to }: { open: boolean; onOpenChange: (o: boolean) => void; rows: RadarRow[]; from: number; to: number }) {
+  const period = `${day(from)} to ${day(to - 1)}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(radarText(rows, period)); notify.success("Report copied"); } catch { notify.error("Could not copy"); }
+  };
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([radarCsv(rows)], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `pluto-privacy-radar-${new Date(from).toISOString().slice(0, 10)}.csv` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify.success("Saved to your Downloads folder");
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogTitle>Privacy radar report</DialogTitle>
+        <DialogDescription>{period} · {rows.length} sites · {rows.filter((r) => r.tracker).length} known ad or tracking companies</DialogDescription>
+        <div className="max-h-[55vh] overflow-y-auto rounded-lg border">
+          <table className="w-full text-[13px]" aria-label="Sites in this period">
+            <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
+              <tr className="border-b"><th className="px-3 py-2 font-medium">Site</th><th className="px-3 py-2 font-medium">Category</th><th className="px-3 py-2 text-right font-medium">Time</th><th className="px-3 py-2 text-right font-medium">Visits</th><th className="px-3 py-2 font-medium">Known tracker</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {rows.map((r) => (
+                <tr key={r.domain}>
+                  <td className="max-w-56 truncate px-3 py-1.5 font-medium">{r.domain}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{r.category}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{formatDuration(r.seconds)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{r.visits}</td>
+                  <td className={cn("px-3 py-1.5", r.tracker ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>{r.tracker ? "Yes" : "Not on the list"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{NOTE}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={() => void copy()}><Copy className="size-3.5" />Copy as text</Button>
+          <Button size="sm" onClick={save}><Download className="size-3.5" />Save as spreadsheet (CSV)</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

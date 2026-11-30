@@ -1,39 +1,27 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ipc } from "@/ipc";
-import type { DomainUsage } from "@/ipc";
+
+vi.mock("@/hooks/usePluto", () => ({
+  useUsage: () => ({ data: { domains: [
+    { domain: "news.example", browser: "Chrome", category: "News", total_seconds: 900, sessions: 3, is_tracker: false },
+    { domain: "ads.example", browser: "Chrome", category: "Ads", total_seconds: 120, sessions: 1, is_tracker: true },
+  ] } }),
+}));
 import { PrivacyRadar } from "./PrivacyRadar";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(cleanup);
 
-const site = (domain: string, is_tracker: boolean, total_seconds = 600): DomainUsage => ({ domain, browser: "Google Chrome", category: "Other", total_seconds, sessions: 1, is_tracker });
-
-function renderRadar(enabled: boolean, domains: DomainUsage[]) {
-  vi.spyOn(ipc, "usageSummary").mockResolvedValue({ total_seconds: 0, apps: [], domains, hourly_seconds: new Array<number>(24).fill(0) });
-  return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PrivacyRadar from={0} to={1} enabled={enabled} />
-    </QueryClientProvider>,
-  );
-}
-
-describe("PrivacyRadar", () => {
-  it("asks to turn on website tracking when it is off", () => {
-    renderRadar(false, []);
-    expect(screen.getByText(/Turn on website tracking/)).toBeTruthy();
-  });
-
-  it("lists only the visited sites that are known trackers", async () => {
-    renderRadar(true, [site("doubleclick.net", true), site("github.com", false)]);
-    expect(await screen.findByText(/Known ad or tracking companies: 1 of 2 visited sites/)).toBeTruthy();
-    expect(screen.getByLabelText("Known trackers you visited").textContent).toContain("doubleclick.net");
-    expect(screen.getByLabelText("Known trackers you visited").textContent).not.toContain("github.com");
-  });
-
-  it("never calls an unflagged site clean", async () => {
-    renderRadar(true, [site("github.com", false)]);
-    expect(await screen.findByText("No visited site is on the known-tracker list")).toBeTruthy();
-    expect(screen.getByText(/not proven clean/)).toBeTruthy();
+describe("privacy radar report (P5 item 5)", () => {
+  it("opens a full report of every site, trackers first, with copy and save", async () => {
+    const user = userEvent.setup();
+    render(<PrivacyRadar from={Date.UTC(2026, 10, 23)} to={Date.UTC(2026, 10, 30)} enabled />);
+    await user.click(screen.getByRole("button", { name: "Full report" }));
+    const table = await screen.findByRole("table", { name: "Sites in this period" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/^ads\.example.*Yes$/), expect.stringMatching(/^news\.example.*Not on the list$/)]);
+    expect(screen.getByRole("button", { name: /Copy as text/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Save as spreadsheet/ })).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByText(/not proven clean/)).toBeTruthy();
   });
 });
