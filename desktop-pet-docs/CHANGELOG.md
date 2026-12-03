@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Calendar on the Today tile** (Unverified on a real PC): the rest of today's events from your calendar links sit at the top of the Today tile, all-day ones first, with the time and **Join** for meeting links; ended events drop off. `src/features/calendar/TodayEvents.tsx` (1 test).
+
 - **Install count on the website** (owner 2026-12-03). The counting server answers `GET /v1/public/installs` with one number (installs that said hello), cached for an hour, open to any site; the home page shows "N installs so far." under the download buttons once it reaches 25 (hidden before, so a new site doesn't advertise a tiny number). The page's security rules allow that one extra address. Needs the owner to paste the new `server/dist/pluto-api.js` into the `pluto-api` Worker. Tests: server route (1), website wiring (1).
 
 - Website (2026-12-03, live at pluto.desktop-productivty.workers.dev): the hover card is small and sits just above the pet (220 px: time, two tasks, next reminder; the app list and buttons are left to the app), owner: "keep it opened small above the pet". Version text says 0.6.2.

@@ -2,6 +2,7 @@ import { CalendarDays } from "lucide-react";
 import { useTileHandle } from "@/features/shell/TileHandle";
 import { cn } from "@/lib/utils";
 import { TodayAgenda, TodayComposer } from "./TodayAgenda";
+import { TodayEvents } from "@/features/calendar/TodayEvents";
 
 /** The main agenda: tasks and reminders for today, with a quick add. */
 export function AgendaCard({ className }: { className?: string }) {
@@ -15,7 +16,7 @@ export function AgendaCard({ className }: { className?: string }) {
         <span className="truncate text-xs text-muted-foreground">{week}</span>
         {handle && <div className="ml-auto">{handle}</div>}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4"><TodayAgenda /></div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4"><TodayEvents /><TodayAgenda /></div>
       <footer className="shrink-0 border-t px-4 py-3"><TodayComposer /></footer>
     </section>
   );
