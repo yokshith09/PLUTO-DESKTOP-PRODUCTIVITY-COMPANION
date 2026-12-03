@@ -234,7 +234,8 @@ pub fn follow_target(cursor: (f64, f64), pet: [f64; 4], scale: f64, work: Rect) 
 
 /// One step towards the target, easing in, so the pet trails the pointer instead of sticking to it.
 pub fn follow_step(at: (f64, f64), target: (f64, f64), dt_ms: f64) -> (f64, f64) {
-    let f = 1.0 - (-dt_ms / 120.0).exp();
+    // Same soft lag as the website's guide pet (owner 2026-12-03: "exactly like the website").
+    let f = 1.0 - (-dt_ms / 140.0).exp();
     (at.0 + (target.0 - at.0) * f, at.1 + (target.1 - at.1) * f)
 }
 

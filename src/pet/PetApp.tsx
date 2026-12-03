@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { walkFrom, type Walk } from "./walk";
 import { CompassButtons, LaunchPanel, QuickAddPanel, type Direction } from "./Compass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@tauri-apps/api/core";
@@ -73,7 +74,31 @@ export function PetApp() {
   const { data: settings } = useSettings();
   const { data: openToday = [] } = useTodayTasks();
   // Following the pointer, the pet is always small (owner 2026-11-24); the shell moves the window.
-  const size = settings?.["pet.follow_pointer"] ? SIZES.S : SIZES[settings?.["pet.size"] ?? "M"];
+  const following = settings?.["pet.follow_pointer"] === true;
+  const size = following ? SIZES.S : SIZES[settings?.["pet.size"] ?? "M"];
+  // Walks the way it moves while following the pointer, like the website's guide pet (owner 2026-12-03).
+  const [walk, setWalk] = useState<Walk>(null);
+  useEffect(() => {
+    if (!following || !isTauri()) { setWalk(null); return; }
+    let live = true;
+    let last: { x: number; t: number } | null = null;
+    let stop = 0;
+    let off: (() => void) | undefined;
+    void (async () => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const w = getCurrentWindow();
+      const scale = await w.scaleFactor();
+      const un = await w.onMoved(({ payload }) => {
+        const now = performance.now();
+        if (last) setWalk(walkFrom(payload.x - last.x, now - last.t, scale));
+        last = { x: payload.x, t: now };
+        clearTimeout(stop);
+        stop = window.setTimeout(() => { setWalk(null); last = null; }, 160);
+      });
+      if (live) off = un; else un();
+    })();
+    return () => { live = false; clearTimeout(stop); off?.(); };
+  }, [following]);
   // A pet pack from the library replaces the bear (FR-63); reactions map to its rows.
   const packId = settings?.["pet.pack"] ?? null;
   const { data: sheet } = useQuery({ queryKey: ["pets", "sheet", packId], queryFn: () => ipc.petsSheet(packId ?? ""), enabled: !!packId, staleTime: Infinity, retry: false });
@@ -457,9 +482,9 @@ export function PetApp() {
       {/* key: a new reaction restarts its animation even when the pose repeats. One key for the
           whole typing sequence, so the laptop comes out once and isn't pulled out again. */}
       {packId && sheet ? (
-        <SpritePet key={playing ? `${playing.pose}-${playing.bubble}` : undefined} sheet={sheet} row={ROW_FOR_POSE[pose]} rest={pose === "sleep"} size={size} label={`${packId} (${pose})`} wear={worn} className={cn("pointer-events-none mx-auto", PACK_MOTION[pose])} />
+        <SpritePet key={playing ? `${playing.pose}-${playing.bubble}` : undefined} sheet={sheet} row={walk && !playing ? (walk === "right" ? "running-right" : "running-left") : ROW_FOR_POSE[pose]} rest={pose === "sleep"} size={size} label={`${packId} (${pose})`} wear={worn} className={cn("pointer-events-none mx-auto", PACK_MOTION[pose])} />
       ) : (
-        <Bear key={playing ? `${playing.pose}-${playing.bubble}` : typing !== "off" ? "typing" : pose} pose={pose} wear={worn} animated className="pointer-events-none size-full" />
+        <Bear key={playing ? `${playing.pose}-${playing.bubble}` : typing !== "off" ? "typing" : walk ? `walk-${walk}` : pose} pose={walk && !playing ? "turn" : pose} wear={worn} animated className={cn("pointer-events-none size-full", walk === "left" && !playing && "-scale-x-100")} />
       )}
     </button>
   );
