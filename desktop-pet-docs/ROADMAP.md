@@ -502,3 +502,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-03: owner round: roles, Profile on Character, Launch Buddy on Today, Assistants page, window size. Next: pet hover compass.
 - 2026-12-03: pet compass (north card, west Launch Buddy, east Quick add) built, Unverified.
 - 2026-12-03: 0.6.2 draft (owner's word); dashboard freed when put away.
+- 2026-12-03: website deploy config for a Cloudflare Worker (owner deploying).

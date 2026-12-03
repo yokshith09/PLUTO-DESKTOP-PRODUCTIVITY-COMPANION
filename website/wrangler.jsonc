@@ -1,0 +1,12 @@
+// Cloudflare deploys this folder as the website (Workers static assets, no build step).
+// In Cloudflare: Settings -> Build -> Root directory = "website", Deploy command = "npx wrangler deploy".
+{
+  "name": "pluto",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}

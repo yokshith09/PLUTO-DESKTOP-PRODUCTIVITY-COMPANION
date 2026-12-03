@@ -3,6 +3,10 @@
 All notable changes. Newest first. Format follows [Keep a Changelog](https://keepachangelog.com). Everything lives on `main`. `v0.1.0` is the first release; entries below are grouped by date. Dates come from Git.
 
 
+## [Unreleased]
+
+- Website deploy (2026-12-03): `website/wrangler.jsonc` and `website/.assetsignore` so a Cloudflare Worker connected to the repository publishes the `website` folder as static files (root directory `website`, no build, the site's own 404 page, workers.dev address on). Checked with `wrangler deploy --dry-run` (62 files); test keeps the file right.
+
 ## [0.6.2] (2026-12-03, draft for the owner's test)
 
 - **Dashboard memory freed when put away** (owner 2026-12-03: "yes free the dashboard"; Unverified on a real PC). Closing the dashboard, the pet's double click, the shortcut and a quiet start at login now close its window for real instead of hiding it, so its page (about 74 MB in WebView2) goes back to the computer; opening it builds it again (about a second) at its remembered size and place. A command sent while it opens (new note, Quick Actions, a page from the pet's menu) waits in the shell and runs once the page has loaded (`main_pending_command`). Time tracking learns the new window again. Version 0.6.2 with every change below since 0.6.1.

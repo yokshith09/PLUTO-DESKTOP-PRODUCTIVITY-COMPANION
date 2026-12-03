@@ -42,7 +42,7 @@ aren't sent to a font CDN).
 - **Do not deploy** until the anonymous count, the download counter and the Settings switch ship
   (MASTER_PLAN PW "Revised plan"): the privacy page already describes them (owner, 2026-11-24).
   Then point the Download buttons at the counter (`/d/windows`, `/d/mac`) instead of GitHub.
-- **Deploy:** Cloudflare Pages with `website` as the output folder and no build command.
+- **Deploy:** a Cloudflare Worker connected to this repository, Root directory `website`, Deploy command `npx wrangler deploy` (reads `website/wrangler.jsonc`). Cloudflare Pages with `website` as the output folder works too.
   `_headers` sets the security headers. Not deployed yet: domain and account are the owner's call.
 - **Tests:** `src/website.test.ts`.
 - **Fonts:** Unbounded and Figtree, SIL Open Font License (`fonts/OFL-*.txt`).
