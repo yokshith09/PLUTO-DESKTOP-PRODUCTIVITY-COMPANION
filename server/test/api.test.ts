@@ -44,6 +44,22 @@ describe("counting server: hello and ping", () => {
     expect(await rows(e, "SELECT COUNT(*) AS n FROM installs")).toEqual([{ n: 1 }]);
   });
 
+  it("tells any website how many installs there are, cached for an hour (owner 2026-12-03)", async () => {
+    const e = env();
+    const count = async () => {
+      const res = await handle(new Request("https://api.example/v1/public/installs"), e, { now: at("2026-12-03") });
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+      expect(res.headers.get("cache-control")).toContain("max-age=3600");
+      return ((await res.json()) as { installs: number }).installs;
+    };
+    expect(await count()).toBe(0);
+    await hello(e, ID, "2026-12-01");
+    await hello(e, ID2, "2026-12-02");
+    await hello(e, ID, "2026-12-03");
+    expect(await count()).toBe(2);
+    expect((await handle(post("/v1/public/installs", {}), e)).status).toBe(405);
+  });
+
   it("accepts exactly the fields it stores, nothing more", () => {
     expect(parseBody(JSON.stringify({ install_id: ID, os: "macos", version: "1.2.3" }), false)).not.toBeNull();
     expect(parseBody(JSON.stringify({ install_id: ID, os: "macos", version: "1.2.3", name: "Sam" }), false)).toBeNull();

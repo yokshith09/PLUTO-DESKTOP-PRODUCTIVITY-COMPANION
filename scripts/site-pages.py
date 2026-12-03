@@ -98,7 +98,7 @@ FOOTER = '''  <footer class="foot">
 def page(name: str) -> str:
     title, desc, body_class, current = PAGES[name]
     body = (BODIES / f"{name}.html").read_text().rstrip() + "\n"
-    body = body.replace("{{RELEASES}}", RELEASES).replace("{{DL_WINDOWS}}", DL_WINDOWS).replace("{{DL_MAC}}", DL_MAC)
+    body = body.replace("{{COUNTER}}", COUNTER).replace("{{RELEASES}}", RELEASES).replace("{{DL_WINDOWS}}", DL_WINDOWS).replace("{{DL_MAC}}", DL_MAC)
     planet = '\n  <script src="planet.js" type="module"></script>' if "<canvas" in body else ""
     return f'''<!doctype html>
 <html lang="en">

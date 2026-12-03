@@ -128,6 +128,14 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
       if (req.method !== "GET" && req.method !== "HEAD") return nothing(405);
       return await download(req, env, now, dl[1] === "mac" ? "macos" : "windows");
     }
+    // The website's install counter (owner 2026-12-03): one number, cached for an hour, open to any site.
+    if (path === "/v1/public/installs") {
+      if (req.method !== "GET") return nothing(405);
+      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM installs").first<{ n: number }>();
+      return new Response(JSON.stringify({ installs: row?.n ?? 0 }), {
+        headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" },
+      });
+    }
     if (path === "/v1/admin/stats") {
       if (req.method !== "GET") return nothing(405);
       if (!(await accessAllowed(req, env, now, opts.fetch ?? fetch))) return json({ error: "Sign in through Cloudflare Access." }, 403);

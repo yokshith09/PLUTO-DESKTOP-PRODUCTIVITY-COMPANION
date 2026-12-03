@@ -14,3 +14,14 @@ describe("website deploy on Cloudflare (owner 2026-12-03)", () => {
     expect(ignored).toEqual(expect.arrayContaining(["wrangler.jsonc", "README.md"]));
   });
 });
+
+describe("install count on the website (owner 2026-12-03)", () => {
+  it("asks the counting server, and the page's security rules allow only that one extra site", () => {
+    const page = readFileSync(resolve(__dirname, "../website/index.html"), "utf8");
+    expect(page).toContain('data-installs="https://pluto-api.desktop-productivty.workers.dev/v1/public/installs" hidden');
+    const headers = readFileSync(resolve(__dirname, "../website/_headers"), "utf8");
+    expect(headers).toContain("connect-src 'self' https://pluto-api.desktop-productivty.workers.dev;");
+    const js = readFileSync(resolve(__dirname, "../website/site.js"), "utf8");
+    expect(js).toMatch(/SHOW_FROM = 25/);
+  });
+});

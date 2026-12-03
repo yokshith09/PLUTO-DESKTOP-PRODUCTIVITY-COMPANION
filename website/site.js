@@ -634,6 +634,24 @@
     requestAnimationFrame(step);
   }
 
+  /* ---------- How many people use Pluto (owner 2026-12-03), from the counting server ---------- */
+  // Only the total of installs that said hello; shown once it reaches SHOW_FROM so a new site
+  // doesn't advertise "3 installs". Nothing is sent: a plain GET, cached for an hour.
+  const SHOW_FROM = 25;
+  function installCount() {
+    const el = document.querySelector("[data-installs]");
+    if (!el || !window.fetch) return;
+    fetch(el.dataset.installs, { credentials: "omit" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const n = d && Number(d.installs);
+        if (!n || n < SHOW_FROM) return;
+        el.textContent = ` ${n.toLocaleString()} installs so far.`;
+        el.hidden = false;
+      })
+      .catch(() => {});
+  }
+
   /* ---------- The hover card: hover the pet and today's glance appears, like in the app ---------- */
   // A copy of the app's card (src/pet/PetCard.tsx): today's time, top apps, the tasks that matter,
   // the next reminder and the shortcuts. The sun or moon switches the card between dark and light,
@@ -739,6 +757,7 @@
       library();
       extras();
       hoverCards();
+      installCount();
       guide();
       onScroll();
     })
