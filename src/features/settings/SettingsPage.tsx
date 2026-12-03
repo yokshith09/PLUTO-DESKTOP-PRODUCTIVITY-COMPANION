@@ -1,7 +1,7 @@
 import { useBadgeOn } from "@/features/resources/ResourcesBadge";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { mod } from "@/lib/platform";
-import { HelpSection } from "@/features/guide/YourProfile";
+import { HelpSection, YourProfile } from "@/features/guide/YourProfile";
 import { CREDIT } from "@/features/guide/content";
 import { DataSection } from "./DataSection";
 import { Row, Section } from "./parts";
@@ -40,6 +40,7 @@ export function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Settings" />
       <div className="space-y-6">
+      <YourProfile />
       <Section title="Appearance and start">
         <Row label="Theme" hint="System follows your operating system.">
           <ToggleGroup type="single" value={theme ?? "dark"} onValueChange={(v) => v && void setTheme(v as "system" | "light" | "dark")} aria-label="Theme">

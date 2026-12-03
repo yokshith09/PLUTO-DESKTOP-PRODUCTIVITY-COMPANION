@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SpritePet } from "./SpritePet";
+import { IDLE_HOLD_MS, SPRITE_ROWS, SpritePet } from "./SpritePet";
 
 describe("SpritePet", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -10,6 +10,17 @@ describe("SpritePet", () => {
     render(<SpritePet sheet="data:," row="waving" label="pet" />);
     expect(screen.getByRole("img").getAttribute("data-frame")).toBe("0");
     act(() => { vi.advanceTimersByTime(180); }); // 700 ms over 4 frames
+    expect(screen.getByRole("img").getAttribute("data-frame")).toBe("1");
+  });
+
+  it("idle plays one loop, then holds still so the window isn't redrawn all the time", () => {
+    render(<SpritePet sheet="data:," row="idle" label="pet" />);
+    const { ms } = SPRITE_ROWS.idle;
+    act(() => { vi.advanceTimersByTime(ms + 5); });
+    expect(screen.getByRole("img").getAttribute("data-frame")).toBe("0");
+    act(() => { vi.advanceTimersByTime(IDLE_HOLD_MS - 50); });
+    expect(screen.getByRole("img").getAttribute("data-frame")).toBe("0");
+    act(() => { vi.advanceTimersByTime(100); });
     expect(screen.getByRole("img").getAttribute("data-frame")).toBe("1");
   });
 

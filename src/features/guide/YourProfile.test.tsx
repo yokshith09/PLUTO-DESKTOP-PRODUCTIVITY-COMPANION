@@ -14,7 +14,9 @@ describe("roles (owner 2026-12-03: picking a role didn't change the pages)", () 
     const set = vi.spyOn(ipc, "prefsSet").mockImplementation(async (k: string, v: unknown) => { stored[k] = v; return null as never; });
     render(<QueryClientProvider client={new QueryClient()}><YourProfile /></QueryClientProvider>);
     const radios = await screen.findAllByRole("radio");
-    fireEvent.click(radios.find((r) => r.getAttribute("aria-checked") === "false")!);
+    const other = radios.find((r) => r.getAttribute("aria-checked") === "false");
+    if (!other) throw new Error("no other role");
+    fireEvent.click(other);
     await waitFor(() => expect(set).toHaveBeenCalledWith(STUDENT_PACK_PREF, null));
     expect(set).toHaveBeenCalledWith(PROJECTS_PREF, null);
   });

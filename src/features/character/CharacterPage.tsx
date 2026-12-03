@@ -10,7 +10,6 @@ import { ipc, type PetPack } from "@/ipc";
 import { SpritePet } from "./SpritePet";
 import { NudgeSettings } from "@/features/settings/NudgeSettings";
 import { CompanionPanel, PetSection } from "@/features/companion/CompanionPanel";
-import { YourProfile } from "@/features/guide/YourProfile";
 import { WardrobePanel } from "@/features/wardrobe/WardrobePanel";
 import { useWorn } from "@/features/wardrobe/useWardrobe";
 import { TabTantrumRow } from "./TabTantrumRow";
@@ -155,9 +154,8 @@ export function CharacterPage() {
         <ReactionsPanel />
         </div>
       </div>
-      {/* Profile lives here, not in Settings (owner 2026-12-03: "the whole pet profile should stay in character page"). */}
-      <div id="profile" className="mt-6 scroll-mt-4 space-y-6" data-testid="character-profile">
-        <YourProfile />
+      {/* The pet's profile lives here; yours is in Settings (owner 2026-12-03). */}
+      <div id="profile" className="mt-6 scroll-mt-4" data-testid="character-profile">
         <PetSection />
       </div>
     </div>

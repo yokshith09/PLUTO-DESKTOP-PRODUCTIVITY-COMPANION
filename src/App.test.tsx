@@ -361,17 +361,16 @@ describe("Notes screen (against the in-memory shell)", () => {
     await waitFor(() => expect((sites as HTMLButtonElement).disabled).toBe(true));
   });
 
-  it("Profile lives on Character, not Settings; Open Profile goes to it (owner 2026-12-03)", async () => {
+  it("your profile is in Settings, the pet's on Character (owner 2026-12-03)", async () => {
     const user = userEvent.setup();
     render(<App />);
     await goTo(user, /^Settings/);
-    expect(await screen.findByText("Appearance and start")).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Profile" })).toBeNull();
+    expect(await screen.findByLabelText("Your first name")).toBeTruthy();
     expect(screen.queryByLabelText("Pet’s name")).toBeNull();
     expect(screen.getByRole("button", { name: "Replay the tour" })).toBeTruthy();
     await goTo(user, /^Character/);
     const profile = await screen.findByTestId("character-profile");
-    expect(within(profile).getByLabelText("Your first name")).toBeTruthy();
+    expect(within(profile).queryByLabelText("Your first name")).toBeNull();
     expect(within(profile).getByLabelText("Pet’s name")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Open Profile" }));
   });

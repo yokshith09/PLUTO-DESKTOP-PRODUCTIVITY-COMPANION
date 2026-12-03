@@ -37,6 +37,9 @@ export function frameAt(row: SpriteRow, elapsed: number): number {
   return Math.floor(((elapsed % ms) / ms) * frames);
 }
 
+/** How long the idle pose rests between loops. */
+export const IDLE_HOLD_MS = 6000;
+
 export function SpritePet({ sheet, row = "idle", animated = true, rest = false, size = 128, className, label, wear = [] }: {
   sheet: string; row?: SpriteRow; animated?: boolean; size?: number; className?: string; label: string;
   /** Asleep. A pack has no sleeping row, so the first idle frame is held, dimmed, with a "z". */
@@ -58,10 +61,19 @@ export function SpritePet({ sheet, row = "idle", animated = true, rest = false, 
     setFrame(0);
     if (!animated || rest) return;
     const { frames, ms } = SPRITE_ROWS[row];
-    // One timer per frame step, only while shown; no work between frames.
+    // One timer per frame step, only while shown; no work between frames. Idle plays one loop,
+    // then holds still for IDLE_HOLD_MS: a see-through always-on-top window is recomposited by
+    // the OS on every frame, so a never-ending idle loop kept the CPU and GPU busy
+    // (owner 2026-12-03: "cpu usage is almost zero previously").
     let i = 0;
-    const id = window.setInterval(() => { i = (i + 1) % frames; setFrame(i); }, ms / frames);
-    return () => window.clearInterval(id);
+    let id = 0;
+    const step = () => {
+      i = (i + 1) % frames;
+      setFrame(i);
+      id = window.setTimeout(step, i === 0 && row === "idle" ? IDLE_HOLD_MS : ms / frames);
+    };
+    id = window.setTimeout(step, ms / frames);
+    return () => window.clearTimeout(id);
   }, [row, animated, rest]);
   const { row: r } = SPRITE_ROWS[row];
   const scale = size / 208;
