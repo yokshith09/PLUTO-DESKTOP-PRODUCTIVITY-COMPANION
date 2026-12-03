@@ -314,7 +314,7 @@
     }
     try {
       const res = await fetch(`/api/v1/admin/stats?days=${days}`, { credentials: "same-origin" });
-      if (!res.ok) throw new Error(res.status === 403 ? "Not signed in through Cloudflare Access." : `The server answered ${res.status}.`);
+      if (!res.ok) throw new Error(res.status === 403 ? "The counting server didn't accept the admin password. Check that pluto-api has the newest code and the same ADMIN_KEY secret as pluto-admin." : `The server answered ${res.status}.`);
       render(await res.json(), root);
     } catch (e) {
       root.textContent = "";
