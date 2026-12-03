@@ -16,16 +16,16 @@ import { SoundSettings } from "./SoundSettings";
 import { isOn, parsePerms, REACT_KEYS, REACTIONS, setOn, summary, TOOLS, type Perms } from "./perms";
 
 /** What assistants can do, in plain words. */
-export const CAN = [
-  { icon: PartyPopper, text: "Make your pet cheer, wave or look worried when they finish, need you, or get stuck, and say which chat or folder it was." },
+export const CAN: readonly { icon: typeof Lock; text: string; try?: readonly string[] }[] = [
+  { icon: PartyPopper, text: "Make your pet cheer, wave or look worried when they finish, need you, or get stuck, and say which chat or folder it was.", try: ["Pet"] },
   { icon: MessageCircle, text: "Show you a short message on the pet." },
-  { icon: ListChecks, text: "See today's plan and your tasks, and plan your day or week with you." },
-  { icon: BookOpen, text: "Find and read your notes when you ask about them." },
-  { icon: PenLine, text: "Add tasks, reminders and notes, change a task or mark it done, and move a reminder or meeting to the Bin, when you ask. Every change can be undone." },
+  { icon: ListChecks, text: "See today's plan and your tasks, and plan your day or week with you.", try: ["Reading", "Review"] },
+  { icon: BookOpen, text: "Find and read your notes when you ask about them.", try: ["Notes"] },
+  { icon: PenLine, text: "Add tasks, reminders and notes, change a task or mark it done, and move a reminder or meeting to the Bin, when you ask. Every change can be undone.", try: ["Adding", "Changing", "Reminder"] },
   { icon: ShieldCheck, text: "Change a setting like the theme, only after you press Allow on the pet." },
   { icon: MessageCircle, text: "Ask you a quick question on the pet, with buttons, while you are in another app." },
   { icon: Eye, text: "See if you are in a focus session, so they don't disturb you." },
-] as const;
+];
 /** Planned next (owner 2026-11-03, A-1..A-8). Shown so you know what is ahead; none of it works yet. */
 /** Planned next. Empty since A-8 shipped (2026-11-09); the Coming section hides itself when empty. */
 export const SOON: readonly { title: string; text: string }[] = [];
@@ -85,7 +85,7 @@ export function AssistantsPage() {
         <h2 className="text-[15px] font-semibold">Connect an assistant</h2>
         <p className="mt-0.5 text-[13px] text-muted-foreground">Press Connect, restart the assistant, then ask it: <q className="text-foreground">What's on my plan today in Pluto?</q></p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {assistants.map((a) => <AssistantTile key={a.id} a={a} on={on} perms={perms} onSettings={() => setEditing(a.id)} />)}
+          {sortAssistants(assistants).map((a) => <AssistantTile key={a.id} a={a} on={on} perms={perms} onSettings={() => setEditing(a.id)} />)}
           <OtherTile onSettings={() => setEditing("other")} />
         </ul>
         {!on && assistants.some((a) => a.connected) && (
@@ -93,7 +93,6 @@ export function AssistantsPage() {
         )}
       </Panel>
 
-      <TryIt />
       <Capabilities />
       <FocusGuard />
       <SoundSettings />
@@ -183,11 +182,15 @@ function Capabilities() {
   return (
     <Panel className="p-5">
       <h2 className="text-[15px] font-semibold">What a connected assistant can do</h2>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">Under each, "Try it" has a line to paste into a connected assistant. Anything it adds can be undone in the developer preview.</p>
       <ul className="mt-3 space-y-2.5">
         {CAN.map((c) => (
           <li key={c.text} className="flex items-start gap-3 text-[13px]">
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary"><c.icon className="size-3.5" aria-hidden /></span>
-            <span className="pt-1">{c.text}</span>
+            <div className="min-w-0 flex-1 pt-1">
+              <p>{c.text}</p>
+              {c.try && <TryPrompts prompts={TRY.filter((t) => c.try?.includes(t.what))} />}
+            </div>
           </li>
         ))}
       </ul>
@@ -220,25 +223,30 @@ function Note({ icon: Icon, label, text }: { icon: typeof Lock; label: string; t
   );
 }
 
-function TryIt() {
+/** "Try it" folded under the capability it tests (owner 2026-12-03). */
+function TryPrompts({ prompts }: { prompts: readonly { what: string; text: string }[] }) {
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); notify.success("Copied. Paste it into your assistant."); } catch { notify.error("Could not copy"); }
   };
   return (
-    <Panel className="p-5">
-      <h2 className="text-[15px] font-semibold">Try it</h2>
-      <p className="mt-0.5 text-[13px] text-muted-foreground">After connecting, paste one of these into your assistant. Anything it adds can be undone in the developer preview.</p>
-      <ul aria-label="Test prompts" className="mt-3 divide-y rounded-lg border">
-        {TRY.map((t) => (
-          <li key={t.what} className="flex items-center gap-3 px-3 py-2.5">
-            <span className="w-20 shrink-0 text-[12px] text-muted-foreground">{t.what}</span>
-            <span className="min-w-0 flex-1 text-[13px]">{t.text}</span>
+    <details className="mt-1.5">
+      <summary className="cursor-pointer text-[12px] font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">Try it</summary>
+      <ul aria-label="Test prompts" className="mt-1.5 divide-y rounded-lg border">
+        {prompts.map((t) => (
+          <li key={t.what} className="flex items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1 text-[12.5px]">{t.text}</span>
             <Button size="icon-sm" variant="ghost" aria-label={`Copy: ${t.text}`} onClick={() => void copy(t.text)}><Copy className="size-3.5" /></Button>
           </li>
         ))}
       </ul>
-    </Panel>
+    </details>
   );
+}
+
+/** Assistants found on this computer first (connected before not), then the ones to set up by hand. */
+export function sortAssistants(list: AssistantInfo[]): AssistantInfo[] {
+  const rank = (a: AssistantInfo) => (a.installed ? (a.connected ? 0 : 1) : 2);
+  return [...list].sort((a, b) => rank(a) - rank(b));
 }
 
 function FocusGuard() {

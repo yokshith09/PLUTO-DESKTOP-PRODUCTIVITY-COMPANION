@@ -9,7 +9,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ipc, type PetPack } from "@/ipc";
 import { SpritePet } from "./SpritePet";
 import { NudgeSettings } from "@/features/settings/NudgeSettings";
-import { CompanionPanel } from "@/features/companion/CompanionPanel";
+import { CompanionPanel, PetSection } from "@/features/companion/CompanionPanel";
+import { YourProfile } from "@/features/guide/YourProfile";
 import { WardrobePanel } from "@/features/wardrobe/WardrobePanel";
 import { useWorn } from "@/features/wardrobe/useWardrobe";
 import { TabTantrumRow } from "./TabTantrumRow";
@@ -40,7 +41,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-export function CharacterPage({ onOpenProfile }: { onOpenProfile?: () => void } = {}) {
+export function CharacterPage() {
   const { data: packs = [] } = useQuery({ queryKey: ["pets", "library"], queryFn: ipc.petsList });
   const [activePack] = useSetting("pet.pack");
   // The big preview follows the character in use (owner 2026-10-27); clicking another card previews
@@ -73,7 +74,7 @@ export function CharacterPage({ onOpenProfile }: { onOpenProfile?: () => void } 
     <div className="mx-auto max-w-5xl">
       <PageHeader title="Character" description="Your desktop companion. It sits on your screen and stays out of the way." />
       {/* The pet's age and birthday card first (owner 2026-11-29: "bring that tile to top"). */}
-      <div className="mb-4" data-testid="companion-top"><CompanionPanel onOpenProfile={onOpenProfile} /></div>
+      <div className="mb-4" data-testid="companion-top"><CompanionPanel onOpenProfile={() => document.getElementById("profile")?.scrollIntoView({ behavior: "smooth", block: "start" })} /></div>
       {/* The preview and its reactions stay in view while you pick a character or an outfit
           (owner 2026-11-24: "always I have to scroll up to see which one suits"; then: preview,
           reactions, then characters and outfits). Wide windows: a sticky column on the left.
@@ -153,6 +154,11 @@ export function CharacterPage({ onOpenProfile }: { onOpenProfile?: () => void } 
         <NudgeSettings />
         <ReactionsPanel />
         </div>
+      </div>
+      {/* Profile lives here, not in Settings (owner 2026-12-03: "the whole pet profile should stay in character page"). */}
+      <div id="profile" className="mt-6 scroll-mt-4 space-y-6" data-testid="character-profile">
+        <YourProfile />
+        <PetSection />
       </div>
     </div>
   );

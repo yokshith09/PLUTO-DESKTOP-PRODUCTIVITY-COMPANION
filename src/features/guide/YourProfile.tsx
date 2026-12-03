@@ -17,6 +17,11 @@ export function YourProfile() {
   const packOn = studentPackOn(current, pack.value);
   const proj = usePref(PROJECTS_PREF, parseProjects);
   const projOn = projectsOn(current, proj.value);
+  // Picking a role brings back that role's pages (owner 2026-12-03: "when we click on the roles the
+  // default tabs are not working"): an earlier tick of the boxes below no longer outlives a new role.
+  const pickRole = async (r: Role) => {
+    await Promise.all([role.set(r), pack.set(null), proj.set(null)]);
+  };
 
   return (
     <Section title="You">
@@ -29,7 +34,7 @@ export function YourProfile() {
         <div role="radiogroup" aria-label="What describes you best" className="grid gap-2 sm:grid-cols-2">
           {ROLES.map((r) => (
             <button
-              key={r} type="button" role="radio" aria-checked={current === r} onClick={() => void role.set(r)}
+              key={r} type="button" role="radio" aria-checked={current === r} onClick={() => void pickRole(r)}
               className={cn("rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", current === r ? "border-primary bg-primary/10" : "hover:border-primary/50")}
             >
               <span className="block text-[13px] font-medium">{ROLE_INFO[r].label}</span>

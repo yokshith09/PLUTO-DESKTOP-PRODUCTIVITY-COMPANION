@@ -361,32 +361,26 @@ describe("Notes screen (against the in-memory shell)", () => {
     await waitFor(() => expect((sites as HTMLButtonElement).disabled).toBe(true));
   });
 
-  it("Settings opens on Main; Profile holds you, your pet and help; Character links to Profile and back (U-2)", async () => {
+  it("Profile lives on Character, not Settings; Open Profile goes to it (owner 2026-12-03)", async () => {
     const user = userEvent.setup();
     render(<App />);
     await goTo(user, /^Settings/);
-    const main = await screen.findByRole("tabpanel", { name: "Main settings" });
-    expect(within(main).getByText("Appearance and start")).toBeTruthy();
+    expect(await screen.findByText("Appearance and start")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Profile" })).toBeNull();
     expect(screen.queryByLabelText("Pet’s name")).toBeNull();
-    await user.click(screen.getByRole("tab", { name: "Profile" }));
-    const profile = await screen.findByRole("tabpanel", { name: "Profile" });
+    expect(screen.getByRole("button", { name: "Replay the tour" })).toBeTruthy();
+    await goTo(user, /^Character/);
+    const profile = await screen.findByTestId("character-profile");
     expect(within(profile).getByLabelText("Your first name")).toBeTruthy();
     expect(within(profile).getByLabelText("Pet’s name")).toBeTruthy();
-    expect(within(profile).getByRole("button", { name: "Replay the tour" })).toBeTruthy();
-    await user.click(within(profile).getByRole("button", { name: "Open Character" }));
-    await user.click(await screen.findByRole("button", { name: "Open Profile" }));
-    expect((await screen.findByRole("tab", { name: "Profile" })).getAttribute("aria-selected")).toBe("true");
-    // Leaving and coming back opens Main again.
-    await goTo(user, /^Today/);
-    await goTo(user, /^Settings/);
-    expect((await screen.findByRole("tab", { name: "Main settings" })).getAttribute("aria-selected")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Open Profile" }));
   });
 
   it("Settings holds no pet or tracking settings; they live on Character, Time and Today", async () => {
     const user = userEvent.setup();
     render(<App />);
     await goTo(user, /^Settings/);
-    expect((await screen.findByRole("tab", { name: "Main settings" })).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByText("Appearance and start")).toBeTruthy();
     expect(screen.queryByRole("switch", { name: "Type along with me" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Track app usage" })).toBeNull();
     await goTo(user, /^Character/);
@@ -1270,11 +1264,11 @@ describe("Quick Actions (P5 item 1)", () => {
 });
 
 describe("Launch Buddy (P5 item 2)", () => {
-  it("makes a set in Settings and opens it from Quick Actions, then starts focus", async () => {
+  it("makes a set on Today and opens it from Quick Actions, then starts focus", async () => {
     const { ipc } = await import("@/ipc");
     const user = userEvent.setup();
     render(<App />);
-    await goTo(user, /^Settings/);
+    await goTo(user, /^Today/);
     await user.click(await screen.findByRole("button", { name: "New launch set" }));
     const form = await screen.findByRole("form", { name: "Edit launch set" });
     await user.type(within(form).getByLabelText("Name"), "Physics");

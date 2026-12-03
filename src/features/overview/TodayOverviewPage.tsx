@@ -2,6 +2,7 @@ import { ExamCountdown } from "@/features/student/ExamCountdown";
 import { LearnCard } from "@/features/guide/LearnCard";
 import type { Page } from "@/features/shell/Sidebar";
 import { LinksCard } from "@/features/links/Shortcuts";
+import { LaunchCard } from "@/features/launch/LaunchCard";
 import { RoutineCard } from "@/features/routine/RoutineCard";
 import { TimeHero } from "@/features/time/TimeHero";
 import { FocusTile } from "@/features/focus/FocusTile";
@@ -26,6 +27,7 @@ export function TodayOverviewPage({ onShowTasks = () => {}, onNavigate = () => {
     routine: { wide: true, title: "Daily routine", node: <RoutineCard className="h-full" /> },
     time: { wide: true, title: "Total time today", node: <TimeHero className="h-full" /> },
     links: { wide: true, title: "Links", node: <LinksCard className="h-full" /> },
+    launch: { wide: true, title: "Launch Buddy", node: <LaunchCard className="h-full" /> },
   };
 
   return (

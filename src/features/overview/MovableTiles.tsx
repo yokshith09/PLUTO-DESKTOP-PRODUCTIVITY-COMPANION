@@ -11,9 +11,9 @@ import { TileHandleContext } from "@/features/shell/TileHandle";
 import { ipc } from "@/ipc";
 import { cn } from "@/lib/utils";
 
-export type TileId = "agenda" | "focus" | "routine" | "time" | "links";
+export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch";
 /** Today and Time side by side, then the three small tiles (owner 2026-11-02). */
-export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links"];
+export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch"];
 /** The order before 2026-11-02; stored as-is it means "never moved", so it becomes the new default. */
 const OLD_DEFAULT: TileId[] = ["agenda", "focus", "routine", "time", "links"];
 /** The big tiles: a row with one holds two tiles, a row of small ones holds three. */
@@ -24,7 +24,7 @@ const KEY = ["prefs", "ui.overview_order"] as const;
 export function cleanOrder(stored: unknown): TileId[] {
   const known = Array.isArray(stored) ? stored.filter((x): x is TileId => DEFAULT_ORDER.includes(x as TileId)) : [];
   const unique = [...new Set(known)];
-  if (unique.length === OLD_DEFAULT.length && unique.every((id, i) => id === OLD_DEFAULT[i])) return DEFAULT_ORDER;
+  if (unique.length === OLD_DEFAULT.length && unique.length <= OLD_DEFAULT.length && unique.every((id, i) => id === OLD_DEFAULT[i])) return DEFAULT_ORDER;
   return [...unique, ...DEFAULT_ORDER.filter((id) => !unique.includes(id))];
 }
 

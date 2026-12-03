@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ipc, type AssistantInfo } from "@/ipc";
-import { AssistantsPage, SOON, programOf } from "./AssistantsPage";
+import { sortAssistants, AssistantsPage, SOON, programOf } from "./AssistantsPage";
 import { REACT_KEYS, TOOLS } from "./perms";
 
 // Radix Slider (the volume) measures itself; jsdom has no ResizeObserver.
@@ -190,14 +190,19 @@ describe("Assistants page", () => {
     await waitFor(() => expect(ipc.mcpUndo).toHaveBeenCalledWith(7));
   });
 
-  it("offers test prompts to paste into the assistant, each with Copy", async () => {
+  it("folds each test prompt under what it tests, each with Copy (owner 2026-12-03)", async () => {
     const write = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText: write } });
     renderPage();
-    const list = await screen.findByRole("list", { name: "Test prompts" });
-    expect(within(list).getAllByRole("listitem").length).toBe(7);
-    fireEvent.click(within(list).getByRole("button", { name: "Copy: Using Pluto, what's on my plan today?" }));
+    const lists = await screen.findAllByRole("list", { name: "Test prompts", hidden: true });
+    expect(lists.flatMap((l) => within(l).getAllByRole("listitem", { hidden: true })).length).toBe(7);
+    fireEvent.click(screen.getByRole("button", { name: "Copy: Using Pluto, what's on my plan today?", hidden: true }));
     await waitFor(() => expect(write).toHaveBeenCalledWith("Using Pluto, what's on my plan today?"));
+  });
+
+  it("lists assistants found on this computer first", () => {
+    const a = (id: string, installed: boolean, connected = false) => ({ id, name: id, installed, connected }) as never;
+    expect(sortAssistants([a("x", false), a("y", true), a("z", true, true)]).map((v: { id: string }) => v.id)).toEqual(["z", "y", "x"]);
   });
 
   it("the focus guard is off by default and switches on from this page", async () => {

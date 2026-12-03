@@ -3,11 +3,11 @@ import { cleanOrder, cleanSizes, defaultCols, DEFAULT_ORDER, snap } from "./Mova
 
 describe("cleanOrder", () => {
   it("keeps a valid saved order", () => {
-    expect(cleanOrder(["links", "agenda", "time", "focus", "routine"])).toEqual(["links", "agenda", "time", "focus", "routine"]);
+    expect(cleanOrder(["links", "agenda", "time", "focus", "routine", "launch"])).toEqual(["links", "agenda", "time", "focus", "routine", "launch"]);
   });
   it("drops unknown and repeated ids and appends missing ones", () => {
     // "activity" and "done" were removed on 2026-10-25; a saved order that has them still works.
-    expect(cleanOrder(["time", "nope", "time", "done", "activity"])).toEqual(["time", "agenda", "focus", "routine", "links"]);
+    expect(cleanOrder(["time", "nope", "time", "done", "activity"])).toEqual(["time", "agenda", "focus", "routine", "links", "launch"]);
   });
   it("falls back to the default for junk", () => {
     expect(cleanOrder(null)).toEqual(DEFAULT_ORDER);

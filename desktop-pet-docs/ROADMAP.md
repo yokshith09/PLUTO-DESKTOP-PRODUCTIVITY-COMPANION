@@ -499,3 +499,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-11-29: owner test of 0.6.1: Follow my pointer fixed, dashboard window capped at its opening size, U-5 free tile resize restored, pet age card first on Character. Next: P5 item 4.
 - 2026-11-29: P5 item 4 system resources badge built (Unverified). Next: P5 item 5 privacy radar.
 - 2026-11-30: P5 item 5 privacy radar report built (Unverified); P5 complete in code. Next: owner test build, then P5b.
+- 2026-12-03: owner round: roles, Profile on Character, Launch Buddy on Today, Assistants page, window size. Next: pet hover compass.

@@ -1,9 +1,7 @@
 import { useBadgeOn } from "@/features/resources/ResourcesBadge";
-import { cn } from "@/lib/utils";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { mod } from "@/lib/platform";
-import { HelpSection, YourProfile } from "@/features/guide/YourProfile";
-import { PetSection } from "@/features/companion/CompanionPanel";
+import { HelpSection } from "@/features/guide/YourProfile";
 import { CREDIT } from "@/features/guide/content";
 import { DataSection } from "./DataSection";
 import { Row, Section } from "./parts";
@@ -15,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { errorMessage, ipc } from "@/ipc";
 import { GLOBAL_SHORTCUTS } from "./shortcuts";
 import { ShortcutRow } from "./ShortcutRow";
-import { LaunchSetsPanel } from "@/features/launch/LaunchSetsPanel";
 import { CalendarFeedsPanel } from "@/features/calendar/CalendarFeedsPanel";
 import { ColourPicker } from "./ColourPicker";
 import { useSetting } from "@/hooks/useTheme";
@@ -28,7 +25,7 @@ const LICENSES: [string, string][] = [
   ["dnd kit", "MIT"], ["react-markdown / remark-gfm", "MIT"], ["class-variance-authority", "Apache-2.0"], ["clsx, tailwind-merge", "MIT"],
 ];
 
-export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initialTab?: "main" | "profile"; onOpenCharacter?: () => void } = {}) {
+export function SettingsPage() {
   const [theme, setTheme] = useSetting("general.theme");
   const [colour, setColour] = useSetting("general.colour");
   const [font, setFont] = useSetting("general.font_size");
@@ -39,27 +36,10 @@ export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initial
   const [quickGlobal] = useSetting("shortcuts.global_quick");
   const globals: Record<string, string | null | undefined> = { "shortcuts.global_open": openGlobal, "shortcuts.global_new_note": noteGlobal, "shortcuts.global_pet": petGlobal, "shortcuts.global_quick": quickGlobal };
   const [confirmReset, setConfirmReset] = useState(false);
-  // U-2 (owner 2026-11-03): two tabs; Settings opens on Main settings unless sent to Profile.
-  const [tab, setTab] = useState<"main" | "profile">(initialTab);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Settings" />
-      <div role="tablist" aria-label="Settings" className="flex gap-1 border-b">
-        {([["main", "Main settings"], ["profile", "Profile"]] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={cn("-mb-px border-b-2 px-3.5 py-2.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab === "profile" ? (
-        <div role="tabpanel" aria-label="Profile" className="space-y-6">
-          <YourProfile />
-          <PetSection onOpenCharacter={onOpenCharacter} />
-          <HelpSection />
-        </div>
-      ) : (
-      <div role="tabpanel" aria-label="Main settings" className="space-y-6">
+      <div className="space-y-6">
       <Section title="Appearance and start">
         <Row label="Theme" hint="System follows your operating system.">
           <ToggleGroup type="single" value={theme ?? "dark"} onValueChange={(v) => v && void setTheme(v as "system" | "light" | "dark")} aria-label="Theme">
@@ -83,9 +63,6 @@ export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initial
       </Section>
       <Section title="Calendar">
         <CalendarFeedsPanel />
-      </Section>
-      <Section title="Launch Buddy">
-        <LaunchSetsPanel />
       </Section>
       <Section title="Keyboard shortcuts">
         {GLOBAL_SHORTCUTS.map((g) => (
@@ -127,8 +104,8 @@ export function SettingsPage({ initialTab = "main", onOpenCharacter }: { initial
           </ul>
         </details>
       </Section>
+      <HelpSection />
       </div>
-      )}
     </div>
   );
 }
