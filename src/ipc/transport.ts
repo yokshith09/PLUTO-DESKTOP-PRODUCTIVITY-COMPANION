@@ -49,6 +49,15 @@ export function errorMessage(e: unknown): string {
  * `page:<name>`): global shortcuts and the pet's right-click menu. Outside the app a
  * `pluto-command` window event stands in, so the browser preview and tests can send one too.
  */
+/**
+ * The dashboard is built again when opened (it is closed for real when put away, to free its
+ * memory): a command sent while it loaded waits in the shell. The app asks for it once at start.
+ */
+export async function takePendingCommand(): Promise<string | null> {
+  if (!isTauri()) return null;
+  return invoke<string | null>("main_pending_command").catch(() => null);
+}
+
 export function onCommand(cb: (command: string) => void): () => void {
   if (!isTauri()) {
     const on = (e: Event) => cb((e as CustomEvent<string>).detail);

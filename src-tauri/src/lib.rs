@@ -44,7 +44,7 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 /// What the dashboard window remembers between runs: size and place. Not whether it was showing
 /// (Pluto decides that at startup: hidden for `--hidden`, shown otherwise), and not maximized: the
 /// window opens at its largest size and can only be made smaller (owner 2026-11-29).
-fn window_state_flags() -> StateFlags {
+pub(crate) fn window_state_flags() -> StateFlags {
     StateFlags::all() - StateFlags::VISIBLE - StateFlags::MAXIMIZED
 }
 
@@ -72,6 +72,23 @@ pub(crate) struct Core {
 struct Background {
     day: Scheduler,
     reminders: ReminderScheduler,
+}
+
+/// Tell time tracking which windows are Pluto's own (again after the dashboard is rebuilt).
+pub(crate) fn register_own_windows<R: tauri::Runtime>(app: &AppHandle<R>) {
+    #[cfg(windows)]
+    {
+        let own: Vec<_> = [pet::LABEL, "main"]
+            .into_iter()
+            .filter_map(|label| {
+                let hwnd = app.get_webview_window(label)?.hwnd().ok()?;
+                Some((hwnd.0, label))
+            })
+            .collect();
+        tracking::win::set_own_windows(&own);
+    }
+    #[cfg(not(windows))]
+    let _ = app;
 }
 
 /// Quit path (R0-03): announce, let the writer flush, then exit every process.
@@ -193,6 +210,7 @@ pub fn run() {
             calendar::calendar_events,
             calendar::calendar_check,
             resources::system_resources,
+            tray::main_pending_command,
             mcp::mcp_activity,
             ipc::setting_set,
             ipc::prefs_get,
@@ -356,8 +374,7 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     api.prevent_close();
-                    lock_diary(window.app_handle());
-                    let _ = window.hide();
+                    pet::hide_main(window.app_handle());
                 }
             }
         })
@@ -374,17 +391,8 @@ pub fn run() {
             // Logs first, so everything after (including a failed start) is recorded.
             let logs = logs::init(&log_dir).map(Arc::new);
             #[cfg(windows)]
-            {
-                tracking::win::trace::set_folder(&data_dir);
-                let own: Vec<_> = [pet::LABEL, "main"]
-                    .into_iter()
-                    .filter_map(|label| {
-                        let hwnd = app.get_webview_window(label)?.hwnd().ok()?;
-                        Some((hwnd.0, label))
-                    })
-                    .collect();
-                tracking::win::set_own_windows(&own);
-            }
+            tracking::win::trace::set_folder(&data_dir);
+            register_own_windows(app.handle());
             // An earlier build kept its data in a folder named after its old identifier; copy it
             // across once (never moved, never overwritten) so an update doesn't open empty.
             if own_folder {
@@ -467,6 +475,7 @@ pub fn run() {
             app.manage(Arc::new(pet::PetState::default()));
             app.manage(calendar::CalendarCache::default());
             app.manage(resources::ResourceReader::default());
+            app.manage(tray::PendingCommand::default());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.
@@ -490,6 +499,9 @@ pub fn run() {
             // The window is created hidden; a normal launch shows it, a login launch does not.
             if !autostart::is_hidden_launch(std::env::args()) {
                 tray::show_main(app.handle());
+            } else {
+                // A quiet start at login doesn't keep the dashboard's page in memory until it's opened.
+                tray::close_main(app.handle());
             }
             Ok(())
         })

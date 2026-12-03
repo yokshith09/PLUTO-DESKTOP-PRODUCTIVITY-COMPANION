@@ -126,7 +126,9 @@ pub fn setup_tray<R: Runtime>(
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(move |app, event| match event.id.as_ref() {
-            ID_OPEN => show_main(app),
+            ID_OPEN => {
+                show_main(app);
+            }
             ID_QUIT => on_quit(app),
             _ => {}
         })
@@ -149,12 +151,56 @@ pub fn setup_tray<R: Runtime>(
     Ok(())
 }
 
-/// Show, unminimize and focus the main window.
-pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+/// A command for the dashboard sent while it was being built again: the new page asks for it
+/// once it has loaded (`main_pending_command`), so nothing is lost.
+#[derive(Default)]
+pub struct PendingCommand(pub std::sync::Mutex<Option<String>>);
+
+/// The page takes the command that was waiting for it, if any.
+#[tauri::command]
+pub fn main_pending_command(pending: tauri::State<'_, PendingCommand>) -> Option<String> {
+    pending
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take()
+}
+
+/// Show, unminimize and focus the main window, building it again if it was put away (the
+/// dashboard is closed for real when hidden, to free its memory; owner 2026-12-03).
+/// Returns `true` when the window was just built, so its page has not loaded yet.
+pub fn show_main<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let (window, built) = match app.get_webview_window("main") {
+        Some(w) => (w, false),
+        None => {
+            let Some(conf) = app.config().app.windows.iter().find(|w| w.label == "main") else {
+                return false;
+            };
+            match tauri::WebviewWindowBuilder::from_config(app, conf).and_then(|b| b.build()) {
+                Ok(w) => {
+                    crate::register_own_windows(app);
+                    (w, true)
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "couldn't open the dashboard again");
+                    return false;
+                }
+            }
+        }
+    };
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+    built
+}
+
+/// Put the dashboard away: remember its size and place, then close it for real so the memory
+/// its page used goes back to the computer. It is built again when opened (about a second).
+pub fn close_main<R: Runtime>(app: &AppHandle<R>) {
+    use tauri_plugin_window_state::AppHandleExt;
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = app.save_window_state(crate::window_state_flags());
+        let _ = main.destroy();
     }
 }
 

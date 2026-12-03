@@ -3,7 +3,9 @@
 All notable changes. Newest first. Format follows [Keep a Changelog](https://keepachangelog.com). Everything lives on `main`. `v0.1.0` is the first release; entries below are grouped by date. Dates come from Git.
 
 
-## [Unreleased]
+## [0.6.2] (2026-12-03, draft for the owner's test)
+
+- **Dashboard memory freed when put away** (owner 2026-12-03: "yes free the dashboard"; Unverified on a real PC). Closing the dashboard, the pet's double click, the shortcut and a quiet start at login now close its window for real instead of hiding it, so its page (about 74 MB in WebView2) goes back to the computer; opening it builds it again (about a second) at its remembered size and place. A command sent while it opens (new note, Quick Actions, a page from the pet's menu) waits in the shell and runs once the page has loaded (`main_pending_command`). Time tracking learns the new window again. Version 0.6.2 with every change below since 0.6.1.
 
 - **Pet compass** (owner 2026-12-03; Unverified on a real PC). Hover the pet: three small buttons appear on it. **North** (top) is the card, today at a glance, which opens by default as before; **west** (left) lists your Launch Buddy sets, one click opens a set; **east** (right) is **Quick add**: type a task, a reminder (in 10 min, 30 min or 1 hour) or a note and press Enter, without opening Pluto. Hovering a direction shows it; clicking it keeps it open until the pointer leaves the pet. All panels open in the card's place above or below the pet (the pet window keeps its size), not to its sides. `src/pet/Compass.tsx`; tests: quick add (1) and the compass on the pet (1).
 

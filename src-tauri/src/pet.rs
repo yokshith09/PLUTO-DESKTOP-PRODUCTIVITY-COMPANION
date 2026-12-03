@@ -461,9 +461,7 @@ pub fn pet_double_click(app: AppHandle) {
 
 pub fn hide_main<R: Runtime>(app: &AppHandle<R>) {
     crate::lock_diary(app);
-    if let Some(main) = app.get_webview_window("main") {
-        let _ = main.hide();
-    }
+    crate::tray::close_main(app);
 }
 
 /// Right click: the pet's menu, at the cursor.
@@ -658,7 +656,9 @@ impl<R: Runtime> MenuAppend<R> for Submenu<R> {
 /// Menu clicks from the pet menu and the tray's "Show or hide pet".
 pub fn on_menu(app: &AppHandle, id: &str) {
     match id {
-        "pet:open" => crate::tray::show_main(app),
+        "pet:open" => {
+            crate::tray::show_main(app);
+        }
         "pet:hide-main" => hide_main(app),
         "pet:new-note" => command(app, "new-note"),
         "pet:new-task" => command(app, "new-task"),
@@ -684,8 +684,15 @@ pub fn on_menu(app: &AppHandle, id: &str) {
 /// Bring the dashboard up and ask it to do something (`new-note`, `new-task`, `focus`, `tasks`,
 /// `settings`).
 pub fn command<R: Runtime>(app: &AppHandle<R>, what: &str) {
-    crate::tray::show_main(app);
-    let _ = app.emit_to("main", "pluto://command", what);
+    if crate::tray::show_main(app) {
+        // The page is still loading: it picks this up when it starts.
+        if let Some(p) = app.try_state::<crate::tray::PendingCommand>() {
+            *p.0.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(what.to_owned());
+        }
+    } else {
+        let _ = app.emit_to("main", "pluto://command", what);
+    }
 }
 
 /// Set `pet.visible` and apply it now, even if the stored value was already that (the window

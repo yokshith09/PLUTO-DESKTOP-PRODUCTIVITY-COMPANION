@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRoutineReminder } from "@/features/routine/useRoutine";
 import { useDailyGreeting } from "@/features/companion/useCompanion";
@@ -12,7 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useBin, useBusSync, useLabels, useNoteActions, useNotes, useSettings } from "@/hooks/usePluto";
 import { useAgenda } from "@/features/overview/TodayAgenda";
 import { useTheme } from "@/hooks/useTheme";
-import { errorMessage, ipc, onCommand, type NoteSort } from "@/ipc";
+import { errorMessage, ipc, onCommand, takePendingCommand, type NoteSort } from "@/ipc";
 import { AssistantsPage } from "@/features/assistants/AssistantsPage";
 import { BinPage } from "@/features/bin/BinPage";
 import { CharacterPage } from "@/features/character/CharacterPage";
@@ -122,7 +122,7 @@ function Screen() {
   // inside the dashboard (owner 2026-10-23).
 
   // From the shell: global shortcuts and the pet's menu.
-  useEffect(() => onCommand((command) => {
+  const handleCommand = (command: string) => {
     if (command === "quick") setQuickOpen(true);
     else if (command === "new-note") void newNote();
     else if (command === "new-task") {
@@ -138,7 +138,13 @@ function Screen() {
       const target = command.slice("page:".length) as Page;
       if (PAGES.includes(target)) setPage(target);
     }
-  }));
+  };
+  const commandRef = useRef(handleCommand);
+  commandRef.current = handleCommand;
+  useEffect(() => onCommand((c) => commandRef.current(c)), []);
+  // A command sent while the dashboard was being opened again waits in the shell (it is closed
+  // for real when put away, to free its memory).
+  useEffect(() => { void takePendingCommand().then((c) => { if (c) commandRef.current(c); }); }, []);
 
   const newNote = async () => {
     const note = await actions.create({ label_ids: labelId ? [labelId] : [] });
