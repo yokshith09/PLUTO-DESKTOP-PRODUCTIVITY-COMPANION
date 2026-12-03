@@ -11,9 +11,9 @@ import { TileHandleContext } from "@/features/shell/TileHandle";
 import { ipc } from "@/ipc";
 import { cn } from "@/lib/utils";
 
-export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch";
+export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch" | "system";
 /** Today and Time side by side, then the three small tiles (owner 2026-11-02). */
-export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch"];
+export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch", "system"];
 /** The order before 2026-11-02; stored as-is it means "never moved", so it becomes the new default. */
 const OLD_DEFAULT: TileId[] = ["agenda", "focus", "routine", "time", "links"];
 /** The big tiles: a row with one holds two tiles, a row of small ones holds three. */
@@ -53,6 +53,13 @@ const GAP_REM = 1.25;
 
 /** Where a tile starts: Today and Time take half the page each, the small ones a third. */
 export const defaultCols = (id: TileId): number => (BIG.includes(id) ? 6 : 4);
+/**
+ * Where a tile starts (owner 2026-12-03): Time is 3 rows tall so at least three apps and three
+ * websites show with their times; the rest take their content's height.
+ */
+export const defaultSize = (id: TileId): TileSize => (id === "time" ? { c: 6, r: 3 } : { c: defaultCols(id) });
+/** Tiles that keep their own height instead of stretching to the tallest in their row (Focus is small). */
+const COMPACT: TileId[] = ["focus"];
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 export const snap = (s: TileSize): TileSize => (s.r === undefined ? { c: clamp(s.c, MIN_COLS, MAX_COLS) } : { c: clamp(s.c, MIN_COLS, MAX_COLS), r: clamp(s.r, 1, MAX_ROWS) });
 const rowsRem = (r: number) => r * ROW_REM + (r - 1) * GAP_REM;
@@ -173,7 +180,7 @@ function SortableTile({ id, spec, size, onSize }: { id: TileId; spec: TileSpec; 
       ref={(el) => { box.current = el; setNodeRef(el); }}
       data-cols={shown.c}
       style={{ transform: CSS.Transform.toString(transform), transition, "--c": shown.c, ...(shown.r ? { "--h": `${rowsRem(shown.r)}rem` } : {}) } as React.CSSProperties}
-      className={cn("relative flex min-h-60 min-w-0 flex-col lg:[grid-column:span_var(--c)] lg:min-h-[var(--h,15rem)] [&>*]:flex-1", isDragging && "z-10 opacity-90 shadow-2xl ring-1 ring-primary/50")}
+      className={cn("relative flex min-h-60 min-w-0 flex-col lg:[grid-column:span_var(--c)] lg:min-h-[var(--h,15rem)] [&>*]:flex-1", COMPACT.includes(id) && !shown.r && "min-h-0 lg:min-h-0 lg:self-start", isDragging && "z-10 opacity-90 shadow-2xl ring-1 ring-primary/50")}
     >
       <TileHandleContext.Provider value={<div className="flex items-center gap-0.5"><Handle title={spec.title} {...attributes} {...listeners} /></div>}>
         {spec.node}
@@ -204,7 +211,7 @@ export function MovableTiles({ tiles }: { tiles: Record<TileId, TileSpec> }) {
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => setActive(true)} onDragCancel={() => setActive(false)} onDragEnd={onEnd}>
         <SortableContext items={order} strategy={rectSortingStrategy}>
           <div className={cn("grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch", active && "select-none")}>
-            {order.map((id) => <SortableTile key={id} id={id} spec={tiles[id]} size={sizes.sizes[id] ?? { c: defaultCols(id) }} onSize={(v) => void sizes.set(id, v)} />)}
+            {order.map((id) => <SortableTile key={id} id={id} spec={tiles[id]} size={sizes.sizes[id] ?? defaultSize(id)} onSize={(v) => void sizes.set(id, v)} />)}
           </div>
         </SortableContext>
       </DndContext>

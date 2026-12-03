@@ -31,8 +31,10 @@ export function CompassButtons({ active, pinned, onHover, onPick }: {
       {DIRECTIONS.map(({ dir, label }) => (
         <button
           key={dir} type="button" aria-label={label} aria-pressed={pinned === dir} title={label}
+          // data-pet-bear: pressing a compass button and moving still drags the pet, like the pet
+          // itself (owner 2026-12-03: "when this compass is on, I'm not able to move my pet").
+          data-pet-bear=""
           onMouseEnter={() => onHover(dir)} onClick={(e) => { e.stopPropagation(); onPick(dir); }}
-          onPointerDown={(e) => e.stopPropagation()}
           className={cn("pet-bubble-in pointer-events-auto absolute grid size-7 place-items-center rounded-full border bg-popover text-popover-foreground shadow-md outline-none [&_svg]:size-3.5 focus-visible:ring-2 focus-visible:ring-ring",
             PLACE[dir], active === dir && "border-primary text-primary", pinned === dir && "bg-primary text-primary-foreground")}
         >
@@ -122,10 +124,12 @@ export function QuickAddPanel({ width, onAdded }: { width: number; onAdded: (mes
         placeholder={kind === "task" ? "What needs doing?" : kind === "reminder" ? "Remind me to…" : "A quick note"}
         className="h-9 rounded-md border border-input bg-card px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
-      {kind === "reminder" && (
-        <div role="radiogroup" aria-label="Remind me in" className="flex gap-1">
+      {/* Always laid out, hidden unless Reminder, so the card keeps one height and the pointer
+          doesn't fall off it when switching (owner 2026-12-03). */}
+      {(
+        <div role="radiogroup" aria-label="Remind me in" aria-hidden={kind !== "reminder"} className={cn("flex gap-1", kind !== "reminder" && "invisible")}>
           {IN_MIN.map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={minutes === m} onClick={() => setMinutes(m)}
+            <button key={m} type="button" role="radio" aria-checked={minutes === m} onClick={() => setMinutes(m)} tabIndex={kind === "reminder" ? 0 : -1}
               className={cn("h-7 flex-1 rounded-md border text-xs outline-none", minutes === m ? "border-primary bg-primary/10 font-medium" : "hover:bg-accent")}>
               {m === 60 ? "1 hour" : `${m} min`}
             </button>

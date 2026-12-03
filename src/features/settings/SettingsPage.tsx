@@ -115,7 +115,7 @@ export function SettingsPage() {
 function ResourcesRow() {
   const { on, set } = useBadgeOn();
   return (
-    <Row label="Show system resources" hint="CPU, memory, disk and battery under the sidebar. Read every few seconds only while Pluto is on screen; nothing is kept or sent.">
+    <Row label="Show system resources" hint="CPU, memory, disk and battery in their own tile on Today. Read every few seconds only while Pluto is on screen; nothing is kept or sent.">
       <Switch checked={on} onCheckedChange={(v) => void set(v)} aria-label="Show system resources" />
     </Row>
   );

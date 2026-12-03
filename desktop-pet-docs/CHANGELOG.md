@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- Owner round 2026-12-03 (later; Unverified on a real PC). **System resources** moved from the sidebar into their own **System** tile on Today: CPU, memory, disk and battery each in a clean card with a bar (switch on from the tile or Settings). **Focus tile** keeps its own small height instead of stretching to its row. **Time tile** starts 3 rows tall so at least three apps and three websites show with their times. **Pet compass:** pressing a compass button and moving now drags the pet (the buttons covered much of the small pet); the **Quick add** card keeps one height for Task, Reminder and Note, so the pointer no longer falls off it when switching. Tests: System tile (1), tile order updated.
+
 - **Calendar on the Today tile** (Unverified on a real PC): the rest of today's events from your calendar links sit at the top of the Today tile, all-day ones first, with the time and **Join** for meeting links; ended events drop off. `src/features/calendar/TodayEvents.tsx` (1 test).
 
 - **Install count on the website** (owner 2026-12-03). The counting server answers `GET /v1/public/installs` with one number (installs that said hello), cached for an hour, open to any site; the home page shows "N installs so far." under the download buttons once it reaches 25 (hidden before, so a new site doesn't advertise a tiny number). The page's security rules allow that one extra address. Needs the owner to paste the new `server/dist/pluto-api.js` into the `pluto-api` Worker. Tests: server route (1), website wiring (1).
