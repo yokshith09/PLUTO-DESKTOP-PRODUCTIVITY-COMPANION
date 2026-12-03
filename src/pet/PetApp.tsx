@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CompassButtons, LaunchPanel, QuickAddPanel, type Direction } from "./Compass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@tauri-apps/api/core";
 import { BEAR_POSES, Bear, type BearPose } from "@/features/shell/Bear";
@@ -47,7 +48,7 @@ const DRAG_PX = 4;
 const SLEEP_CHECK_MS = 30_000;
 
 type Anchor = { pet: "left" | "right"; card: "above" | "below" };
-type Panel = "card" | "bubble" | "timer" | null;
+type Panel = "card" | "bubble" | "timer" | "launch" | "quick" | null;
 
 /**
  * The desktop pet. Click opens the dashboard, double-click hides it, right-click opens the
@@ -92,6 +93,11 @@ export function PetApp() {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [hovering, setHovering] = useState(false);
+  // The compass (owner 2026-12-03): shown while hovering; a clicked direction stays until the pointer leaves.
+  const [compass, setCompass] = useState(false);
+  const [pinned, setPinned] = useState<Direction | null>(null);
+  const pinnedRef = useRef<Direction | null>(null);
+  pinnedRef.current = pinned;
   const [hop, setHop] = useState(false);
   const [dragging, setDragging] = useState(false);
   const draggingRef = useRef(false);
@@ -230,7 +236,9 @@ export function PetApp() {
   };
   const closeCard = async () => {
     clearTimeout(timers.current.enter);
-    if (panelRef.current !== "card") return;
+    setCompass(false);
+    setPinned(null);
+    if (panelRef.current !== "card" && panelRef.current !== "launch" && panelRef.current !== "quick") return;
     // A reaction still playing gets its bubble back.
     if (playingRef.current) await expand("bubble");
     else await settle();
@@ -254,8 +262,19 @@ export function PetApp() {
     wake();
     setHovering(true);
     clearTimeout(timers.current.leave);
-    timers.current.enter = window.setTimeout(() => (hoverCard ? void openCard() : glance()), 350);
+    timers.current.enter = window.setTimeout(() => {
+      setCompass(true);
+      if (!pinnedRef.current) void (hoverCard ? openCard() : glance());
+    }, 350);
   };
+  /** A compass direction: hovering shows it, unless another one was clicked to stay. */
+  const showDir = (d: Direction) => {
+    clearTimeout(timers.current.leave);
+    if (d === "north") return void (hoverCard ? expand("card") : glance());
+    void expand(d === "west" ? "launch" : "quick");
+  };
+  const hoverDir = (d: Direction) => { if (!pinnedRef.current) showDir(d); };
+  const pickDir = (d: Direction) => { setPinned(d); showDir(d); };
   const onLeave = () => {
     if (draggingRef.current) return; // the window is moving under the pointer; not a real leave
     setHovering(false);
@@ -447,6 +466,7 @@ export function PetApp() {
   const bear = (
     <div className="relative shrink-0">
       {bearButton}
+      {compass && !dragging && <CompassButtons active={panel === "card" ? "north" : panel === "launch" ? "west" : panel === "quick" ? "east" : null} pinned={pinned} onHover={hoverDir} onPick={pickDir} />}
       <WaitingBadge chats={waiting} onOver={() => { clearTimeout(badgeOut.current); setOverBadge(true); wake(); }} onOut={() => { badgeOut.current = window.setTimeout(() => setOverBadge(false), 350); }} />
     </div>
   );
@@ -455,6 +475,10 @@ export function PetApp() {
     ? <AskCard ask={asking} onAnswer={(c) => answer(asking, c)} />
     : (overBadge || overList) && waiting.length > 0
     ? <WaitingList chats={waiting} now={Date.now()} width={CARD_W - 40} onOver={() => setOverList(true)} onOut={() => setOverList(false)} onGo={(c) => goChat(c.assistant, c.folder)} />
+    : panel === "launch"
+    ? <LaunchPanel width={CARD_W} onDone={() => void closeCard()} />
+    : panel === "quick"
+    ? <QuickAddPanel width={CARD_W} onAdded={(msg) => reactRef.current({ pose: "wave", bubble: msg, ms: 3000, priority: 2 })} />
     : panel === "card"
     ? <PetCard className="shrink-0" style={{ width: CARD_W, height: CARD_H }} napping={napping} onNap={setNapping} />
     : panel === "bubble" && playing

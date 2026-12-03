@@ -211,6 +211,25 @@ describe("desktop pet", () => {
     expect(screen.queryByRole("status", { name: "Today at a glance" })).toBeNull();
   });
 
+  it("hovering shows the compass: north the card, west Launch Buddy, east Quick add; a click keeps it (owner 2026-12-03)", async () => {
+    renderPet();
+    fireEvent.mouseEnter(bear());
+    const compass = await screen.findByRole("toolbar", { name: "Pet compass" }, { timeout: 2000 });
+    expect(await screen.findByRole("status", { name: "Today at a glance" }, { timeout: 2000 })).toBeTruthy();
+    fireEvent.mouseEnter(within(compass).getByRole("button", { name: "Launch Buddy" }));
+    expect(await screen.findByRole("region", { name: "Launch Buddy" })).toBeTruthy();
+    fireEvent.click(within(compass).getByRole("button", { name: "Quick add" }));
+    const form = await screen.findByRole("form", { name: "Quick add" });
+    expect(within(compass).getByRole("button", { name: "Quick add" }).getAttribute("aria-pressed")).toBe("true");
+    // Pinned: hovering another direction doesn't switch away.
+    fireEvent.mouseEnter(within(compass).getByRole("button", { name: "Today" }));
+    expect(screen.getByRole("form", { name: "Quick add" })).toBe(form);
+    const add = vi.spyOn(ipc, "taskQuickAdd");
+    fireEvent.change(within(form).getByLabelText("New task"), { target: { value: "Call mum" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(add).toHaveBeenCalledWith("Call mum"));
+  });
+
   it("the hover card has shortcuts: focus, add note, sleep and wake; tasks stand out (FR-111)", async () => {
     const cmd = vi.spyOn(ipc, "petCommand").mockResolvedValue(null);
     renderPet();

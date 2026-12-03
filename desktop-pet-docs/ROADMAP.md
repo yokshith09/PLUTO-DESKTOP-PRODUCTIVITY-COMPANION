@@ -500,3 +500,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-11-29: P5 item 4 system resources badge built (Unverified). Next: P5 item 5 privacy radar.
 - 2026-11-30: P5 item 5 privacy radar report built (Unverified); P5 complete in code. Next: owner test build, then P5b.
 - 2026-12-03: owner round: roles, Profile on Character, Launch Buddy on Today, Assistants page, window size. Next: pet hover compass.
+- 2026-12-03: pet compass (north card, west Launch Buddy, east Quick add) built, Unverified.
