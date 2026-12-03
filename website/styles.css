@@ -895,9 +895,9 @@ html:not(.guided) .guide { display: none; }
 /* The hover card, a copy of the app's (dark like the app's default; the sun switches it) */
 .pet-card-web {
   --pc-bg: #141a2b; --pc-ink: #eef1f8; --pc-soft: #9aa4bb; --pc-line: rgb(255 255 255 / 0.1); --pc-chip: #1c2338;
-  position: fixed; left: 0; top: 0; z-index: 85; width: 300px; padding: 14px; border-radius: 14px;
+  position: fixed; left: 0; top: 0; z-index: 85; width: 220px; padding: 10px 12px; border-radius: 12px;
   background: var(--pc-bg); color: var(--pc-ink); border: 1px solid var(--pc-line); box-shadow: 0 18px 48px rgb(10 14 30 / 0.35);
-  font-size: 13px; display: grid; gap: 10px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 140ms ease, visibility 140ms;
+  font-size: 12px; display: grid; gap: 7px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 140ms ease, visibility 140ms;
 }
 .pet-card-web.on { opacity: 1; visibility: visible; pointer-events: auto; }
 .pet-card-web.light { --pc-bg: #fff; --pc-ink: #1b2236; --pc-soft: #5d6680; --pc-line: rgb(20 30 60 / 0.12); --pc-chip: #f2f4fa; box-shadow: 0 18px 48px rgb(10 14 30 / 0.16); }
@@ -907,7 +907,7 @@ html:not(.guided) .guide { display: none; }
 .pc-theme { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--pc-line); background: var(--pc-chip); color: var(--pc-ink); cursor: pointer; font-size: 13px; line-height: 1; }
 .pc-theme:hover { border-color: var(--accent); color: var(--accent); }
 .pc-time { display: flex; align-items: end; gap: 10px; }
-.pc-time b { font-size: 26px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pc-time b { font-size: 20px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pc-time span { font-size: 11px; color: var(--pc-soft); padding-bottom: 2px; }
 .pc-apps, .pc-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .pc-apps li { display: grid; grid-template-columns: 92px 1fr 46px; align-items: center; gap: 8px; font-size: 12px; }
@@ -925,4 +925,8 @@ html:not(.guided) .guide { display: none; }
 .pc-line { font-size: 11px; color: var(--pc-soft); }
 .pc-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border-top: 1px solid var(--pc-line); padding-top: 10px; }
 .pc-buttons span { display: grid; place-items: center; height: 30px; border-radius: 7px; border: 1px solid var(--pc-line); font-size: 11.5px; font-weight: 500; }
+/* Small above the pet (owner 2026-12-03): time, two tasks and the next reminder; the app list and buttons stay in the app. */
+.pet-card-web .pc-apps, .pet-card-web .pc-buttons, .pet-card-web .pc-done { display: none; }
+.pet-card-web .pc-label { padding-top: 7px; }
+.pet-card-web .pc-tasks li { padding: 4px 7px; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .pet-card-web { transition: none; } }

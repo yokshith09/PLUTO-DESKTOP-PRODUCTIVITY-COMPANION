@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- Website (2026-12-03, live at pluto.desktop-productivty.workers.dev): the hover card is small and sits just above the pet (220 px: time, two tasks, next reminder; the app list and buttons are left to the app), owner: "keep it opened small above the pet". Version text says 0.6.2.
+
 - Website deploy (2026-12-03): `website/wrangler.jsonc` and `website/.assetsignore` so a Cloudflare Worker connected to the repository publishes the `website` folder as static files (root directory `website`, no build, the site's own 404 page, workers.dev address on). Checked with `wrangler deploy --dry-run` (62 files); test keeps the file right.
 
 ## [0.6.2] (2026-12-03, draft for the owner's test)

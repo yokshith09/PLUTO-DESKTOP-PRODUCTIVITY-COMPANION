@@ -681,9 +681,10 @@
       if (!owner) return;
       const r = owner.getBoundingClientRect();
       const w = card.offsetWidth, h = card.offsetHeight;
-      let x = r.left + r.width / 2 - w + 40;
+      // Centred just above the pet (owner 2026-12-03: "small above the pet").
+      let x = r.left + r.width / 2 - w / 2;
       x = Math.max(12, Math.min(innerWidth - w - 12, x));
-      let y = r.top - h - 8;
+      let y = r.top - h + 16; // the pet picture has empty space above its head
       if (y < 72) y = Math.min(innerHeight - h - 12, r.bottom + 8);
       card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     };
