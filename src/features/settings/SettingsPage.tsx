@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { errorMessage, ipc } from "@/ipc";
 import { GLOBAL_SHORTCUTS } from "./shortcuts";
 import { ShortcutRow } from "./ShortcutRow";
-import { CalendarFeedsPanel } from "@/features/calendar/CalendarFeedsPanel";
 import { ColourPicker } from "./ColourPicker";
 import { useSetting } from "@/hooks/useTheme";
 
@@ -61,9 +60,6 @@ export function SettingsPage() {
           <Switch checked={autostart ?? false} onCheckedChange={(v) => void setAutostart(v)} aria-label="Open Pluto at login" />
         </Row>
         <ResourcesRow />
-      </Section>
-      <Section title="Calendar">
-        <CalendarFeedsPanel />
       </Section>
       <Section title="Keyboard shortcuts">
         {GLOBAL_SHORTCUTS.map((g) => (

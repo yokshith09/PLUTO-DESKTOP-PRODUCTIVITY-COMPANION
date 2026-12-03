@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Calendar on the Tasks page with a guide** (owner 2026-12-03: "calendar in tasks tab … guide users … or a ready-made setup"; Unverified on a real PC). Under the week: Connect your calendar, with steps for Google Calendar, Outlook and Apple iCloud, a button that opens that app's settings page, and a one-click ready-made calendar (Holidays in India, Google's public holiday calendar). It moved out of Settings. Assistants with a calendar connector stay the second route (nothing to build). Tests: guide (1), app test moved to Tasks.
+
 - **Admin dashboard without Cloudflare Access** (owner 2026-12-03: Zero Trust asks for a card). New secret `ADMIN_KEY` (at least 32 characters), set on both `pluto-admin` and `pluto-api`: the admin site asks for it in the browser's sign-in box on every page and passes it to the counting server, which checks it in constant time (a shorter key is ignored; a forged header from a visitor is dropped). Access still works where set up. Website install count now shows from 10 installs. Tests: admin site (1), server (1).
 
 - **Follow my pointer, like the website** (owner 2026-12-03; Unverified on a real PC): while following, the pet walks the way it moves (walk-right or walk-left animation, the built-in bear turns and faces that way) and stands when the pointer stops, with the website's softer lag (140 ms). `src/pet/walk.ts` (1 test).

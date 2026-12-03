@@ -12,7 +12,7 @@ import { feedName, feedUrl, useCalendarEvents, useFeeds } from "./useCalendar";
  * every 10 minutes, shows the events in the week view and says "Stand-up in 5 min" with Join.
  * Read-only; the link stays on this computer.
  */
-export function CalendarFeedsPanel() {
+export function CalendarFeedsPanel({ intro = true }: { intro?: boolean } = {}) {
   const { feeds, save } = useFeeds();
   const { problems } = useCalendarEvents(7);
   const [url, setUrl] = useState("");
@@ -38,9 +38,9 @@ export function CalendarFeedsPanel() {
 
   return (
     <div className="space-y-3 py-3.5">
-      <p className="text-[13px] text-muted-foreground">
+      {intro && <p className="text-[13px] text-muted-foreground">
         See your meetings and classes in Pluto, and get a reminder 5 minutes before, with a Join button for Meet, Zoom or Teams. Paste your calendar's <b className="font-medium text-foreground">secret address in iCal format</b>: in Google Calendar it is under Settings → your calendar → Integrate calendar; in Outlook, Settings → Shared calendars → Publish a calendar. Pluto only reads it, and the link stays on this computer. Keep it private: anyone with the link can see your calendar.
-      </p>
+      </p>}
       {feeds.feeds.length > 0 && (
         <ul className="divide-y rounded-md border" aria-label="Calendars">
           {feeds.feeds.map((f) => {

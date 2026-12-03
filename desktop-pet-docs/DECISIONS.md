@@ -742,3 +742,4 @@ Owner: course label, exam countdown and weekly report are on for Student and off
 - 2026-12-03 (owner): release 0.6.2 for testing; the dashboard is closed for real when put away to free its memory, at the cost of about a second to reopen.
 - 2026-12-03 (Claude, open to the owner): the website shows the install count only from 25 installs up, counting every install that ever said hello (not only active ones).
 - 2026-12-03 (owner): install count on the website from 10 installs. Admin dashboard signs in with a long password (`ADMIN_KEY`) instead of Cloudflare Access, which asks for a card.
+- 2026-12-03 (owner): calendar through the iCal link (with a guide on Tasks) and through assistants; Google sign-in stays out. Claude's choice, open to the owner: the ready-made calendar is Google's public Holidays in India.

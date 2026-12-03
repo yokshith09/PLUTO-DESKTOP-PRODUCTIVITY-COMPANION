@@ -1289,11 +1289,12 @@ describe("Launch Buddy (P5 item 2)", () => {
 });
 
 describe("Calendar from an iCal link (P5 item 3)", () => {
-  it("adds a calendar in Settings, shows its events in the week, and names a broken link", async () => {
+  it("adds a calendar on Tasks with a guide, shows its events in the week, and names a broken link", async () => {
     const { ipc } = await import("@/ipc");
     const user = userEvent.setup();
     render(<App />);
-    await goTo(user, /^Settings/);
+    await goTo(user, /^Tasks/);
+    expect(await screen.findByRole("tabpanel", { name: "Google Calendar steps" })).toBeTruthy();
     const link = await screen.findByLabelText("Calendar link");
     await user.type(link, "webcal://calendar.google.com/calendar/ical/me/private-x/basic.ics{Enter}");
     await petSays(/^Added Google Calendar/);

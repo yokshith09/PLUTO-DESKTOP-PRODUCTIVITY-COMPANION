@@ -26,6 +26,7 @@ import { TaskDetail } from "./TaskDetail";
 import { CourseTag } from "@/features/student/CoursePicker";
 import { useCourses, useStudentPack } from "@/features/student/useStudent";
 import { WeekCalendar } from "@/features/calendar/WeekCalendar";
+import { CalendarGuide } from "@/features/calendar/CalendarGuide";
 import { ShowMore, useProgressive } from "@/lib/progressive";
 
 /** "missed" is built here: open tasks whose days (planned and deadline) are all behind us. */
@@ -257,6 +258,8 @@ export function TasksPage({ focus = null, onClearFocus = () => {} }: { focus?: T
 
       {/* Owner 2026-10-25: the week, large, on its own tile under the list. */}
       <WeekCalendar large onOpenTask={setOpen} />
+      {/* Calendar setup lives with the week it fills (owner 2026-12-03: "calendar in tasks tab"). */}
+      <CalendarGuide />
 
       <TaskDetail taskId={open} onClose={() => setOpen(null)} />
     </div>
