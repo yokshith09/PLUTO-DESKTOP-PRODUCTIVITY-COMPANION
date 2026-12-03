@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Admin dashboard without Cloudflare Access** (owner 2026-12-03: Zero Trust asks for a card). New secret `ADMIN_KEY` (at least 32 characters), set on both `pluto-admin` and `pluto-api`: the admin site asks for it in the browser's sign-in box on every page and passes it to the counting server, which checks it in constant time (a shorter key is ignored; a forged header from a visitor is dropped). Access still works where set up. Website install count now shows from 10 installs. Tests: admin site (1), server (1).
+
 - **Follow my pointer, like the website** (owner 2026-12-03; Unverified on a real PC): while following, the pet walks the way it moves (walk-right or walk-left animation, the built-in bear turns and faces that way) and stands when the pointer stops, with the website's softer lag (140 ms). `src/pet/walk.ts` (1 test).
 
 - Owner round 2026-12-03 (later; Unverified on a real PC). **System resources** moved from the sidebar into their own **System** tile on Today: CPU, memory, disk and battery each in a clean card with a bar (switch on from the tile or Settings). **Focus tile** keeps its own small height instead of stretching to its row. **Time tile** starts 3 rows tall so at least three apps and three websites show with their times. **Pet compass:** pressing a compass button and moving now drags the pet (the buttons covered much of the small pet); the **Quick add** card keeps one height for Task, Reminder and Note, so the pointer no longer falls off it when switching. Tests: System tile (1), tile order updated.

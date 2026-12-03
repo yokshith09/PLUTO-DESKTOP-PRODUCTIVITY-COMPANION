@@ -37,6 +37,11 @@ export interface Env {
   /** Cloudflare Access team name and application audience tag, for the admin routes. */
   ACCESS_TEAM?: string;
   ACCESS_AUD?: string;
+  /**
+   * Secret, the same on pluto-admin: a password for the admin site when Cloudflare Access isn't
+   * available (it asks for a card; owner 2026-12-03). At least 32 characters, or it is ignored.
+   */
+  ADMIN_KEY?: string;
 }
 
 export interface Options {
@@ -82,6 +87,12 @@ export async function hmac(key: string, message: string): Promise<string> {
 }
 
 /** Compares without leaking where two strings differ. */
+/** The admin site's password, passed on by pluto-admin after it checked it (see admin-worker.ts). */
+export function keyAllowed(req: Request, env: Env): boolean {
+  const key = env.ADMIN_KEY ?? "";
+  return key.length >= 32 && same(req.headers.get("x-pluto-admin-key") ?? "", key);
+}
+
 function same(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -138,7 +149,7 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
     }
     if (path === "/v1/admin/stats") {
       if (req.method !== "GET") return nothing(405);
-      if (!(await accessAllowed(req, env, now, opts.fetch ?? fetch))) return json({ error: "Sign in through Cloudflare Access." }, 403);
+      if (!keyAllowed(req, env) && !(await accessAllowed(req, env, now, opts.fetch ?? fetch))) return json({ error: "Sign in first." }, 403);
       const days = Math.min(365, Math.max(7, Number(url.searchParams.get("days")) || 90));
       return json(await stats(env.DB, now, days));
     }

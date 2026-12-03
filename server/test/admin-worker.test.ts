@@ -27,4 +27,20 @@ describe("admin Worker", () => {
     expect((await worker.fetch(new Request("https://a.workers.dev/api/d/windows"), e)).status).toBe(404);
     expect(seen).toHaveLength(0);
   });
+
+  it("password mode: asks every visitor to sign in, then passes the key on to the counting server (owner 2026-12-03)", async () => {
+    const { seen, env: base } = env();
+    const key = "k".repeat(40);
+    const e = { ...base, ADMIN_KEY: key };
+    const page = await worker.fetch(new Request("https://a.workers.dev/"), e);
+    expect(page.status).toBe(401);
+    expect(page.headers.get("www-authenticate")).toContain("Basic");
+    const wrong = { authorization: `Basic ${btoa("me:nope")}` };
+    expect((await worker.fetch(new Request("https://a.workers.dev/", { headers: wrong }), e)).status).toBe(401);
+    const right = { authorization: `Basic ${btoa(`me:${key}`)}`, "x-pluto-admin-key": "forged" };
+    expect(await (await worker.fetch(new Request("https://a.workers.dev/", { headers: right }), e)).text()).toBe("page");
+    await worker.fetch(new Request("https://a.workers.dev/api/v1/admin/stats", { headers: right }), e);
+    expect(seen[0]?.headers.get("x-pluto-admin-key")).toBe(key);
+    expect(seen[0]?.headers.get("authorization")).toBeNull();
+  });
 });

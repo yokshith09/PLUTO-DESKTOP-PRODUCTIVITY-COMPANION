@@ -637,7 +637,7 @@
   /* ---------- How many people use Pluto (owner 2026-12-03), from the counting server ---------- */
   // Only the total of installs that said hello; shown once it reaches SHOW_FROM so a new site
   // doesn't advertise "3 installs". Nothing is sent: a plain GET, cached for an hour.
-  const SHOW_FROM = 25;
+  const SHOW_FROM = 10;
   function installCount() {
     const el = document.querySelector("[data-installs]");
     if (!el || !window.fetch) return;

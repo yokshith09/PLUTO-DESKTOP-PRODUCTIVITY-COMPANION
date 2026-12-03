@@ -44,6 +44,15 @@ describe("counting server: hello and ping", () => {
     expect(await rows(e, "SELECT COUNT(*) AS n FROM installs")).toEqual([{ n: 1 }]);
   });
 
+  it("admin numbers open with the admin key, only a long one, never a guess (owner 2026-12-03)", async () => {
+    const key = "s".repeat(40);
+    const req = (k?: string) => new Request("https://api.example/v1/admin/stats", k ? { headers: { "x-pluto-admin-key": k } } : {});
+    expect((await handle(req(key), env({ ADMIN_KEY: key }), { now: at("2026-12-03") })).status).toBe(200);
+    expect((await handle(req("s".repeat(39)), env({ ADMIN_KEY: key }), { now: at("2026-12-03") })).status).toBe(403);
+    expect((await handle(req(), env({ ADMIN_KEY: key }), { now: at("2026-12-03") })).status).toBe(403);
+    expect((await handle(req("short"), env({ ADMIN_KEY: "short" }), { now: at("2026-12-03") })).status).toBe(403);
+  });
+
   it("tells any website how many installs there are, cached for an hour (owner 2026-12-03)", async () => {
     const e = env();
     const count = async () => {

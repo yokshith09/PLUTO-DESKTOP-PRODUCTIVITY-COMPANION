@@ -741,3 +741,4 @@ Owner: course label, exam countdown and weekly report are on for Student and off
 - 2026-12-03 (Claude, open to the owner): the compass panels open where the card opens (above or below the pet), not to the pet's left and right, so the pet window doesn't grow sideways and cover more of the screen. The buttons sit on the pet's top, left and right edges. Hovering the pet still opens the card first.
 - 2026-12-03 (owner): release 0.6.2 for testing; the dashboard is closed for real when put away to free its memory, at the cost of about a second to reopen.
 - 2026-12-03 (Claude, open to the owner): the website shows the install count only from 25 installs up, counting every install that ever said hello (not only active ones).
+- 2026-12-03 (owner): install count on the website from 10 installs. Admin dashboard signs in with a long password (`ADMIN_KEY`) instead of Cloudflare Access, which asks for a card.

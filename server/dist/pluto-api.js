@@ -25,6 +25,10 @@ async function hmac(key, message) {
   const k = await crypto.subtle.importKey("raw", te.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", k, te.encode(message)));
 }
+function keyAllowed(req, env) {
+  const key = env.ADMIN_KEY ?? "";
+  return key.length >= 32 && same(req.headers.get("x-pluto-admin-key") ?? "", key);
+}
 function same(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -75,7 +79,7 @@ async function handle(req, env, opts = {}) {
     }
     if (path === "/v1/admin/stats") {
       if (req.method !== "GET") return nothing(405);
-      if (!await accessAllowed(req, env, now, opts.fetch ?? fetch)) return json({ error: "Sign in through Cloudflare Access." }, 403);
+      if (!keyAllowed(req, env) && !await accessAllowed(req, env, now, opts.fetch ?? fetch)) return json({ error: "Sign in first." }, 403);
       const days = Math.min(365, Math.max(7, Number(url.searchParams.get("days")) || 90));
       return json(await stats(env.DB, now, days));
     }

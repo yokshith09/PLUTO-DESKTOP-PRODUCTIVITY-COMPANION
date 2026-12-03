@@ -22,6 +22,6 @@ describe("install count on the website (owner 2026-12-03)", () => {
     const headers = readFileSync(resolve(__dirname, "../website/_headers"), "utf8");
     expect(headers).toContain("connect-src 'self' https://pluto-api.desktop-productivty.workers.dev;");
     const js = readFileSync(resolve(__dirname, "../website/site.js"), "utf8");
-    expect(js).toMatch(/SHOW_FROM = 25/);
+    expect(js).toMatch(/SHOW_FROM = 10/);
   });
 });
