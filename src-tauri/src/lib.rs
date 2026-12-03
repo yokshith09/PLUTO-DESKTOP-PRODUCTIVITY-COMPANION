@@ -2,6 +2,7 @@
 //! here; logic lives in `pluto-core` (ADR-002).
 
 mod autostart;
+mod awake;
 mod calendar;
 mod class_alerts;
 mod count;
@@ -476,6 +477,7 @@ pub fn run() {
             app.manage(calendar::CalendarCache::default());
             app.manage(resources::ResourceReader::default());
             app.manage(tray::PendingCommand::default());
+            app.manage(awake::KeepAwake::default());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.

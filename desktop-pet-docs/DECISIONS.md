@@ -743,3 +743,5 @@ Owner: course label, exam countdown and weekly report are on for Student and off
 - 2026-12-03 (Claude, open to the owner): the website shows the install count only from 25 installs up, counting every install that ever said hello (not only active ones).
 - 2026-12-03 (owner): install count on the website from 10 installs. Admin dashboard signs in with a long password (`ADMIN_KEY`) instead of Cloudflare Access, which asks for a card.
 - 2026-12-03 (owner): calendar through the iCal link (with a guide on Tasks) and through assistants; Google sign-in stays out. Claude's choice, open to the owner: the ready-made calendar is Google's public Holidays in India.
+- 2026-12-03 (owner): skip FS-1; continue P5b. Claude's choice, open to the owner: keep-awake lives in the pet's right-click menu with 30 min / 1 h / 2 h / until off, and is never remembered across restarts.
+- 2026-12-03 (owner): new character = a cute human girl in the owner's reference style; the owner generates the sprite sheet with an image tool in Pluto's 8x9 grid and Claude packages it. No copyrighted characters (Doraemon, Jaggu), no back-turn shake for a human character.

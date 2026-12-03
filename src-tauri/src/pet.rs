@@ -474,7 +474,17 @@ pub async fn pet_menu(app: AppHandle, settings: State<'_, Arc<SettingsService>>)
         .and_then(|m| m.is_visible().ok())
         .unwrap_or(false);
     let Some(w) = window(&app) else { return Ok(()) };
-    let menu = build_menu(&app, &menu_spec(main_visible, &all)).map_err(internal)?;
+    let mut spec = menu_spec(main_visible, &all);
+    // Keep awake (P5b): just before Quick settings.
+    let current = app
+        .try_state::<crate::awake::KeepAwake>()
+        .and_then(|k| k.current());
+    let at = spec
+        .iter()
+        .position(|e| matches!(e, Entry::Sub("Quick settings", _)))
+        .unwrap_or(spec.len());
+    spec.insert(at, crate::awake::menu(current));
+    let menu = build_menu(&app, &spec).map_err(internal)?;
     w.popup_menu(&menu).map_err(internal)
 }
 
@@ -675,6 +685,11 @@ pub fn on_menu(app: &AppHandle, id: &str) {
             }
         }
         "pet:hide-pet" => set_visible(app, false),
+        id if id.starts_with("awake:") => {
+            if let Some(k) = app.try_state::<crate::awake::KeepAwake>() {
+                crate::awake::on_menu(&k, id);
+            }
+        }
         crate::tray::ID_PET => toggle_pet(app),
         crate::tray::ID_PET_BACK => bring_back(app),
         "pet:quit" => crate::quit(app),

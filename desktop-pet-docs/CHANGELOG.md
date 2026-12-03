@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Keep awake** (P5b item 12; Unverified on a real PC). Pet right-click → Keep awake → 30 minutes, 1 hour, 2 hours or Until I turn it off: the computer doesn't sleep and the screen doesn't dim; Off ends it. Never saved, so a restart always starts with it off. Windows `SetThreadExecutionState`, macOS `caffeinate -di`, Linux `systemd-inhibit`. `src-tauri/src/awake.rs` (2 tests). FS-1 skipped by the owner (2026-12-03).
+
 - **Calendar on the Tasks page with a guide** (owner 2026-12-03: "calendar in tasks tab … guide users … or a ready-made setup"; Unverified on a real PC). Under the week: Connect your calendar, with steps for Google Calendar, Outlook and Apple iCloud, a button that opens that app's settings page, and a one-click ready-made calendar (Holidays in India, Google's public holiday calendar). It moved out of Settings. Assistants with a calendar connector stay the second route (nothing to build). Tests: guide (1), app test moved to Tasks.
 
 - **Admin dashboard without Cloudflare Access** (owner 2026-12-03: Zero Trust asks for a card). New secret `ADMIN_KEY` (at least 32 characters), set on both `pluto-admin` and `pluto-api`: the admin site asks for it in the browser's sign-in box on every page and passes it to the counting server, which checks it in constant time (a shorter key is ignored; a forged header from a visitor is dropped). Access still works where set up. Website install count now shows from 10 installs. Tests: admin site (1), server (1).
