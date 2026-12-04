@@ -5,6 +5,11 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.7.2] (2026-12-04, draft for the owner's test)
+
+- **Pet: no more compass; the hover card has Today, Launch and Controls buttons** (owner 2026-12-04: the hover problem came back). Hover the pet: the card opens on Today. The buttons sit between the card and the pet, on the edge that never moves, so switching views never moves them out from under the pointer and the card stays open. The window is sized once for the tallest view (card + buttons) and never resizes when you switch. Fixed on the way: crossing the gap from pet to card used to snap a picked view back to Today. Click the pet: dashboard; double-click: hide; right-click: menu (unchanged). With the hover card off in Character, Launch and Controls are on the Today page only. Tests: card views, gap crossing; screenshots checked in the browser preview.
+- **Open tabs** (owner 2026-12-04: wrong tabs, closed tabs shown, wrong count, can't close). Tabs that web pages draw themselves (GitHub, YouTube, settings pages) were counted as browser tabs; now only tabs above the page count. Close presses the tab's own Close button (by name, else the last button, not a mute button). The list re-reads every 4 s while open, and 0.6 s after a close (reading at once still found the tab); a failed close says so. "Copy tab report" now shows where the page starts. **Unverified** on Windows. Tests: tab-strip rule, close button choice, panel re-read and message.
+
 ## [0.7.1] (2026-12-04, draft for the owner's test)
 
 0.7.0 plus the owner round below: Settings tabs, Time tile rows, Quick controls tile and compass, instant quick controls, and the fix for the pet ignoring clicks. Test list: `RELEASE_0.7.0_TEST.md` (applies to 0.7.1).

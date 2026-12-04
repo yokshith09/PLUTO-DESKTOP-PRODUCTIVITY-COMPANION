@@ -83,7 +83,10 @@ export const useUpcomingTasks = () => useQuery({ queryKey: ["tasks", "upcoming"]
 export const useTrackingStatus = () => useQuery({ queryKey: ["tracking", "status"], queryFn: ipc.trackingStatus });
 // Open tabs are live, never stored — short-lived, refetched on demand rather than cached long.
 export const useOpenTabs = (enabled: boolean) =>
-  useQuery({ queryKey: ["tabs", "open"], queryFn: ipc.petOpenTabs, enabled, staleTime: 0 });
+  // Live while the panel is open (owner 2026-12-04: closed tabs still listed): read every 4 s.
+  useQuery({ queryKey: ["tabs", "open"], queryFn: ipc.petOpenTabs, enabled, staleTime: 0, refetchInterval: enabled ? OPEN_TABS_EVERY_MS : false });
+/** How often the open-tabs list is read again while it is on screen. */
+export const OPEN_TABS_EVERY_MS = 4000;
 export const useUsage = (from: number, to: number) =>
   useQuery({ queryKey: ["usage", from, to], queryFn: () => ipc.usageSummary(from, to),
     // The stretch in progress grows between saves, so look again now and then while the window is open.

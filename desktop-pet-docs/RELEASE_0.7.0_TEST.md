@@ -1,11 +1,11 @@
-# 0.7.1 — owner test on Windows (about 30 minutes)
+# 0.7.2 — owner test on Windows (about 30 minutes)
 
 (Written for 0.7.0; 0.7.1 adds the owner round of 2026-12-04, checked in the last section.)
 
 Install the draft from GitHub Releases over 0.6.x. Tick each line; for anything wrong, note what you did and what you saw (a screenshot helps).
 
 ## First: nothing broke (window rules, new in 0.7.0)
-- [ ] Pet: hover card, compass (north card, Launch Buddy, Quick add), right-click menu, focus start/stop, tick a task from the card. **Any "This window can't do that" message = bug.**
+- [ ] Pet: hover card and its three buttons, right-click menu, focus start/stop, tick a task from the card. **Any "This window can't do that" message = bug.**
 - [ ] A note in its own window: type, add a link, close.
 
 ## Assistants
@@ -36,7 +36,8 @@ Install the draft from GitHub Releases over 0.6.x. Tick each line; for anything 
 
 ## 0.7.1 additions
 - [ ] Use the pet for a while (open the card, compass, panels, drag it around): it keeps taking clicks, drags and right-clicks.
-- [ ] Compass east opens Quick controls; switches move at once.
+- [ ] (0.7.2) Hover the pet: card with Today / Launch / Controls buttons next to the pet; switching keeps the card open; switches move at once.
+- [ ] (0.7.2) Time page → Open tabs: only real tabs, right count; close one, it disappears within a second. If not: press "Copy tab report" and paste it to Claude.
 - [ ] Settings shows two tabs: Main settings and Profile.
 - [ ] Today: Time tile shows at least three apps and three sites; no gap beside Focus; Quick controls is its own tile.
 

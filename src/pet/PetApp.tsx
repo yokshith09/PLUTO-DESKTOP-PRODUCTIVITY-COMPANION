@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { walkFrom, type Walk } from "./walk";
 import { callOpacity } from "./callMode";
-import { CompassButtons, LaunchPanel, QuickControlsPanel, type Direction } from "./Compass";
+import { LaunchPanel, QuickControlsPanel } from "./Compass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@tauri-apps/api/core";
 import { BEAR_POSES, Bear, type BearPose } from "@/features/shell/Bear";
@@ -26,6 +26,8 @@ import { stillWaiting } from "./waiting";
 
 /** Card and bubble sizes in logical pixels; the shell grows the window by this much. */
 export const CARD_W = 300;
+/** The row of buttons on top of the hover card (owner 2026-12-04: Today, Launch, Controls in the card, no compass). */
+export const TABS_H = 40;
 export const CARD_H = 404; // measured 2026-10-28 in a browser: 390 px of content, ~396 px with the focus controls row; the old 352 cut off the buttons
 export const BUBBLE_W = 220;
 export const BUBBLE_H = 52;
@@ -127,11 +129,6 @@ export function PetApp() {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [hovering, setHovering] = useState(false);
-  // The compass (owner 2026-12-03): shown while hovering; a clicked direction stays until the pointer leaves.
-  const [compass, setCompass] = useState(false);
-  const [pinned, setPinned] = useState<Direction | null>(null);
-  const pinnedRef = useRef<Direction | null>(null);
-  pinnedRef.current = pinned;
   const [hop, setHop] = useState(false);
   const [dragging, setDragging] = useState(false);
   const draggingRef = useRef(false);
@@ -168,7 +165,7 @@ export function PetApp() {
   // It is laid out again when the shell puts the pet back in its square, and after a drag, when
   // the card may need to open the other way.
   const stage = async () => {
-    const a = await ipc.petHover(true, CARD_W, CARD_H, false);
+    const a = await ipc.petHover(true, CARD_W, CARD_H + TABS_H, false);
     if (a) setAnchor(a);
   };
   const stageRef = useRef(stage);
@@ -266,13 +263,13 @@ export function PetApp() {
 
   const openCard = async () => {
     clearTimeout(timers.current.leave);
-    if (panelRef.current === "card") return;
+    // Already showing one of the card's views: keep the one you picked. (Crossing the gap from the
+    // pet to the card counts as leaving and coming back; that used to snap Controls back to Today.)
+    if (panelRef.current === "card" || panelRef.current === "launch" || panelRef.current === "quick") return;
     await expand("card");
   };
   const closeCard = async () => {
     clearTimeout(timers.current.enter);
-    setCompass(false);
-    setPinned(null);
     if (panelRef.current !== "card" && panelRef.current !== "launch" && panelRef.current !== "quick") return;
     // A reaction still playing gets its bubble back.
     if (playingRef.current) await expand("bubble");
@@ -298,18 +295,9 @@ export function PetApp() {
     setHovering(true);
     clearTimeout(timers.current.leave);
     timers.current.enter = window.setTimeout(() => {
-      setCompass(true);
-      if (!pinnedRef.current) void (hoverCard ? openCard() : glance());
+      void (hoverCard ? openCard() : glance());
     }, 350);
   };
-  /** A compass direction: hovering shows it, unless another one was clicked to stay. */
-  const showDir = (d: Direction) => {
-    clearTimeout(timers.current.leave);
-    if (d === "north") return void (hoverCard ? expand("card") : glance());
-    void expand(d === "west" ? "launch" : "quick");
-  };
-  const hoverDir = (d: Direction) => { if (!pinnedRef.current) showDir(d); };
-  const pickDir = (d: Direction) => { setPinned(d); showDir(d); };
   const onLeave = () => {
     if (draggingRef.current) return; // the window is moving under the pointer; not a real leave
     setHovering(false);
@@ -517,7 +505,6 @@ export function PetApp() {
   const bear = (
     <div className="relative shrink-0">
       {bearButton}
-      {compass && !dragging && <CompassButtons active={panel === "card" ? "north" : panel === "launch" ? "west" : panel === "quick" ? "east" : null} pinned={pinned} onHover={hoverDir} onPick={pickDir} />}
       <WaitingBadge chats={waiting} onOver={() => { clearTimeout(badgeOut.current); setOverBadge(true); wake(); }} onOut={() => { badgeOut.current = window.setTimeout(() => setOverBadge(false), 350); }} />
     </div>
   );
@@ -526,12 +513,16 @@ export function PetApp() {
     ? (asking.kind === "approval" ? <ApprovalCard key={asking.id} ask={asking} onAnswer={(c) => answer(asking, c)} /> : <AskCard ask={asking} onAnswer={(c) => answer(asking, c)} />)
     : (overBadge || overList) && waiting.length > 0
     ? <WaitingList chats={waiting} now={Date.now()} width={CARD_W - 40} onOver={() => setOverList(true)} onOut={() => setOverList(false)} onGo={(c) => goChat(c.assistant, c.folder)} />
-    : panel === "launch"
-    ? <LaunchPanel width={CARD_W} onDone={() => void closeCard()} />
-    : panel === "quick"
-    ? <QuickControlsPanel width={CARD_W} />
-    : panel === "card"
-    ? <PetCard className="shrink-0" style={{ width: CARD_W, height: CARD_H }} napping={napping} onNap={setNapping} />
+    : panel === "card" || panel === "launch" || panel === "quick"
+    ? (
+      <CardTabs current={panel} below={anchor?.card === "below"} onPick={(p) => { clearTimeout(timers.current.leave); setPanel(p); }}>
+        {panel === "launch"
+          ? <LaunchPanel width={CARD_W} onDone={() => void closeCard()} />
+          : panel === "quick"
+          ? <QuickControlsPanel width={CARD_W} />
+          : <PetCard className="shrink-0" style={{ width: CARD_W, height: CARD_H }} napping={napping} onNap={setNapping} />}
+      </CardTabs>
+    )
     : panel === "bubble" && playing
       ? <Bubble text={bubbleText(playing)} anchor={anchor} />
       : panel === "timer" && focus.session
@@ -552,6 +543,36 @@ export function PetApp() {
       ) : (
         <div className="grid h-full place-items-center"><div onMouseEnter={onEnter} onMouseLeave={onLeave}>{bear}</div></div>
       )}
+    </div>
+  );
+}
+
+const CARD_TABS: { id: "card" | "launch" | "quick"; label: string }[] = [
+  { id: "card", label: "Today" },
+  { id: "launch", label: "Launch" },
+  { id: "quick", label: "Controls" },
+];
+
+/**
+ * The hover card's three views (owner 2026-12-04, replacing the compass): Today, Launch Buddy and
+ * Quick controls, picked with the buttons between the card and the pet. The window is sized once for the tallest view,
+ * so switching never resizes it; shorter views sit right by the pet, with no gap to cross. Hover the pet: the card opens on Today. Click a button: that view.
+ * Leave pet and card: it closes. Click the pet itself: the dashboard, as before.
+ */
+export function CardTabs({ current, onPick, below = false, children }: { current: "card" | "launch" | "quick"; onPick: (p: "card" | "launch" | "quick") => void; below?: boolean; children: React.ReactNode }) {
+  return (
+    // The buttons sit on the edge nearest the pet, which never moves: a shorter view shrinks away
+    // from them, so the pointer stays on the card when you switch.
+    <div className={cn("flex shrink-0", below ? "flex-col" : "flex-col-reverse")} style={{ width: CARD_W, maxHeight: CARD_H + TABS_H }}>
+      <div role="tablist" aria-label="Pet card" className={cn("flex shrink-0 gap-1 rounded-xl border bg-popover p-1 shadow-sm", below ? "mb-1.5" : "mt-1.5")} style={{ height: TABS_H - 6 }}>
+        {CARD_TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={current === t.id} onClick={() => onPick(t.id)}
+            className={cn("flex-1 rounded-lg text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", current === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden [&>*]:max-h-full">{children}</div>
     </div>
   );
 }

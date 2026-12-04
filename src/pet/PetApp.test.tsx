@@ -214,21 +214,25 @@ describe("desktop pet", () => {
     expect(screen.queryByRole("status", { name: "Today at a glance" })).toBeNull();
   });
 
-  it("hovering shows the compass: north the card, west Launch Buddy, east Quick controls; a click keeps it (owner 2026-12-04)", async () => {
+  it("hovering opens the card on Today; its buttons switch to Launch and Controls without a compass (owner 2026-12-04)", async () => {
     renderPet();
     fireEvent.mouseEnter(bear());
-    const compass = await screen.findByRole("toolbar", { name: "Pet compass" }, { timeout: 2000 });
     expect(await screen.findByRole("status", { name: "Today at a glance" }, { timeout: 2000 })).toBeTruthy();
-    fireEvent.mouseEnter(within(compass).getByRole("button", { name: "Launch Buddy" }));
+    expect(screen.queryByRole("toolbar", { name: "Pet compass" })).toBeNull();
+    const tabs = screen.getByRole("tablist", { name: "Pet card" });
+    expect(within(tabs).getByRole("tab", { name: "Today" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Launch" }));
     expect(await screen.findByRole("region", { name: "Launch Buddy" })).toBeTruthy();
-    fireEvent.click(within(compass).getByRole("button", { name: "Quick controls" }));
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Controls" }));
     const controls = await screen.findByRole("region", { name: "Quick controls" });
-    expect(within(compass).getByRole("button", { name: "Quick controls" }).getAttribute("aria-pressed")).toBe("true");
-    // Pinned: hovering another direction doesn't switch away.
-    fireEvent.mouseEnter(within(compass).getByRole("button", { name: "Today" }));
-    expect(screen.getByRole("region", { name: "Quick controls" })).toBe(controls);
     expect(await within(controls).findByRole("switch", { name: "Wi-Fi" })).toBeTruthy();
-    expect(within(controls).getByRole("slider", { name: "Volume" })).toBeTruthy();
+    // Crossing the gap between pet and card (leave, come back) keeps the view you picked.
+    fireEvent.mouseLeave(bear());
+    fireEvent.mouseEnter(bear());
+    await new Promise((r) => setTimeout(r, 500));
+    expect(screen.getByRole("region", { name: "Quick controls" })).toBeTruthy();
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Today" }));
+    expect(await screen.findByRole("status", { name: "Today at a glance" })).toBeTruthy();
   });
 
   it("the hover card has shortcuts: focus, add note, sleep and wake; tasks stand out (FR-111)", async () => {
@@ -418,7 +422,7 @@ describe("desktop pet", () => {
     const hover = vi.spyOn(ipc, "petHover").mockResolvedValue({ pet: "right", card: "above" });
     renderPet();
     await waitFor(() => expect(hover).toHaveBeenCalledTimes(1));
-    expect(hover).toHaveBeenCalledWith(true, 300, 404, false);
+    expect(hover).toHaveBeenCalledWith(true, 300, 444, false);
     fireEvent.mouseEnter(bear());
     await screen.findByRole("status", { name: "Today at a glance" }, { timeout: 2000 });
     fireEvent.mouseLeave(bear());
@@ -500,7 +504,7 @@ describe("desktop pet", () => {
     hover.mockClear();
     fireEvent.pointerDown(bear(), { button: 0, buttons: 1, screenX: 10, screenY: 10 });
     fireEvent.pointerMove(bear(), { buttons: 1, screenX: 40, screenY: 40 });
-    expect(card.parentElement?.className).toContain("invisible");
+    expect(card.closest(".invisible")).toBeTruthy();
     expect(hover).not.toHaveBeenCalledWith(false, 0, 0);
     // The drag is over: the next move has no button pressed.
     fireEvent.pointerMove(bear(), { buttons: 0, screenX: 40, screenY: 40 });
@@ -516,7 +520,7 @@ describe("desktop pet", () => {
     hover.mockClear();
     fireEvent.pointerDown(card, { button: 0, buttons: 1, screenX: 10, screenY: 10 });
     fireEvent.pointerMove(card, { buttons: 1, screenX: 40, screenY: 40 });
-    expect(card.parentElement?.className).toContain("invisible");
+    expect(card.closest(".invisible")).toBeTruthy();
     fireEvent.pointerMove(card, { buttons: 0, screenX: 40, screenY: 40 });
     await waitFor(() => expect(hover).toHaveBeenCalledWith(true, expect.any(Number), expect.any(Number), false));
   });
@@ -528,7 +532,7 @@ describe("desktop pet", () => {
     const sleep = within(card).getByRole("button", { name: "Sleep" });
     fireEvent.pointerDown(sleep, { button: 0, buttons: 1, screenX: 10, screenY: 10 });
     fireEvent.pointerMove(sleep, { buttons: 1, screenX: 30, screenY: 30 }); // well past the drag distance
-    expect(card.parentElement?.className).not.toContain("invisible"); // no drag started
+    expect(card.closest(".invisible")).toBeNull(); // no drag started
     fireEvent.click(sleep);
     expect(within(card).getByRole("button", { name: "Wake" })).toBeTruthy();
   });

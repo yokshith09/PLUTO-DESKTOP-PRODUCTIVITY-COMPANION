@@ -14,6 +14,9 @@ import { notify } from "@/lib/notify";
  * Never stored: it's re-read each time this panel is visible, like a task switcher. Needs both
  * app and site tracking on, the same permission already granted to read browser time.
  */
+/** How long to wait after closing a tab before reading the list again. */
+export const AFTER_CLOSE_MS = 600;
+
 export function OpenTabsPanel({ enabled, className }: { enabled: boolean; className?: string }) {
   const { data: tabs = [], isLoading } = useOpenTabs(enabled);
   const qc = useQueryClient();
@@ -23,7 +26,10 @@ export function OpenTabsPanel({ enabled, className }: { enabled: boolean; classN
     const key = `${browser}:${windowIndex}:${tabIndex}`;
     setClosing(key);
     try {
-      await ipc.petCloseTab(browser, windowIndex, tabIndex);
+      const closed = await ipc.petCloseTab(browser, windowIndex, tabIndex);
+      if (!closed) notify.error("Couldn't close that tab. The list is read again; try once more.");
+      // The browser takes a moment to remove the tab; reading at once still found it.
+      await new Promise((r) => setTimeout(r, AFTER_CLOSE_MS));
     } finally {
       setClosing(null);
       void qc.invalidateQueries({ queryKey: ["tabs", "open"] });

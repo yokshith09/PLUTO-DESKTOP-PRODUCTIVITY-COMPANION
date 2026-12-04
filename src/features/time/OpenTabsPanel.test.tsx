@@ -1,7 +1,8 @@
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ipc } from "@/ipc";
+import { notify } from "@/lib/notify";
 import { OpenTabsPanel } from "./OpenTabsPanel";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -67,5 +68,18 @@ describe("OpenTabsPanel", () => {
     renderPanel(true);
     const close = await screen.findByRole("button", { name: /Close A/ });
     expect(close.className).not.toContain("opacity-0");
+  });
+
+  it("after closing, waits for the browser and reads the list again; says so when the close failed", async () => {
+    const list = vi.spyOn(ipc, "petOpenTabs").mockResolvedValue([{ browser: "Edge", window_index: 0, tab_index: 0, title: "A", domain: null, active: false }]);
+    const close = vi.spyOn(ipc, "petCloseTab").mockResolvedValue(false);
+    const said = vi.spyOn(notify, "error");
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: /Close A/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    await waitFor(() => expect(close).toHaveBeenCalledWith("Edge", 0, 0));
+    const before = list.mock.calls.length;
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before), { timeout: 2000 });
+    expect(said).toHaveBeenCalledWith(expect.stringContaining("Couldn't close that tab"));
   });
 });

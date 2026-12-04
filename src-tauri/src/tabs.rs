@@ -98,6 +98,25 @@ pub async fn pet_close_tab(
     )
 }
 
+/// Is a tab-like control part of the browser's tab strip? Web pages draw their own tabs (GitHub,
+/// YouTube, settings pages) and UI Automation lists them too; they sit in the page, which starts
+/// at `page_top`. Only controls above the page are the browser's tabs (owner 2026-12-04: wrong
+/// tabs, closed tabs shown as open, wrong count, can't close them).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn in_tab_strip(tab_top: i32, tab_bottom: i32, page_top: Option<i32>) -> bool {
+    tab_bottom > tab_top && page_top.is_none_or(|p| tab_top < p)
+}
+
+/// Which of a tab's buttons closes it: the one named "Close…" (Chrome, Edge, Brave in English),
+/// else the last one (the close button is drawn last; a mute button, when there is one, first).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn close_button_index(names: &[String]) -> Option<usize> {
+    names
+        .iter()
+        .position(|n| n.to_lowercase().contains("close"))
+        .or_else(|| names.len().checked_sub(1))
+}
+
 #[cfg(windows)]
 mod os {
     use pluto_core::sites::{domain_from_address, OpenTab};
@@ -111,9 +130,9 @@ mod os {
     use windows::Win32::UI::Accessibility::{
         CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationInvokePattern,
         IUIAutomationSelectionItemPattern, TreeScope_Children, TreeScope_Descendants,
-        UIA_ButtonControlTypeId, UIA_ControlTypePropertyId, UIA_InvokePatternId,
-        UIA_NamePropertyId, UIA_SelectionItemPatternId, UIA_TabItemControlTypeId,
-        UIA_ValuePatternId,
+        UIA_ButtonControlTypeId, UIA_ControlTypePropertyId, UIA_DocumentControlTypeId,
+        UIA_InvokePatternId, UIA_NamePropertyId, UIA_SelectionItemPatternId,
+        UIA_TabItemControlTypeId, UIA_ValuePatternId,
     };
     use windows::Win32::UI::Accessibility::{IUIAutomationValuePattern, UIA_EditControlTypeId};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -234,11 +253,16 @@ mod os {
     /// the same tab in both.
     fn tab_items(uia: &IUIAutomation, root: &IUIAutomationElement) -> Vec<IUIAutomationElement> {
         let mut seen: Vec<(String, i32, i32, i32, i32)> = Vec::new();
+        let page = page_top(uia, root);
         find_all(uia, root, UIA_TabItemControlTypeId.0)
             .into_iter()
             .filter(|tab| {
                 // SAFETY: COM calls on this thread.
                 if unsafe { tab.CurrentIsOffscreen() }.is_ok_and(|b| b.as_bool()) {
+                    return false;
+                }
+                let r0 = unsafe { tab.CurrentBoundingRectangle() }.unwrap_or_default();
+                if !super::in_tab_strip(r0.top, r0.bottom, page) {
                     return false;
                 }
                 let name = unsafe { tab.CurrentName() }
@@ -253,6 +277,18 @@ mod os {
                 true
             })
             .collect()
+    }
+
+    /// Where the web page starts: the top of the biggest document in the window. Tabs the page
+    /// draws itself are below this line.
+    fn page_top(uia: &IUIAutomation, root: &IUIAutomationElement) -> Option<i32> {
+        find_all(uia, root, UIA_DocumentControlTypeId.0)
+            .iter()
+            // SAFETY: COM call on this thread.
+            .filter_map(|d| unsafe { d.CurrentBoundingRectangle() }.ok())
+            .filter(|r| r.right > r.left && r.bottom > r.top)
+            .max_by_key(|r| i64::from(r.right - r.left) * i64::from(r.bottom - r.top))
+            .map(|r| r.top)
     }
 
     /// The browser window to read: the one in front, else the top-most visible browser window that
@@ -322,7 +358,19 @@ mod os {
         let Some(tab) = tab_items(&uia, &root).into_iter().nth(tab_index as usize) else {
             return false;
         };
-        let Some(close_button) = find_child(&uia, &tab, UIA_ButtonControlTypeId.0, None) else {
+        // The tab's own buttons; the close one by name, else the last (a mute button comes first).
+        let buttons = find_all(&uia, &tab, UIA_ButtonControlTypeId.0);
+        // SAFETY: COM calls on this thread.
+        let names: Vec<String> = buttons
+            .iter()
+            .map(|b| {
+                unsafe { b.CurrentName() }
+                    .map(|n| n.to_string())
+                    .unwrap_or_default()
+            })
+            .collect();
+        let Some(close_button) = super::close_button_index(&names).and_then(|i| buttons.get(i))
+        else {
             return false;
         };
         // SAFETY: COM call on this thread.
@@ -358,9 +406,10 @@ mod os {
             let raw = find_all(&uia, &root, UIA_TabItemControlTypeId.0);
             let kept = tab_items(&uia, &root).len();
             out.push_str(&format!(
-                "{exe}{}: {} tab-like controls, {kept} counted\n",
+                "{exe}{}: {} tab-like controls, {kept} counted, page starts at y{}\n",
                 if hwnd == front { " (in front)" } else { "" },
-                raw.len()
+                raw.len(),
+                page_top(&uia, &root).map_or("?".to_owned(), |t| t.to_string())
             ));
             // SAFETY: COM calls on this thread.
             let walker = unsafe { uia.ControlViewWalker() }.ok();
@@ -617,5 +666,38 @@ mod os {
 
     pub fn report() -> String {
         "Not available on this system.".to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_tabs_above_the_page_are_browser_tabs() {
+        // Tab strip at y 0-40, page from y 80: a page's own tab at y 300 is not a browser tab.
+        assert!(in_tab_strip(5, 38, Some(80)));
+        assert!(!in_tab_strip(300, 330, Some(80)));
+        assert!(!in_tab_strip(80, 100, Some(80)));
+        assert!(
+            in_tab_strip(5, 38, None),
+            "no page found: keep the old behaviour"
+        );
+        assert!(
+            !in_tab_strip(5, 5, Some(80)),
+            "zero height is not a drawn tab"
+        );
+    }
+
+    #[test]
+    fn the_close_button_is_found_by_name_or_is_the_last() {
+        let n = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(close_button_index(&n(&["Mute tab", "Close"])), Some(1));
+        assert_eq!(close_button_index(&n(&["Close tab", "Mute"])), Some(0));
+        assert_eq!(
+            close_button_index(&n(&["Stummschalten", "Schließen"])),
+            Some(1)
+        );
+        assert_eq!(close_button_index(&[]), None);
     }
 }
