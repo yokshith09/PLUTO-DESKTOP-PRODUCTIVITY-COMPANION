@@ -1,4 +1,4 @@
-# 0.7.3 — owner test on Windows (about 30 minutes)
+# 0.7.4 — owner test on Windows (about 30 minutes)
 
 (Written for 0.7.0; 0.7.1 adds the owner round of 2026-12-04, checked in the last section.)
 
@@ -45,6 +45,11 @@ Install the draft from GitHub Releases over 0.6.x. Tick each line; for anything 
 - [ ] Quick controls (pet card → Controls, or the Today tile): "Reading…" briefly, then your real volume and brightness.
 - [ ] System tile: Most CPU / Most memory lists look right compared with Task Manager.
 - [ ] A Claude Code chat waiting: click its row on the pet; its window comes to the front (or the pet says it doesn't know which window). Tell Claude where the chat runs: Windows Terminal, VS Code, Cursor or the Claude app.
+
+## 0.7.4 (the freeze)
+- [ ] Open the dashboard, close it with X. Click the pet: the dashboard comes back within a second or two. Right-click the pet: the menu shows. Hover → Controls: real values.
+- [ ] Repeat close-and-reopen five times, from the pet, the tray icon and the pet menu.
+- [ ] Open a note in its own window (Notes → open in window).
 
 ## Report back
 Paste the unticked lines with what happened.

@@ -5,6 +5,10 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.7.4] (2026-12-04, draft for the owner's test)
+
+- **Fix: Pluto froze after the dashboard had been closed** (owner 2026-12-04 on 0.7.2: after a while the hover card still showed, but quick controls were all off, the dashboard wouldn't open and right-click did nothing; the owner suspected the dashboard memory change, correctly). Since 2026-12-03 the dashboard is destroyed when closed and rebuilt when opened. The rebuild ran inside a synchronous command (a pet click) or a menu, tray or shortcut handler: on the main thread. On Windows, building a window there deadlocks (WebView2 waits for the thread that is waiting for it), and every request from the pet then hangs; hover kept working because it needs no answer from the shell. Now the dashboard is always rebuilt on its own task (only one at a time), `pet_click` is async, and opening a note in its own window (same bug, older) is async too. A guard test fails if any synchronous command builds a window again. **Unverified** on Windows. The 2026-12-04 click-area fix (0.7.1) was a real but different problem.
+
 ## [0.7.3] (2026-12-04, draft for the owner's test)
 
 - **Going to a waiting chat** (owner 2026-12-04: clicked the waiting chat, Claude didn't come up). A chat whose window Pluto doesn't know was a silent, unclickable row; now a click makes the pet say so (and that it can't pick a tab inside an app). Bringing a window forward also tries sharing input with the window in front (`AttachThreadInput` + `BringWindowToTop`) before the old Alt tap. **Unverified** on Windows.

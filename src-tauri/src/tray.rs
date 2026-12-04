@@ -168,30 +168,54 @@ pub fn main_pending_command(pending: tauri::State<'_, PendingCommand>) -> Option
 
 /// Show, unminimize and focus the main window, building it again if it was put away (the
 /// dashboard is closed for real when hidden, to free its memory; owner 2026-12-03).
-/// Returns `true` when the window was just built, so its page has not loaded yet.
+/// Returns `true` when the window is being built, so its page has not loaded yet.
+///
+/// Building happens on a separate task, never here: this is called from synchronous commands,
+/// menus, the tray and shortcuts, all on the main thread, and building a window there freezes the
+/// whole app on Windows (WebView2 waits for the thread that is waiting for it). That froze the
+/// pet's clicks, right-click and quick controls after the dashboard had been closed
+/// (owner 2026-12-04).
 pub fn show_main<R: Runtime>(app: &AppHandle<R>) -> bool {
-    let (window, built) = match app.get_webview_window("main") {
-        Some(w) => (w, false),
-        None => {
-            let Some(conf) = app.config().app.windows.iter().find(|w| w.label == "main") else {
-                return false;
-            };
-            match tauri::WebviewWindowBuilder::from_config(app, conf).and_then(|b| b.build()) {
-                Ok(w) => {
-                    crate::register_own_windows(app);
-                    (w, true)
-                }
-                Err(e) => {
-                    tracing::warn!(error = %e, "couldn't open the dashboard again");
-                    return false;
-                }
+    if let Some(window) = app.get_webview_window("main") {
+        front(&window);
+        return false;
+    }
+    // Only one rebuild at a time: a double click must not build two dashboards.
+    if BUILDING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return true;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let built = app
+            .config()
+            .app
+            .windows
+            .iter()
+            .find(|w| w.label == "main")
+            .cloned()
+            .map(|conf| {
+                tauri::WebviewWindowBuilder::from_config(&app, &conf).and_then(|b| b.build())
+            });
+        match built {
+            Some(Ok(w)) => {
+                crate::register_own_windows(&app);
+                front(&w);
             }
+            Some(Err(e)) => tracing::warn!(error = %e, "couldn't open the dashboard again"),
+            None => tracing::warn!("no main window in the config"),
         }
-    };
+        BUILDING.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+    true
+}
+
+/// A rebuild of the dashboard is under way.
+static BUILDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn front<R: Runtime>(window: &tauri::WebviewWindow<R>) {
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
-    built
 }
 
 /// Put the dashboard away: remember its size and place, then close it for real so the memory
@@ -207,6 +231,65 @@ pub fn close_main<R: Runtime>(app: &AppHandle<R>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Building a window on the main thread freezes Pluto on Windows (owner 2026-12-04: after
+    /// closing the dashboard, a click on the pet froze clicks, right-click and quick controls).
+    /// Guard: no synchronous command builds a window, and `show_main` builds on its own task.
+    #[test]
+    fn no_window_is_built_on_the_main_thread() {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        for entry in std::fs::read_dir(&src).unwrap() {
+            let path = entry.unwrap().path();
+            let text = std::fs::read_to_string(&path).unwrap();
+            for (at, _) in text.match_indices("#[tauri::command]") {
+                // Only real attributes at the start of a line, not this test's own strings.
+                let line_start = text[..at].rfind('\n').map_or(0, |n| n + 1);
+                if !text[line_start..at].trim().is_empty() {
+                    continue;
+                }
+                let rest = &text[at..];
+                let head_end = rest.find('{').unwrap_or(rest.len());
+                if rest[..head_end].contains("async fn") {
+                    continue;
+                }
+                // The body of this synchronous command, up to its matching closing brace.
+                let mut depth = 0i32;
+                let mut body_end = rest.len();
+                for (i, c) in rest[head_end..].char_indices() {
+                    match c {
+                        '{' => depth += 1,
+                        '}' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                body_end = head_end + i;
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                let body = &rest[head_end..body_end];
+                let name = rest[..head_end]
+                    .lines()
+                    .find(|l| l.contains("fn "))
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                assert!(
+                    !body.contains("WebviewWindowBuilder") && !body.contains("show_main("),
+                    "{}: synchronous command builds a window: {name}",
+                    path.display()
+                );
+            }
+        }
+        let tray = std::fs::read_to_string(src.join("tray.rs")).unwrap();
+        let show =
+            &tray[tray.find("pub fn show_main").unwrap()..tray.find("static BUILDING").unwrap()];
+        assert!(
+            show.contains("async_runtime::spawn"),
+            "show_main must build the dashboard on its own task"
+        );
+    }
 
     fn entry(id: &'static str, group: Group, order: u8) -> Entry {
         Entry {

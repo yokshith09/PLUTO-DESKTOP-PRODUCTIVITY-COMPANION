@@ -19,8 +19,9 @@ pub fn label_for(id: &str) -> Option<String> {
     ok.then(|| format!("{PREFIX}{id}"))
 }
 
+/// Async on purpose: building a window in a synchronous command freezes the app on Windows.
 #[tauri::command]
-pub fn note_window_open<R: Runtime>(app: AppHandle<R>, id: String) -> Result<()> {
+pub async fn note_window_open<R: Runtime>(app: AppHandle<R>, id: String) -> Result<()> {
     let label = label_for(&id)
         .ok_or_else(|| AppError::validation("id", "That note can't open in a window."))?;
     if let Some(window) = app.get_webview_window(&label) {

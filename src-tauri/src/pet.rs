@@ -435,9 +435,10 @@ fn expanded_rect(
     )
 }
 
-/// Single click: open the dashboard.
+/// Single click: open the dashboard. Async, so it never runs on the main thread (see
+/// `tray::show_main`).
 #[tauri::command]
-pub fn pet_click(app: AppHandle) {
+pub async fn pet_click(app: AppHandle) {
     crate::tray::show_main(&app);
 }
 
