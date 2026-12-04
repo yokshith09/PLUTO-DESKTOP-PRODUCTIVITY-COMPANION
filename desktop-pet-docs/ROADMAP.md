@@ -509,3 +509,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-04: call mode built (P5b item 13), Windows detection only.
 - 2026-12-04: clipboard history (item 10, Windows), game mode (item 11), quick controls part 1: volume and mic (item 6).
 - 2026-12-04: quick controls part 2: Wi-Fi, Bluetooth, brightness, power plan (item 6).
+- 2026-12-04: assistant use panel (item 8); approve-from-pet security design written, waiting for owner (item 9).

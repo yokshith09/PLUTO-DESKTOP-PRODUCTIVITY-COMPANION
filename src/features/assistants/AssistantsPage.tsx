@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { usePref } from "@/features/guide/usePref";
 import { PageHeader, Panel } from "@/features/shell/PageHeader";
 import { SoundSettings } from "./SoundSettings";
+import { SpendPanel } from "./SpendPanel";
 import { isOn, parsePerms, REACT_KEYS, REACTIONS, setOn, summary, TOOLS, type Perms } from "./perms";
 
 /** What assistants can do, in plain words. */
@@ -94,6 +95,7 @@ export function AssistantsPage() {
       </Panel>
 
       <Capabilities />
+      <SpendPanel />
       <FocusGuard />
       <SoundSettings />
       <DeveloperReactions />

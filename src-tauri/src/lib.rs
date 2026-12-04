@@ -26,6 +26,7 @@ mod pets;
 mod resources;
 mod shortcuts;
 mod sites;
+mod spend;
 mod tabs;
 mod tantrum;
 mod tracking;
@@ -220,6 +221,7 @@ pub fn run() {
             clipboard::clipboard_list,
             clipboard::clipboard_copy,
             clipboard::clipboard_clear,
+            spend::assistant_spend,
             controls::controls_get,
             controls::controls_set_wifi,
             controls::controls_set_bluetooth,

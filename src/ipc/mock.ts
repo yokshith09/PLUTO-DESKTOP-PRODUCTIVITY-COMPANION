@@ -438,6 +438,13 @@ export function createMock() {
     volume_set: (a) => { volume.level = Math.max(0, Math.min(100, Number(a.level))); return { ...volume }; },
     volume_mute: (a) => { volume.muted = Boolean(a.muted); return { ...volume }; },
     mic_toggle: () => null,
+    assistant_spend: () => {
+      const t = (i: number, o: number) => ({ input: i, output: o, cacheRead: i * 40, cacheWrite: i * 3 });
+      return [{ assistant: "Claude Code", today: t(18_400, 92_300), week: t(121_000, 640_500), projects: [
+        { folder: "pluto", today: t(15_000, 80_000), week: t(98_000, 520_000) },
+        { folder: "website", today: t(3_400, 12_300), week: t(23_000, 120_500) },
+      ] }];
+    },
     controls_get: () => ({ ...controls }),
     controls_set_wifi: (a) => { controls.wifi = Boolean(a.on); return { ...controls }; },
     controls_set_bluetooth: (a) => { controls.bluetooth = Boolean(a.on); return { ...controls }; },

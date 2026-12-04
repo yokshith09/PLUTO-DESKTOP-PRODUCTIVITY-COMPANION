@@ -4,6 +4,8 @@ import { call, type WaitingChat } from "./transport";
 export interface Clip { id: number; text: string; at: number }
 export interface ClipList { supported: boolean; items: Clip[] }
 export interface Volume { level: number; muted: boolean }
+export interface SpendTokens { input: number; output: number; cacheRead: number; cacheWrite: number }
+export interface AssistantSpend { assistant: string; today: SpendTokens; week: SpendTokens; projects: { folder: string; today: SpendTokens; week: SpendTokens }[] }
 export type PowerPlan = "saver" | "balanced" | "performance" | "other";
 /** `null`: not available on this computer. */
 export interface Controls { wifi: boolean | null; bluetooth: boolean | null; brightness: number | null; plan: PowerPlan | null }
@@ -74,6 +76,8 @@ export const ipc = {
   volumeGet: () => call<Volume>("volume_get"),
   volumeSet: (level: number) => call<Volume>("volume_set", { level }),
   volumeMute: (muted: boolean) => call<Volume>("volume_mute", { muted }),
+  /** Tokens per assistant and project from the assistants' own logs (P5b); times are local day/week starts. */
+  assistantSpend: (dayStart: number, weekStart: number) => call<AssistantSpend[]>("assistant_spend", { dayStart, weekStart }),
   /** Quick controls part 2: Wi-Fi, Bluetooth, screen brightness, power plan. */
   controlsGet: () => call<Controls>("controls_get"),
   controlsSetWifi: (on: boolean) => call<Controls>("controls_set_wifi", { on }),
