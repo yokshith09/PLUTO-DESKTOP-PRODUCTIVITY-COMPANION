@@ -5,6 +5,10 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.7.0] (2026-12-04, draft for the owner's test)
+
+P5 and P5b: everything below until 0.6.2. Owner test list: `desktop-pet-docs/RELEASE_0.7.0_TEST.md`.
+
 - **Security review and fixes** (owner 2026-12-04; `SECURITY_REVIEW_2026-12-04.md`). Windows assistant pipe now allows only this user and SYSTEM (`pipe_acl.rs`; it used Windows' default list, the token was the only lock). Every command call is checked against the calling window (`window_policy.rs`): the pet and note windows can't change system settings, read the clipboard, export or delete data, open the diary, change assistant access or open files; only the pet answers assistant questions (**Unverified**: a pet or note feature that used one of those would now say "This window can't do that"). calamine 0.38 → 0.39 for RUSTSEC-2026-0628 (crafted spreadsheets: crash or unbounded memory). `SECURITY.md` with a private reporting route. Tests: pipe access list (1), window policy (4).
 
 - **Approve Claude Code from the pet** (P5b item 9; owner 2026-12-04 "do the 2 steps"; **Unverified** with a real Claude Code). Assistants page switch, off by default; adds/removes a `PermissionRequest` hook (60 s timeout) in Claude Code's settings. The pet shows the exact command (hidden characters made visible) with Allow once, Deny, Ask in the terminal; buttons arm after 0.7 s and need a press that starts and ends on them. Only an exact "Allow once" allows; timeout (55 s), errors, wrong token, switch off, more than 5 waiting all fall back to Claude Code's own prompt, and "Ask in the terminal" brings the terminal forward. Design corrected (`APPROVE_FROM_PET_DESIGN.md`). Tests: core 6 + round trip 3 + hook file 1; UI card 2, switch 2.
