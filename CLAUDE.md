@@ -14,3 +14,5 @@ Pluto is a local-first desktop app (Tauri v2, Rust core `crates/pluto-core`, Rea
 Other coding agents (Codex, Antigravity): see `AGENTS.md` and `desktop-pet-docs/handover/` (their tasks, rules and boundaries). Claude Code is the integrator and merges their reports into the five docs.
 
 Commands: `pnpm typecheck && pnpm lint && pnpm test` · `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` · `pnpm gen:types` after changing a core type · `pnpm check:core-deps`.
+
+**Commits (owner 2026-12-04):** author every commit as the owner: run `git config user.name "Kuchipudi Yokshith Sai Ram Chowdary"` and `git config user.email "yokshithkuchipudi09@gmail.com"` in the checkout before the first commit of a session. Never commit as Claude.
