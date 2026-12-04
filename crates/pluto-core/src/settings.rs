@@ -470,7 +470,7 @@ mod tests {
     #[test]
     fn all_defaults_exist() {
         let defaults = all_defaults();
-        assert_eq!(defaults.len(), 26);
+        assert_eq!(defaults.len(), 27);
         assert_eq!(
             defaults["pet.follow_pointer"],
             json!(false),
