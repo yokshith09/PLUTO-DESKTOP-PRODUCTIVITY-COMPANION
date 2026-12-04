@@ -360,6 +360,12 @@ export function createMock() {
     }
     prefs.set("ui.routine", { items: ids.map((id) => ({ id, title: names[id] })), day: fmt(new Date()), done: ["a"], history, planned, names, reasons, remind: { on: true, at: "18:00" }, remindedOn: null });
   }
+  const clips = [
+    { id: 3, text: "https://pluto.desktop-productivty.workers.dev", at: now() - 2 * 60_000 },
+    { id: 2, text: "Book the dentist for Friday", at: now() - 20 * 60_000 },
+    { id: 1, text: "git push origin main", at: now() - 65 * 60_000 },
+  ];
+  const volume = { level: 45, muted: false };
   const mcpCalls = [
     { atMs: now() - 120_000, assistant: "Claude Code", tool: "task_add", ok: true, detail: "Added the task \"Call the bank\".", changed: true, undoId: 1 as number | null, undone: false },
     { atMs: now() - 60_000, assistant: "Claude Code", tool: "react", ok: true, detail: "The pet showed agent_done.", changed: false, undoId: null as number | null, undone: false },
@@ -424,6 +430,13 @@ export function createMock() {
     project_path_open: () => null,
     // Calendar: a made-up calendar for any saved https link. "broken" in a link stands for one that
     // isn't a calendar; "expired" for one that worked when added and stopped working later.
+    clipboard_list: () => ({ supported: true, items: clips }),
+    clipboard_copy: () => null,
+    clipboard_clear: () => { clips.length = 0; return null; },
+    volume_get: () => ({ ...volume }),
+    volume_set: (a) => { volume.level = Math.max(0, Math.min(100, Number(a.level))); return { ...volume }; },
+    volume_mute: (a) => { volume.muted = Boolean(a.muted); return { ...volume }; },
+    mic_toggle: () => null,
     system_resources: () => ({ cpu: 23, ram: 71, disk: 92, battery: 64, charging: false }),
     calendar_check: (a) => (/^(https|webcal):\/\//i.test(String(a.url)) && !/broken/.test(String(a.url)) ? 4 : fail("VALIDATION", "That link doesn't give a calendar. Use the secret address in iCal format (it ends in .ics).")),
     calendar_events: (a) => {

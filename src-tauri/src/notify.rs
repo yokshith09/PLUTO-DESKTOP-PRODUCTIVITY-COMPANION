@@ -43,6 +43,13 @@ fn show<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, sound: bool) ->
 
 /// A reminder is due: notify, and ask for attention in case the notification is hidden.
 pub fn reminder<R: Runtime>(app: &AppHandle<R>, reminder: &Reminder) {
+    // Game mode: wait until the full-screen app is gone (src/gamemode.rs).
+    if app
+        .try_state::<crate::gamemode::GameMode>()
+        .is_some_and(|g| g.hold(reminder))
+    {
+        return;
+    }
     // Best effort: a refused or failed notification must not stop the bus.
     let _ = show(app, &reminder.title, "Reminder from Pluto", reminder.sound);
     if let Some(main) = app.get_webview_window("main") {

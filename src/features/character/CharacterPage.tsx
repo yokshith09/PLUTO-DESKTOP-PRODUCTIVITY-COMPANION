@@ -18,7 +18,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePref } from "@/features/guide/usePref";
-import { CALL_MODE_PREF, parseCallMode } from "@/pet/callMode";
+import { CALL_MODE_PREF, GAME_MODE_PREF, parseCallMode } from "@/pet/callMode";
 import { useSetting } from "@/hooks/useTheme";
 
 const SIZES = { S: 64, M: 96, L: 128 } as const;
@@ -62,6 +62,7 @@ export function CharacterPage() {
   const [hoverCard, setHoverCard] = useSetting("pet.hover_card");
   const [hideFullscreen, setHideFullscreen] = useSetting("pet.hide_fullscreen");
   const callMode = usePref(CALL_MODE_PREF, parseCallMode);
+  const gameMode = usePref(GAME_MODE_PREF, parseCallMode);
   const [follow, setFollow] = useSetting("pet.follow_pointer");
   const px = SIZES[size ?? "M"];
   const emote = useRef<EmoteRun | null>(null);
@@ -140,6 +141,9 @@ export function CharacterPage() {
           </Row>
           <Row label="Quiet on calls" hint="While the microphone is in use, the pet fades back and only reminders get through. Windows only for now.">
             <Switch checked={callMode.value ?? true} onCheckedChange={(v) => void callMode.set(v)} aria-label="Quiet on calls" />
+          </Row>
+          <Row label="Reminders wait during games" hint="While a game, film or presentation fills the screen, reminder notifications wait and arrive together when it ends.">
+            <Switch checked={gameMode.value ?? true} onCheckedChange={(v) => void gameMode.set(v)} aria-label="Reminders wait during games" />
           </Row>
           <Row label="Get out of the way in full screen" hint="Hide while a game, a film, a presentation or a shared screen fills the display. The pet comes back by itself.">
             <Switch checked={hideFullscreen ?? true} onCheckedChange={(v) => void setHideFullscreen(v)} aria-label="Get out of the way in full screen" />

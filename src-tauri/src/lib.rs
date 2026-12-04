@@ -6,9 +6,11 @@ mod awake;
 mod calendar;
 mod callmode;
 mod class_alerts;
+mod clipboard;
 mod count;
 mod devwatch;
 mod earlier_app;
+mod gamemode;
 mod ipc;
 mod jump;
 mod launch;
@@ -28,6 +30,7 @@ mod tantrum;
 mod tracking;
 mod tray;
 mod typing;
+mod volume;
 mod xlsx;
 
 use std::sync::Arc;
@@ -213,6 +216,13 @@ pub fn run() {
             calendar::calendar_events,
             calendar::calendar_check,
             resources::system_resources,
+            clipboard::clipboard_list,
+            clipboard::clipboard_copy,
+            clipboard::clipboard_clear,
+            volume::volume_get,
+            volume::volume_set,
+            volume::volume_mute,
+            volume::mic_toggle,
             tray::main_pending_command,
             mcp::mcp_activity,
             ipc::setting_set,
@@ -480,6 +490,8 @@ pub fn run() {
             app.manage(resources::ResourceReader::default());
             app.manage(tray::PendingCommand::default());
             app.manage(awake::KeepAwake::default());
+            app.manage(gamemode::GameMode::default());
+            app.manage(clipboard::Clipboard::default());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.
@@ -498,6 +510,7 @@ pub fn run() {
             app.manage(devwatch::DevWatch::default());
             devwatch::start(app.handle().clone(), settings.clone());
             callmode::start(app.handle().clone(), settings.clone());
+            clipboard::start(app.handle().clone(), settings.clone());
             if let Some(logs) = logs {
                 logs::follow_setting(logs, settings.clone(), &bus);
             }

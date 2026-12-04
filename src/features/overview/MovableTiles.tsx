@@ -11,9 +11,9 @@ import { TileHandleContext } from "@/features/shell/TileHandle";
 import { ipc } from "@/ipc";
 import { cn } from "@/lib/utils";
 
-export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch" | "system";
+export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch" | "system" | "clipboard";
 /** Today and Time side by side, then the three small tiles (owner 2026-11-02). */
-export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch", "system"];
+export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch", "system", "clipboard"];
 /** The order before 2026-11-02; stored as-is it means "never moved", so it becomes the new default. */
 const OLD_DEFAULT: TileId[] = ["agenda", "focus", "routine", "time", "links"];
 /** The big tiles: a row with one holds two tiles, a row of small ones holds three. */

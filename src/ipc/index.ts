@@ -1,4 +1,4 @@
-export { ipc, type AssistantInfo, type AssistantPlace, type DeveloperLines, type GitWatchInfo, type GitEvent, type ChatEvent } from "./client";
+export { ipc, type AssistantInfo, type AssistantPlace, type DeveloperLines, type GitWatchInfo, type GitEvent, type ChatEvent, type Clip, type ClipList, type Volume } from "./client";
 export { onCommand, takePendingCommand, onEvent, onTyping, onTextBox, errorMessage, petSay, onPetSay, onPetCall, onWake, petAction, onPetAction, onPetMenu, onPetPlaced, onPetAsk, onPetWaiting, type PetSay, type PetAsk, type WaitingChat } from "./transport";
 export * from "./types";
 export type { Settings, SettingsKey } from "./settings";

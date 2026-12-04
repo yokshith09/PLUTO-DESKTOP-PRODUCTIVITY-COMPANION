@@ -9,3 +9,6 @@ export const CALL_MODE_PREF = "ui.call_mode";
 export function parseCallMode(raw: unknown): boolean {
   return typeof raw === "boolean" ? raw : true;
 }
+
+/** Game mode (`ui.game_mode`): reminders wait while a game or film fills the screen; on unless off. */
+export const GAME_MODE_PREF = "ui.game_mode";

@@ -961,6 +961,25 @@ async fn apply<R: Runtime>(app: &AppHandle<R>, settings: &SettingsService, reset
     let _ = app.emit_to(LABEL, "pet://placed", ());
 }
 
+/// Game mode on or off; reminders that waited are shown now, and the pet says how many.
+fn game_mode<R: Runtime>(app: &AppHandle<R>, on: bool) {
+    let Some(g) = app.try_state::<crate::gamemode::GameMode>() else {
+        return;
+    };
+    let back = g.set_active(on);
+    if back.is_empty() {
+        return;
+    }
+    for r in &back {
+        crate::notify::reminder(app, r);
+    }
+    let text = crate::gamemode::welcome_back(back.len());
+    let _ = app.emit(
+        "pet://say",
+        serde_json::json!({ "text": text, "pose": "wave", "ms": 4000 }),
+    );
+}
+
 /// `pet.hide_fullscreen` (on by default): step aside while a game, film or presentation is on.
 fn hide_fullscreen(all: &std::collections::BTreeMap<String, Value>) -> bool {
     all.get("pet.hide_fullscreen")
@@ -1253,6 +1272,19 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
             let mut was = false;
             loop {
                 tokio::time::sleep(FULLSCREEN_TICK).await;
+                let game = crate::gamemode::enabled(
+                    settings
+                        .get_pref(crate::gamemode::PREF)
+                        .await
+                        .ok()
+                        .flatten()
+                        .as_ref(),
+                );
+                let full =
+                    tauri::async_runtime::spawn_blocking(fullscreen::other_app_fills_a_screen)
+                        .await
+                        .unwrap_or(false);
+                game_mode(&app, full && game);
                 let Some(w) = window(&app) else { continue };
                 let all = settings.get_all().await.unwrap_or_default();
                 let wanted = all
@@ -1263,7 +1295,7 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
                     was = false;
                     continue;
                 }
-                let now = fullscreen::other_app_fills_a_screen();
+                let now = full;
                 if now == was {
                     continue;
                 }

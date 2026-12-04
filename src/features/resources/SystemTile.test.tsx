@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ipc } from "@/ipc";
 import { SystemTile } from "./SystemTile";
 
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const wrap = () => render(<QueryClientProvider client={new QueryClient()}><SystemTile /></QueryClientProvider>);
 

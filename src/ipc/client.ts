@@ -1,5 +1,9 @@
 // Typed IPC client (F0-07): the only place that knows command names and argument shapes.
 import { call, type WaitingChat } from "./transport";
+
+export interface Clip { id: number; text: string; at: number }
+export interface ClipList { supported: boolean; items: Clip[] }
+export interface Volume { level: number; muted: boolean }
 import type {
   CalendarView,
   Resources,
@@ -59,6 +63,16 @@ export const ipc = {
   calendarCheck: (url: string) => call<number>("calendar_check", { url }),
   /** CPU, RAM, disk and battery for the resources badge, read only when asked. */
   systemResources: () => call<Resources>("system_resources"),
+  /** Clipboard history (P5b): newest first, in memory only; `supported` is false off Windows. */
+  clipboardList: () => call<ClipList>("clipboard_list"),
+  clipboardCopy: (id: number) => call<null>("clipboard_copy", { id }),
+  clipboardClear: () => call<null>("clipboard_clear"),
+  /** Quick controls (P5b): the computer's speaker volume, 0 to 100, and mute. */
+  volumeGet: () => call<Volume>("volume_get"),
+  volumeSet: (level: number) => call<Volume>("volume_set", { level }),
+  volumeMute: (muted: boolean) => call<Volume>("volume_mute", { muted }),
+  /** Mutes or unmutes the microphone for every app; the pet says which. */
+  micToggle: () => call<null>("mic_toggle"),
   devGitRemoveFolder: (path: string) => call<GitWatchInfo>("dev_git_remove_folder", { path }),
   /** The last calls assistants made, newest first (in memory only). */
   mcpActivity: () => call<AssistantCall[]>("mcp_activity"),
