@@ -5,6 +5,10 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.7.1] (2026-12-04, draft for the owner's test)
+
+0.7.0 plus the owner round below: Settings tabs, Time tile rows, Quick controls tile and compass, instant quick controls, and the fix for the pet ignoring clicks. Test list: `RELEASE_0.7.0_TEST.md` (applies to 0.7.1).
+
 - **Fix: the pet stops taking clicks after a while** (owner 2026-12-04: can't move it, right-click and opening the dashboard don't work; **Unverified** on a real PC: cause found in code, not reproduced). The window is click-through except the parts the page reports as drawn, and the page re-measured only after a React render. When the shell grew or shrank the window (compass, card, panels), the pet moved inside it with no re-render, the shell kept the old spot, and clicks on the pet fell through. Now also measured on window resize, on a size change of the page or the pet, after the shell lays the pet out again (`pet://placed`, sent afresh), and re-checked each second (sent only when it changed). Test: the pet moves without a re-render and the new spot reaches the shell.
 
 - **Owner round 2026-12-04** (all Unverified on a real PC): Settings has two tabs again, Main settings and Profile (your profile and help), same settings as before. Time tile always shows at least three apps and three websites; a browser's sites are no longer repeated under the browser (they are in Websites). Quick controls are their own Today tile, apart from System. Focus tile stretches to its row, no empty space under it. Pet compass east is now **Quick controls** (Quick add replaced); the pet window may now use the volume, mic, Wi-Fi, Bluetooth, brightness and power-plan commands (note windows still can't). Quick controls react at once: the change shows on click and only flips back, with the reason, if Windows refuses (it used to wait for a full re-read, about a second for brightness). Tests updated and added.

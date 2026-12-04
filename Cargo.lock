@@ -3109,7 +3109,7 @@ dependencies = [
 
 [[package]]
 name = "pluto"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "base64 0.22.1",
  "calamine",
@@ -3143,7 +3143,7 @@ dependencies = [
 
 [[package]]
 name = "pluto-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",

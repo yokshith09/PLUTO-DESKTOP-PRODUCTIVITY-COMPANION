@@ -1,4 +1,6 @@
-# 0.7.0 — owner test on Windows (about 30 minutes)
+# 0.7.1 — owner test on Windows (about 30 minutes)
+
+(Written for 0.7.0; 0.7.1 adds the owner round of 2026-12-04, checked in the last section.)
 
 Install the draft from GitHub Releases over 0.6.x. Tick each line; for anything wrong, note what you did and what you saw (a screenshot helps).
 
@@ -31,6 +33,12 @@ Install the draft from GitHub Releases over 0.6.x. Tick each line; for anything 
 
 ## P5 (built earlier, never tested)
 - [ ] Quick Actions, Launch Buddy (open a set), calendar on Tasks (add Holidays in India), events on the Today tile, System tile numbers, privacy report.
+
+## 0.7.1 additions
+- [ ] Use the pet for a while (open the card, compass, panels, drag it around): it keeps taking clicks, drags and right-clicks.
+- [ ] Compass east opens Quick controls; switches move at once.
+- [ ] Settings shows two tabs: Main settings and Profile.
+- [ ] Today: Time tile shows at least three apps and three sites; no gap beside Focus; Quick controls is its own tile.
 
 ## Report back
 Paste the unticked lines with what happened.

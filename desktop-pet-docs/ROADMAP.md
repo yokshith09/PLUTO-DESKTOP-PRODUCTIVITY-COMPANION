@@ -515,3 +515,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-04: website updated for 0.7.0 ("New in 0.7.0" replaces "Coming next"; assistants, privacy and pricing pages); download stays 0.6.2 until 0.7.0 is published. Characters skipped for now (owner); next focus P8 AI, provider decision pending.
 - 2026-12-04: owner round: Settings tabs, Time tile three rows, Quick controls tile and compass east, Focus spacing, instant quick controls.
 - 2026-12-04: fix for the pet ignoring clicks after a while (stale click area), Unverified.
+- 2026-12-04: version 0.7.1 for the owner's test (0.7.0 + owner round + click fix). AI (P8) later, owner's call.
