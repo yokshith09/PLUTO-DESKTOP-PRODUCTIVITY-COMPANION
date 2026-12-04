@@ -11,9 +11,9 @@ import { TileHandleContext } from "@/features/shell/TileHandle";
 import { ipc } from "@/ipc";
 import { cn } from "@/lib/utils";
 
-export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch" | "system" | "clipboard";
+export type TileId = "agenda" | "focus" | "routine" | "time" | "links" | "launch" | "system" | "controls" | "clipboard";
 /** Today and Time side by side, then the three small tiles (owner 2026-11-02). */
-export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch", "system", "clipboard"];
+export const DEFAULT_ORDER: TileId[] = ["agenda", "time", "focus", "routine", "links", "launch", "system", "controls", "clipboard"];
 /** The order before 2026-11-02; stored as-is it means "never moved", so it becomes the new default. */
 const OLD_DEFAULT: TileId[] = ["agenda", "focus", "routine", "time", "links"];
 /** The big tiles: a row with one holds two tiles, a row of small ones holds three. */
@@ -59,6 +59,8 @@ export const defaultCols = (id: TileId): number => (BIG.includes(id) ? 6 : 4);
  */
 export const defaultSize = (id: TileId): TileSize => (id === "time" ? { c: 6, r: 3 } : { c: defaultCols(id) });
 /** Tiles that keep their own height instead of stretching to the tallest in their row (Focus is small). */
+// No minimum height of its own, but it stretches to its row (owner 2026-12-04: no empty space
+// under it); the timer sits centred.
 const COMPACT: TileId[] = ["focus"];
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 export const snap = (s: TileSize): TileSize => (s.r === undefined ? { c: clamp(s.c, MIN_COLS, MAX_COLS) } : { c: clamp(s.c, MIN_COLS, MAX_COLS), r: clamp(s.r, 1, MAX_ROWS) });
@@ -180,7 +182,7 @@ function SortableTile({ id, spec, size, onSize }: { id: TileId; spec: TileSpec; 
       ref={(el) => { box.current = el; setNodeRef(el); }}
       data-cols={shown.c}
       style={{ transform: CSS.Transform.toString(transform), transition, "--c": shown.c, ...(shown.r ? { "--h": `${rowsRem(shown.r)}rem` } : {}) } as React.CSSProperties}
-      className={cn("relative flex min-h-60 min-w-0 flex-col lg:[grid-column:span_var(--c)] lg:min-h-[var(--h,15rem)] [&>*]:flex-1", COMPACT.includes(id) && !shown.r && "min-h-0 lg:min-h-0 lg:self-start", isDragging && "z-10 opacity-90 shadow-2xl ring-1 ring-primary/50")}
+      className={cn("relative flex min-h-60 min-w-0 flex-col lg:[grid-column:span_var(--c)] lg:min-h-[var(--h,15rem)] [&>*]:flex-1", COMPACT.includes(id) && !shown.r && "min-h-0 lg:min-h-0", isDragging && "z-10 opacity-90 shadow-2xl ring-1 ring-primary/50")}
     >
       <TileHandleContext.Provider value={<div className="flex items-center gap-0.5"><Handle title={spec.title} {...attributes} {...listeners} /></div>}>
         {spec.node}

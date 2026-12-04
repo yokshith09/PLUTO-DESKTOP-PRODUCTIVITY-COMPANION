@@ -114,10 +114,11 @@ describe("Notes screen (against the in-memory shell)", () => {
     expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull();
   });
 
-  it("browsers list their sites with time under the browser", async () => {
+  it("sites are listed once, under Websites, so the apps list keeps room for three apps (owner 2026-12-04)", async () => {
     render(<App />);
-    const list = await screen.findByRole("list", { name: "Sites in Google Chrome" });
-    expect(await within(list).findByRole("button", { name: /^github\.com/ })).toBeTruthy();
+    const sites = await screen.findByRole("region", { name: "Websites" });
+    expect(await within(sites).findByRole("button", { name: /^github\.com/ })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Sites in Google Chrome" })).toBeNull();
   });
 
   it("the demo time data does not depend on the time of day (00:20 local)", async () => {
@@ -361,10 +362,13 @@ describe("Notes screen (against the in-memory shell)", () => {
     await waitFor(() => expect((sites as HTMLButtonElement).disabled).toBe(true));
   });
 
-  it("your profile is in Settings, the pet's on Character (owner 2026-12-03)", async () => {
+  it("your profile is in Settings' Profile tab, the pet's on Character (owner 2026-12-03, tabs 2026-12-04)", async () => {
     const user = userEvent.setup();
     render(<App />);
     await goTo(user, /^Settings/);
+    expect(await screen.findByRole("tab", { name: "Main settings", selected: true })).toBeTruthy();
+    expect(screen.queryByLabelText("Your first name")).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Profile" }));
     expect(await screen.findByLabelText("Your first name")).toBeTruthy();
     expect(screen.queryByLabelText("Pet’s name")).toBeNull();
     expect(screen.getByRole("button", { name: "Replay the tour" })).toBeTruthy();

@@ -4,6 +4,7 @@ import type { Page } from "@/features/shell/Sidebar";
 import { LinksCard } from "@/features/links/Shortcuts";
 import { LaunchCard } from "@/features/launch/LaunchCard";
 import { ClipboardTile } from "@/features/clipboard/ClipboardTile";
+import { QuickControlsTile } from "@/features/resources/QuickControlsTile";
 import { SystemTile } from "@/features/resources/SystemTile";
 import { RoutineCard } from "@/features/routine/RoutineCard";
 import { TimeHero } from "@/features/time/TimeHero";
@@ -31,6 +32,7 @@ export function TodayOverviewPage({ onShowTasks = () => {}, onNavigate = () => {
     links: { wide: true, title: "Links", node: <LinksCard className="h-full" /> },
     launch: { wide: true, title: "Launch Buddy", node: <LaunchCard className="h-full" /> },
     system: { wide: true, title: "System", node: <SystemTile className="h-full" /> },
+    controls: { wide: true, title: "Quick controls", node: <QuickControlsTile className="h-full" /> },
     clipboard: { wide: true, title: "Clipboard", node: <ClipboardTile className="h-full" /> },
   };
 

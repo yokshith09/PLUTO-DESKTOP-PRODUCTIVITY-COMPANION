@@ -1,6 +1,7 @@
 import { useBadgeOn } from "@/features/resources/ResourcesBadge";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { mod } from "@/lib/platform";
+import { cn } from "@/lib/utils";
 import { HelpSection, YourProfile } from "@/features/guide/YourProfile";
 import { CREDIT } from "@/features/guide/content";
 import { DataSection } from "./DataSection";
@@ -24,7 +25,7 @@ const LICENSES: [string, string][] = [
   ["dnd kit", "MIT"], ["react-markdown / remark-gfm", "MIT"], ["class-variance-authority", "Apache-2.0"], ["clsx, tailwind-merge", "MIT"],
 ];
 
-export function SettingsPage() {
+export function SettingsPage({ initialTab = "main" }: { initialTab?: "main" | "profile" } = {}) {
   const [theme, setTheme] = useSetting("general.theme");
   const [colour, setColour] = useSetting("general.colour");
   const [font, setFont] = useSetting("general.font_size");
@@ -36,11 +37,26 @@ export function SettingsPage() {
   const [micGlobal] = useSetting("shortcuts.global_mic");
   const globals: Record<string, string | null | undefined> = { "shortcuts.global_open": openGlobal, "shortcuts.global_new_note": noteGlobal, "shortcuts.global_pet": petGlobal, "shortcuts.global_quick": quickGlobal, "shortcuts.global_mic": micGlobal };
   const [confirmReset, setConfirmReset] = useState(false);
+  const [tab, setTab] = useState<"main" | "profile">(initialTab);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Settings" />
-      <div className="space-y-6">
+      {/* Two tabs again (owner 2026-12-04, as U-2 of 2026-11-03): the same settings, split. */}
+      <div role="tablist" aria-label="Settings" className="flex gap-1 border-b">
+        {([["main", "Main settings"], ["profile", "Profile"]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={cn("-mb-px border-b-2 px-3.5 py-2.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "profile" ? (
+      <div role="tabpanel" aria-label="Profile" className="space-y-6">
       <YourProfile />
+      <HelpSection />
+      </div>
+      ) : (
+      <div role="tabpanel" aria-label="Main settings" className="space-y-6">
       <Section title="Appearance and start">
         <Row label="Theme" hint="System follows your operating system.">
           <ToggleGroup type="single" value={theme ?? "dark"} onValueChange={(v) => v && void setTheme(v as "system" | "light" | "dark")} aria-label="Theme">
@@ -102,8 +118,8 @@ export function SettingsPage() {
           </ul>
         </details>
       </Section>
-      <HelpSection />
       </div>
+      )}
     </div>
   );
 }

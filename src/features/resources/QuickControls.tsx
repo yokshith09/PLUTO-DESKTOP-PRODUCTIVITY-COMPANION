@@ -13,14 +13,19 @@ const KEY = ["volume"] as const;
 export function QuickControls() {
   const qc = useQueryClient();
   const { data: v, isError } = useQuery({ queryKey: KEY, queryFn: ipc.volumeGet, retry: false, refetchInterval: 5000 });
-  const put = (p: Promise<Volume>) => void p.then((next) => qc.setQueryData(KEY, next), () => undefined);
+  // Shown at once, then confirmed by what the computer reports.
+  const put = (change: Partial<Volume>, p: Promise<Volume>) => {
+    const before = qc.getQueryData<Volume>(KEY);
+    if (before) qc.setQueryData(KEY, { ...before, ...change });
+    void p.then((next) => qc.setQueryData(KEY, next), () => { if (before) qc.setQueryData(KEY, before); });
+  };
   if (isError) return <p className="mt-3 text-xs text-muted-foreground">Volume can't be read on this computer.</p>;
   return (
     <div className="mt-3 flex items-center gap-3 rounded-lg border bg-muted/30 px-3 py-2">
-      <Button size="icon" variant="ghost" className="size-8" aria-label={v?.muted ? "Unmute speakers" : "Mute speakers"} aria-pressed={v?.muted ?? false} disabled={!v} onClick={() => v && put(ipc.volumeMute(!v.muted))}>
+      <Button size="icon" variant="ghost" className="size-8" aria-label={v?.muted ? "Unmute speakers" : "Mute speakers"} aria-pressed={v?.muted ?? false} disabled={!v} onClick={() => v && put({ muted: !v.muted }, ipc.volumeMute(!v.muted))}>
         {v?.muted ? <VolumeX /> : <Volume2 />}
       </Button>
-      <Slider className="flex-1" min={0} max={100} step={2} value={[v?.level ?? 0]} disabled={!v} aria-label="Volume" onValueChange={([n]) => n !== undefined && qc.setQueryData(KEY, { level: n, muted: v?.muted ?? false })} onValueCommit={([n]) => n !== undefined && put(ipc.volumeSet(n))} />
+      <Slider className="flex-1" min={0} max={100} step={2} value={[v?.level ?? 0]} disabled={!v} aria-label="Volume" onValueChange={([n]) => n !== undefined && qc.setQueryData(KEY, { level: n, muted: v?.muted ?? false })} onValueCommit={([n]) => n !== undefined && put({ level: n }, ipc.volumeSet(n))} />
       <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{v ? `${v.level}%` : ""}</span>
       <Button size="sm" variant="outline" className="h-8" onClick={() => void ipc.micToggle().catch(() => undefined)}><Mic />Mic</Button>
     </div>

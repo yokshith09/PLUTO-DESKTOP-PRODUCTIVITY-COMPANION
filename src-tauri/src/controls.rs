@@ -2,7 +2,8 @@
 //! and set from the System tile. `None` means "not available on this computer", shown disabled.
 //! Windows: the radio switches (Windows.Devices.Radios, same as the quick settings panel), the
 //! built-in screen's brightness (WMI, laptops only; external monitors use a different method) and
-//! `powercfg`. macOS: Wi-Fi only (`networksetup`). Linux: Wi-Fi only (`nmcli`).
+//! `powercfg`. Changes return as soon as they are applied (no full re-read, which takes about a
+//! second for brightness); the tile shows the change at once and re-reads in the background. macOS: Wi-Fi only (`networksetup`). Linux: Wi-Fi only (`nmcli`).
 
 use pluto_core::error::{AppError, Result};
 use serde::{Deserialize, Serialize};
@@ -98,43 +99,27 @@ pub async fn controls_get() -> Result<Controls> {
 }
 
 #[tauri::command]
-pub async fn controls_set_wifi(on: bool) -> Result<Controls> {
-    blocking(move || {
-        os::set_wifi(on)?;
-        Ok(os::read())
-    })
-    .await
+pub async fn controls_set_wifi(on: bool) -> Result<()> {
+    blocking(move || os::set_wifi(on)).await
 }
 
 #[tauri::command]
-pub async fn controls_set_bluetooth(on: bool) -> Result<Controls> {
-    blocking(move || {
-        os::set_bluetooth(on)?;
-        Ok(os::read())
-    })
-    .await
+pub async fn controls_set_bluetooth(on: bool) -> Result<()> {
+    blocking(move || os::set_bluetooth(on)).await
 }
 
 #[tauri::command]
-pub async fn controls_set_brightness(level: u8) -> Result<Controls> {
+pub async fn controls_set_brightness(level: u8) -> Result<()> {
     let level = level.min(100);
-    blocking(move || {
-        os::set_brightness(level)?;
-        Ok(os::read())
-    })
-    .await
+    blocking(move || os::set_brightness(level)).await
 }
 
 #[tauri::command]
-pub async fn controls_set_plan(plan: Plan) -> Result<Controls> {
+pub async fn controls_set_plan(plan: Plan) -> Result<()> {
     let alias = plan_alias(plan).ok_or_else(|| {
         AppError::validation("plan", "Choose that plan in Windows' power settings.")
     })?;
-    blocking(move || {
-        os::set_plan(alias)?;
-        Ok(os::read())
-    })
-    .await
+    blocking(move || os::set_plan(alias)).await
 }
 
 #[cfg(windows)]

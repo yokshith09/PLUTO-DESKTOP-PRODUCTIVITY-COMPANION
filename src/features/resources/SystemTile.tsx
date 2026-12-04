@@ -2,8 +2,6 @@ import { BatteryCharging, BatteryMedium, Cpu, HardDrive, MemoryStick } from "luc
 import { Button } from "@/components/ui/button";
 import { Tile } from "@/features/shell/PageHeader";
 import { cn } from "@/lib/utils";
-import { QuickControls } from "./QuickControls";
-import { SystemSwitches } from "./SystemSwitches";
 import { batteryLevel, loadLevel, useBadgeOn, useResources, type Level } from "./ResourcesBadge";
 
 const BAR: Record<Level, string> = { ok: "bg-primary", busy: "bg-amber-500", high: "bg-destructive" };
@@ -51,8 +49,6 @@ export function SystemTile({ className }: { className?: string }) {
           )}
         </div>
       )}
-      <QuickControls />
-      <SystemSwitches />
     </Tile>
   );
 }

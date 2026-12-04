@@ -10,14 +10,6 @@
 
 /// Commands only the dashboard (`main`) may call.
 pub const MAIN_ONLY: &[&str] = &[
-    // System settings and devices.
-    "controls_set_wifi",
-    "controls_set_bluetooth",
-    "controls_set_brightness",
-    "controls_set_plan",
-    "volume_set",
-    "volume_mute",
-    "mic_toggle",
     // Clipboard.
     "clipboard_list",
     "clipboard_copy",
@@ -53,6 +45,18 @@ pub const MAIN_ONLY: &[&str] = &[
     "assistant_spend",
 ];
 
+/// System quick controls: the dashboard and the pet (owner 2026-12-04: Quick controls on the
+/// pet's compass), never a note window.
+pub const MAIN_AND_PET: &[&str] = &[
+    "controls_set_wifi",
+    "controls_set_bluetooth",
+    "controls_set_brightness",
+    "controls_set_plan",
+    "volume_set",
+    "volume_mute",
+    "mic_toggle",
+];
+
 /// Commands only the pet may call.
 pub const PET_ONLY: &[&str] = &["pet_answer"];
 
@@ -60,6 +64,9 @@ pub const PET_ONLY: &[&str] = &["pet_answer"];
 pub fn allowed(label: &str, command: &str) -> bool {
     if PET_ONLY.contains(&command) {
         return label == "pet";
+    }
+    if MAIN_AND_PET.contains(&command) {
+        return label == "main" || label == "pet";
     }
     if command.starts_with("diary_") || MAIN_ONLY.contains(&command) {
         return label == "main";
@@ -74,7 +81,6 @@ mod tests {
     #[test]
     fn the_pet_and_notes_cannot_touch_system_data_or_the_diary() {
         for cmd in [
-            "controls_set_wifi",
             "clipboard_list",
             "data_export",
             "diary_unlock",
@@ -83,6 +89,15 @@ mod tests {
             assert!(allowed("main", cmd), "{cmd}");
             assert!(!allowed("pet", cmd), "{cmd}");
             assert!(!allowed("note-123", cmd), "{cmd}");
+        }
+    }
+
+    #[test]
+    fn quick_controls_work_on_the_pet_but_not_in_notes() {
+        for cmd in ["controls_set_wifi", "volume_set", "mic_toggle"] {
+            assert!(allowed("main", cmd), "{cmd}");
+            assert!(allowed("pet", cmd), "{cmd}");
+            assert!(!allowed("note-1", cmd), "{cmd}");
         }
     }
 

@@ -60,7 +60,6 @@ export function TimeHero({ className }: { className?: string }) {
           <div className="mt-5 grid min-h-0 flex-1 gap-5 sm:grid-cols-2">
             <UsageList label="Apps" empty={<p className="text-xs text-muted-foreground">No apps yet.</p>} items={(usage?.apps ?? []).map((a) => ({
               key: a.app, name: a.app, category: a.category, seconds: a.total_seconds, kind: "app" as const,
-              tabs: a.is_browser ? (usage?.domains ?? []).filter((d) => d.browser === a.app).map((d) => ({ key: d.domain, name: d.domain, category: d.category, seconds: d.total_seconds, kind: "domain" as const })) : [],
             }))} onOpen={setDetail} />
             <UsageList label="Websites" empty={<SitesEmpty compact />} items={(usage?.domains ?? []).map((d) => ({ key: d.domain, name: d.domain, category: d.category, seconds: d.total_seconds, kind: "domain" as const }))} onOpen={setDetail} />
           </div>
@@ -90,7 +89,9 @@ function UsageList({ label, items, empty, onOpen }: { label: string; items: Item
       {items.length === 0 ? (
         empty
       ) : (
-        <div className="relative min-h-0 flex-1">
+        // At least three rows always show (owner 2026-12-04: "top 3 websites and apps"); the
+        // tile grows to fit them. A browser's sites are in the Websites list, not repeated here.
+        <div className="relative min-h-[9.25rem] flex-1">
           <ul className="slim-scroll absolute inset-0 -mx-1 overflow-y-auto pb-4">
             {items.map((it) => (
               <li key={it.key}>

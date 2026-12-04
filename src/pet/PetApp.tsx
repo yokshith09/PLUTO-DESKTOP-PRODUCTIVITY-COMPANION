@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { walkFrom, type Walk } from "./walk";
 import { callOpacity } from "./callMode";
-import { CompassButtons, LaunchPanel, QuickAddPanel, type Direction } from "./Compass";
+import { CompassButtons, LaunchPanel, QuickControlsPanel, type Direction } from "./Compass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@tauri-apps/api/core";
 import { BEAR_POSES, Bear, type BearPose } from "@/features/shell/Bear";
@@ -510,7 +510,7 @@ export function PetApp() {
     : panel === "launch"
     ? <LaunchPanel width={CARD_W} onDone={() => void closeCard()} />
     : panel === "quick"
-    ? <QuickAddPanel width={CARD_W} onAdded={(msg) => reactRef.current({ pose: "wave", bubble: msg, ms: 3000, priority: 2 })} />
+    ? <QuickControlsPanel width={CARD_W} />
     : panel === "card"
     ? <PetCard className="shrink-0" style={{ width: CARD_W, height: CARD_H }} napping={napping} onNap={setNapping} />
     : panel === "bubble" && playing

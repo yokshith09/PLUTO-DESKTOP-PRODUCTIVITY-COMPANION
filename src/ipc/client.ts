@@ -83,10 +83,10 @@ export const ipc = {
   mcpApprovalsSet: (on: boolean) => call<{ on: boolean; available: boolean }>("mcp_approvals_set", { on }),
   /** Quick controls part 2: Wi-Fi, Bluetooth, screen brightness, power plan. */
   controlsGet: () => call<Controls>("controls_get"),
-  controlsSetWifi: (on: boolean) => call<Controls>("controls_set_wifi", { on }),
-  controlsSetBluetooth: (on: boolean) => call<Controls>("controls_set_bluetooth", { on }),
-  controlsSetBrightness: (level: number) => call<Controls>("controls_set_brightness", { level }),
-  controlsSetPlan: (plan: PowerPlan) => call<Controls>("controls_set_plan", { plan }),
+  controlsSetWifi: (on: boolean) => call<null>("controls_set_wifi", { on }),
+  controlsSetBluetooth: (on: boolean) => call<null>("controls_set_bluetooth", { on }),
+  controlsSetBrightness: (level: number) => call<null>("controls_set_brightness", { level }),
+  controlsSetPlan: (plan: PowerPlan) => call<null>("controls_set_plan", { plan }),
   /** Mutes or unmutes the microphone for every app; the pet says which. */
   micToggle: () => call<null>("mic_toggle"),
   devGitRemoveFolder: (path: string) => call<GitWatchInfo>("dev_git_remove_folder", { path }),

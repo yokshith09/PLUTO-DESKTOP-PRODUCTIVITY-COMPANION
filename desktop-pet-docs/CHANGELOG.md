@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Owner round 2026-12-04** (all Unverified on a real PC): Settings has two tabs again, Main settings and Profile (your profile and help), same settings as before. Time tile always shows at least three apps and three websites; a browser's sites are no longer repeated under the browser (they are in Websites). Quick controls are their own Today tile, apart from System. Focus tile stretches to its row, no empty space under it. Pet compass east is now **Quick controls** (Quick add replaced); the pet window may now use the volume, mic, Wi-Fi, Bluetooth, brightness and power-plan commands (note windows still can't). Quick controls react at once: the change shows on click and only flips back, with the reason, if Windows refuses (it used to wait for a full re-read, about a second for brightness). Tests updated and added.
+
 - Website: "New in 0.7.0" on Home and Features (calendar, Quick Actions, Launch Buddy, quick controls, mute key, clipboard history, keep-awake, game and call mode), approve-from-pet and assistant use on Assistants, 0.7.0 notes on Privacy (calendar download, clipboard, call mode, assistant use), Pricing says not in 0.7.0. Download stays 0.6.2 until 0.7.0 is published. Website tests updated.
 
 ## [0.7.0] (2026-12-04, draft for the owner's test)

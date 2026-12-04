@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { CalendarDays, Plus, Rocket } from "lucide-react";
+import { CalendarDays, Rocket, SlidersHorizontal } from "lucide-react";
+import { QuickControls } from "@/features/resources/QuickControls";
+import { SystemSwitches } from "@/features/resources/SystemSwitches";
 import { useQueryClient } from "@tanstack/react-query";
 import { errorMessage, ipc } from "@/ipc";
 import { runSet, useLaunchSets } from "@/features/launch/useLaunchSets";
@@ -7,16 +9,16 @@ import { cn } from "@/lib/utils";
 
 /**
  * The pet's compass (owner 2026-12-03): hover the pet and three buttons appear around it.
- * North opens the card (today at a glance), west Launch Buddy, east Quick add. Hovering a
+ * North opens the card (today at a glance), west Launch Buddy, east Quick controls (owner 2026-12-04; Quick add before). Hovering a
  * direction shows its panel; a click keeps it open until the pointer leaves the pet.
  */
 export type Direction = "north" | "west" | "east";
 export const DIRECTIONS: { dir: Direction; label: string }[] = [
   { dir: "north", label: "Today" },
   { dir: "west", label: "Launch Buddy" },
-  { dir: "east", label: "Quick add" },
+  { dir: "east", label: "Quick controls" },
 ];
-const ICON: Record<Direction, React.ReactNode> = { north: <CalendarDays />, west: <Rocket />, east: <Plus /> };
+const ICON: Record<Direction, React.ReactNode> = { north: <CalendarDays />, west: <Rocket />, east: <SlidersHorizontal /> };
 const PLACE: Record<Direction, string> = {
   north: "left-1/2 top-0 -translate-x-1/2",
   west: "left-0 top-1/2 -translate-y-1/2",
@@ -139,5 +141,15 @@ export function QuickAddPanel({ width, onAdded }: { width: number; onAdded: (mes
       {error && <p className="text-xs text-destructive">{error}</p>}
       <p className="text-[11px] text-muted-foreground">Enter to add.</p>
     </form>
+  );
+}
+
+/** East of the pet (owner 2026-12-04): volume, mic, Wi-Fi, Bluetooth, brightness and power plan. */
+export function QuickControlsPanel({ width }: { width: number }) {
+  return (
+    <section aria-label="Quick controls" className={panel} style={{ width }}>
+      <QuickControls />
+      <SystemSwitches />
+    </section>
   );
 }
