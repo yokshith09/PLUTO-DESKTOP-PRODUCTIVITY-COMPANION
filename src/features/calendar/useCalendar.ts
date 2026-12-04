@@ -42,10 +42,10 @@ export function useFeeds() {
 const DAY = 86_400_000;
 const EMPTY: CalendarView = { events: [], problems: [] };
 
-/** Events from today's midnight for `days` days, refreshed every 10 minutes. */
-export function useCalendarEvents(days = 7) {
+/** Events from `fromDay`'s midnight (today if not given) for `days` days, refreshed every 10 minutes. */
+export function useCalendarEvents(days = 7, fromDay?: Date) {
   const { feeds } = useFeeds();
-  const start = new Date();
+  const start = fromDay ? new Date(fromDay) : new Date();
   start.setHours(0, 0, 0, 0);
   const from = start.getTime();
   const q = useQuery({

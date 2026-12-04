@@ -16,3 +16,5 @@ Other coding agents (Codex, Antigravity): see `AGENTS.md` and `desktop-pet-docs/
 Commands: `pnpm typecheck && pnpm lint && pnpm test` · `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` · `pnpm gen:types` after changing a core type · `pnpm check:core-deps`.
 
 **Commits (owner 2026-12-04):** author every commit as the owner: run `git config user.name "Kuchipudi Yokshith Sai Ram Chowdary"` and `git config user.email "yokshithkuchipudi09@gmail.com"` in the checkout before the first commit of a session. Never commit as Claude.
+
+**Releases (owner 2026-12-04):** never bump the version or start a release build without asking the owner first and getting a yes. A version bump starts the draft release build.

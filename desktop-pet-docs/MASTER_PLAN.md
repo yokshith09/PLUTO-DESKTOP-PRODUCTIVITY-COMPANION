@@ -533,3 +533,5 @@ K-1 Timetable, K-2 Exams-notes-tasks tab, K-3 class reminders (one agent, in ord
 - 2026-11-18: K-1 Timetable built (migration 014, `classes.rs`, `calamine` for .xlsx in the shell). Excel import needs a real-file check.
 - 2026-11-18: K-2 built (PlanTab); the old Exams tab is gone from Study.
 - 2026-11-18: K-3 class reminders built (`class_alerts.rs` + shell loop). K-4 open: not reproducible. Round K is closed as a handover.
+
+- 2026-12-04: Tasks calendar gets 7 days / Month views (owner request), outside P8. Releases only with the owner's yes.

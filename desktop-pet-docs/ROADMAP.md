@@ -519,3 +519,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-04: 0.7.2: compass replaced by buttons in the hover card; open tabs fixes (page tabs excluded, close button, live list). Unverified.
 - 2026-12-04: 0.7.3: waiting-chat click says why when it can't go there and tries harder to bring the window forward; quick controls reading states and parallel reads; top apps by CPU and memory. Unverified.
 - 2026-12-04: 0.7.4: root cause of the pet freeze found and fixed (dashboard rebuilt on the main thread deadlocked on Windows); note windows too. Unverified.
+- 2026-12-04: Tasks page calendar: 7 days / Month views, navigable to any month. In the browser preview it works; not released (waits for the owner's yes). No version bump.

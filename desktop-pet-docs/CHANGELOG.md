@@ -4,6 +4,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Tasks page calendar: switch between **7 days** and **Month** (a Sunday-first grid like a wall calendar), with previous/next to move by week or month into any month or year, and Today to come back. Month cells show three items and "+N more". Calendar events load for the shown range. Not in a release yet (owner: no release without asking).
 
 ## [0.7.4] (2026-12-04, draft for the owner's test)
 
