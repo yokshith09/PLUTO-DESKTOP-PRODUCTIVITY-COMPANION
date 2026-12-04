@@ -1,0 +1,116 @@
+//! Which window may call which Pluto command (security review 2026-12-04, item 4).
+//!
+//! Every Pluto command used to be callable from every window. The pet and note windows only load
+//! Pluto's own pages (strict CSP), so this was low risk, but a bug that let unexpected content run
+//! in the always-visible pet must not reach your data or your computer's settings. So the pet and
+//! note windows are refused the commands that change system settings, read the clipboard, export
+//! or delete data, open the diary, change assistant access or open files. Only the pet may answer
+//! an assistant's question or permission request (`pet_answer`); the dashboard can't, so that
+//! answer always comes from the card you see on the pet.
+
+/// Commands only the dashboard (`main`) may call.
+pub const MAIN_ONLY: &[&str] = &[
+    // System settings and devices.
+    "controls_set_wifi",
+    "controls_set_bluetooth",
+    "controls_set_brightness",
+    "controls_set_plan",
+    "volume_set",
+    "volume_mute",
+    "mic_toggle",
+    // Clipboard.
+    "clipboard_list",
+    "clipboard_copy",
+    "clipboard_clear",
+    // Whole-data actions.
+    "data_export",
+    "data_import",
+    "data_delete_all",
+    "settings_reset",
+    "retention_apply",
+    "bin_empty",
+    "usage_delete",
+    "note_purge",
+    "reminder_purge",
+    "meeting_purge",
+    "classes_import",
+    // Assistant access.
+    "mcp_connect",
+    "mcp_approvals_set",
+    "mcp_disconnect",
+    "mcp_perms_set",
+    "mcp_undo",
+    "mcp_developer",
+    // Files and folders.
+    "project_path_open",
+    "project_path_pick",
+    "folder_open",
+    "pets_import",
+    "pets_import_zip",
+    "pets_remove",
+    "dev_git_add_folder",
+    "dev_git_remove_folder",
+    "assistant_spend",
+];
+
+/// Commands only the pet may call.
+pub const PET_ONLY: &[&str] = &["pet_answer"];
+
+/// Whether the window called `label` may run `command`.
+pub fn allowed(label: &str, command: &str) -> bool {
+    if PET_ONLY.contains(&command) {
+        return label == "pet";
+    }
+    if command.starts_with("diary_") || MAIN_ONLY.contains(&command) {
+        return label == "main";
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pet_and_notes_cannot_touch_system_data_or_the_diary() {
+        for cmd in [
+            "controls_set_wifi",
+            "clipboard_list",
+            "data_export",
+            "diary_unlock",
+            "mcp_connect",
+        ] {
+            assert!(allowed("main", cmd), "{cmd}");
+            assert!(!allowed("pet", cmd), "{cmd}");
+            assert!(!allowed("note-123", cmd), "{cmd}");
+        }
+    }
+
+    #[test]
+    fn everyday_commands_work_everywhere() {
+        for w in ["main", "pet", "note-1"] {
+            for cmd in [
+                "task_quick_add",
+                "prefs_get",
+                "settings_get_all",
+                "launch_set_run",
+                "note_update",
+            ] {
+                assert!(allowed(w, cmd), "{w} {cmd}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_the_pet_answers_a_permission_request() {
+        assert!(allowed("pet", "pet_answer"));
+        assert!(!allowed("main", "pet_answer"));
+        assert!(!allowed("note-1", "pet_answer"));
+    }
+
+    #[test]
+    fn unknown_windows_get_nothing_sensitive() {
+        assert!(!allowed("", "data_delete_all"));
+        assert!(!allowed("evil", "pet_answer"));
+    }
+}

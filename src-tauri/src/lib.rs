@@ -23,6 +23,7 @@ mod note_window;
 mod notify;
 mod pet;
 mod pets;
+mod pipe_acl;
 mod resources;
 mod shortcuts;
 mod sites;
@@ -33,6 +34,7 @@ mod tracking;
 mod tray;
 mod typing;
 mod volume;
+mod window_policy;
 mod xlsx;
 
 use std::sync::Arc;
@@ -194,10 +196,15 @@ pub fn run() {
                 .with_state_flags(window_state_flags())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler({
+            // Every call passes the window check first (src/window_policy.rs).
+            let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> =
+                Box::new(tauri::generate_handler![
             ipc::settings_get_all,
             mcp::mcp_assistants,
             mcp::mcp_connect,
+            mcp::mcp_approvals_get,
+            mcp::mcp_approvals_set,
             mcp::mcp_disconnect,
             mcp::mcp_listening,
             mcp::mcp_undo,
@@ -369,7 +376,21 @@ pub fn run() {
             ipc::folder_open,
             ipc::settings_reset,
             notify::notification_settings_open,
-        ])
+        ]);
+            move |invoke| {
+                let label = invoke.message.webview().label().to_owned();
+                let command = invoke.message.command().to_owned();
+                if !window_policy::allowed(&label, &command) {
+                    tracing::warn!(%label, %command, "refused a command from a window that may not use it");
+                    invoke.resolver.reject(pluto_core::error::AppError::validation(
+                        "window",
+                        "This window can't do that. Open Pluto's dashboard.",
+                    ));
+                    return true;
+                }
+                handler(invoke)
+            }
+        })
         .on_window_event(|window, event| {
             // macOS: which Pluto window has the keyboard decides whether Pluto's time counts.
             #[cfg(target_os = "macos")]

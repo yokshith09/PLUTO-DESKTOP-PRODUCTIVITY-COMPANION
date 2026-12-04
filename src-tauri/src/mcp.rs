@@ -17,7 +17,7 @@ use pluto_core::mcp::activity::{Activity, Call};
 use pluto_core::mcp::ask::{Question, ANSWER_WAIT};
 use pluto_core::mcp::setup::{self, Format};
 use pluto_core::mcp::write::{self, Change};
-use pluto_core::mcp::{away, chat_events, hookctx, link, perms, waiting, working};
+use pluto_core::mcp::{approve, away, chat_events, hookctx, link, perms, waiting, working};
 use pluto_core::mcp::{Host, HostFuture, PetMessage, RateLimit, Status, WaitChange, WorkChange};
 use pluto_core::settings_service::SettingsService;
 use serde::Serialize;
@@ -70,6 +70,12 @@ pub fn assistant_from(args: &[String]) -> String {
 
 /// `Pluto --react <reaction>`: play one reaction and exit (Claude Code hooks, git hooks).
 pub const REACT_FLAG: &str = "--react";
+/// `Pluto --approve`: Claude Code's PermissionRequest hook (P5b item 9).
+pub const APPROVE_FLAG: &str = "--approve";
+/// The switch for approving from the pet (off by default).
+pub const APPROVE_PREF: &str = "mcp.approve_on_pet";
+const APPROVALS_MAX: usize = 5;
+static PENDING_APPROVALS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 // Builds use `<build> && Pluto --react build_ok || Pluto --react build_failed`: Pluto is a
 // windowed program (owner: no console), so it cannot run a build and show its output itself.
 
@@ -103,6 +109,22 @@ async fn react_now(assistant: &str, reaction: &str, extra: Option<String>) {
     if let Some(pipe) = connect().await {
         let _ = link::send_reaction_at(pipe, &token, assistant, reaction, place.as_deref(), window)
             .await;
+    }
+}
+
+/// Asks the running Pluto about one permission request. Every failure is `Ask`.
+async fn approve_now(assistant: &str) -> approve::Decision {
+    let token = token_now();
+    let Some(request) = hook_input().as_deref().and_then(approve::from_hook) else {
+        return approve::Decision::Ask;
+    };
+    if token.is_empty() {
+        return approve::Decision::Ask;
+    }
+    let window = crate::jump::my_window();
+    match connect().await {
+        Some(pipe) => link::send_approval(pipe, &token, assistant, &request, window).await,
+        None => approve::Decision::Ask,
     }
 }
 
@@ -210,11 +232,15 @@ fn react_extra(args: &[String], cwd: Option<String>) -> Option<String> {
 enum Cli {
     Bridge,
     React(String),
+    Approve,
 }
 
 fn cli(args: &[String]) -> Option<Cli> {
     if args.iter().any(|a| a == BRIDGE_FLAG) {
         return Some(Cli::Bridge);
+    }
+    if args.iter().any(|a| a == APPROVE_FLAG) {
+        return Some(Cli::Approve);
     }
     let i = args.iter().position(|a| a == REACT_FLAG)?;
     Some(Cli::React(args.get(i + 1).cloned().unwrap_or_default()))
@@ -244,6 +270,13 @@ pub fn bridge_main(args: &[String]) -> Option<i32> {
             }
             Cli::React(reaction) => {
                 react_now(&assistant, &reaction, extra).await;
+                0
+            }
+            Cli::Approve => {
+                // Always exit 0; print Claude Code's answer only for Allow or Deny.
+                if let Some(out) = approve::hook_output(approve_now(&assistant).await) {
+                    println!("{out}");
+                }
                 0
             }
         }
@@ -631,6 +664,42 @@ fn effective_idle() -> u64 {
     }
 }
 
+impl<R: Runtime> ShellHost<R> {
+    /// Shows the approval card on the pet and waits for a press; anything but the exact
+    /// "Allow once" or "Deny" is `Ask`.
+    async fn ask_approval(&self, assistant: &str, r: &approve::Request) -> approve::Decision {
+        let Some(pet) = self.app.get_webview_window(crate::pet::LABEL) else {
+            return approve::Decision::Ask;
+        };
+        if !pet.is_visible().unwrap_or(false) {
+            return approve::Decision::Ask;
+        }
+        let folder = approve::visible(r.folder.chars().take(40).collect::<String>().as_str());
+        let title = if folder.is_empty() {
+            format!("{assistant} wants to use {}", approve::tool_shown(&r.tool))
+        } else {
+            format!(
+                "{assistant} · {folder} wants to use {}",
+                approve::tool_shown(&r.tool)
+            )
+        };
+        let (id, answer) = self.asks.open();
+        let _ = self.app.emit_to(
+    crate::pet::LABEL,
+    "pet://ask",
+    serde_json::json!({ "id": id, "kind": "approval", "title": title, "detail": approve::visible(&r.command), "options": approve::OPTIONS }),
+);
+        match tokio::time::timeout(approve::ANSWER_WAIT, answer).await {
+            Ok(Ok(chosen)) => approve::decide(Some(chosen.as_str())),
+            _ => {
+                self.asks.forget(id);
+                let _ = self.app.emit_to(crate::pet::LABEL, "pet://ask-done", id);
+                approve::Decision::Ask
+            }
+        }
+    }
+}
+
 impl<R: Runtime> Host for ShellHost<R> {
     fn status(&self) -> HostFuture<'_, Status> {
         // The focus session and today's tasks; the app in front comes with the read tools (P4.1b).
@@ -775,6 +844,44 @@ impl<R: Runtime> Host for ShellHost<R> {
             }
             let _ = app.emit("dev://chat", ());
         });
+    }
+
+    fn approve(
+        &self,
+        assistant: &str,
+        request: approve::Request,
+        window: Option<i64>,
+    ) -> HostFuture<'_, approve::Decision> {
+        let assistant = assistant.to_owned();
+        Box::pin(async move {
+            use approve::Decision;
+            // Off unless the person switched it on, whatever the hook files say.
+            let on = match self.app.try_state::<Arc<SettingsService>>() {
+                Some(s) => {
+                    s.get_pref(APPROVE_PREF).await.ok().flatten()
+                        == Some(serde_json::Value::Bool(true))
+                }
+                None => false,
+            };
+            if !on {
+                return Decision::Ask;
+            }
+            // At most a few at once; the rest go to the terminal.
+            if PENDING_APPROVALS.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= APPROVALS_MAX
+            {
+                PENDING_APPROVALS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                return Decision::Ask;
+            }
+            let decision = self.ask_approval(&assistant, &request).await;
+            PENDING_APPROVALS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            // "Ask in the terminal" (or no answer): bring that terminal forward (step 1).
+            if decision == Decision::Ask {
+                if let Some(w) = window {
+                    let _ = crate::jump::bring_forward(w);
+                }
+            }
+            decision
+        })
     }
 
     fn ask(&self, question: Question) -> HostFuture<'_, Option<String>> {
@@ -1336,6 +1443,77 @@ fn remove_claude_hooks(file: &Path) -> Result<(), String> {
     }
 }
 
+/// Adds or removes the approval hook in Claude Code's settings.
+fn set_approve_hook(file: &Path, on: bool) -> Result<(), String> {
+    let existing = read_text(file);
+    let text = if on {
+        Some(
+            setup::add_approve_hook(existing.as_deref(), &this_program())
+                .map_err(|why| format!("Claude Code: {why}"))?,
+        )
+    } else {
+        setup::remove_approve_hook(existing.as_deref())
+            .map_err(|why| format!("Claude Code: {why}"))?
+    };
+    match text {
+        Some(t) => write_safely(file, &t)
+            .map_err(|e| format!("Claude Code: Pluto could not save its settings ({e}).")),
+        None => Ok(()),
+    }
+}
+
+/// Whether "Approve from the pet" is on: the switch and the hook in Claude Code's settings.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Approvals {
+    pub on: bool,
+    /// Claude Code is installed (its settings folder exists).
+    pub available: bool,
+}
+
+#[tauri::command]
+pub async fn mcp_approvals_get(
+    settings: State<'_, Arc<SettingsService>>,
+) -> Result<Approvals, String> {
+    let file = os_folders().and_then(|(home, _)| claude_hooks_file(&home));
+    let hooked = file
+        .as_deref()
+        .and_then(read_text)
+        .is_some_and(|t| setup::has_approve_hook(Some(&t)));
+    let pref =
+        settings.get_pref(APPROVE_PREF).await.ok().flatten() == Some(serde_json::Value::Bool(true));
+    Ok(Approvals {
+        on: pref && hooked,
+        available: file.is_some(),
+    })
+}
+
+/// Turns approving from the pet on or off: the switch first when turning off, the hook first
+/// when turning on, so there is never a moment where the hook answers without the switch.
+#[tauri::command]
+pub async fn mcp_approvals_set(
+    settings: State<'_, Arc<SettingsService>>,
+    on: bool,
+) -> Result<Approvals, String> {
+    let file = os_folders()
+        .and_then(|(home, _)| claude_hooks_file(&home))
+        .ok_or("Claude Code isn't installed on this computer.")?;
+    if on {
+        set_approve_hook(&file, true)?;
+        settings
+            .set_pref(APPROVE_PREF, serde_json::Value::Bool(true))
+            .await
+            .map_err(|e| e.message)?;
+    } else {
+        settings
+            .set_pref(APPROVE_PREF, serde_json::Value::Bool(false))
+            .await
+            .map_err(|e| e.message)?;
+        set_approve_hook(&file, false)?;
+    }
+    mcp_approvals_get(settings).await
+}
+
 /// Cursor's hooks file (the pet cheers when the agent stops), when Cursor's folder exists.
 fn cursor_hooks_file(home: &Path) -> Option<PathBuf> {
     let dir = home.join(".cursor");
@@ -1519,6 +1697,7 @@ pub fn mcp_disconnect(id: String) -> Result<(), String> {
     if id == "claude" {
         if let Some(file) = os_folders().and_then(|(home, _)| claude_hooks_file(&home)) {
             remove_claude_hooks(&file)?;
+            set_approve_hook(&file, false)?;
         }
     }
     if id == "cursor" {
@@ -1709,18 +1888,25 @@ async fn listen(
 ) -> std::io::Result<()> {
     use tokio::net::windows::named_pipe::ServerOptions;
     let name = pipe_name();
-    let mut server = ServerOptions::new()
-        .first_pipe_instance(true)
-        .reject_remote_clients(true)
-        .create(&name)?;
+    // Only this user (and SYSTEM) may open the pipe; if Windows won't say who the user is, the
+    // pipe doesn't open at all rather than open to everyone (security review 2026-12-04).
+    let security = crate::pipe_acl::PipeSecurity::current_user().ok_or_else(|| {
+        std::io::Error::other("couldn't build the pipe's access list for this user")
+    })?;
+    // SAFETY: `security` outlives every pipe created from it (it lives for the whole loop).
+    let create = |first: bool| unsafe {
+        ServerOptions::new()
+            .first_pipe_instance(first)
+            .reject_remote_clients(true)
+            .create_with_security_attributes_raw(&name, security.as_raw())
+    };
+    let mut server = create(true)?;
     loop {
         // A hook that opened the pipe and closed it before Pluto got to it (ERROR_NO_DATA) only
         // loses that one connection; the next instance keeps listening.
         let connected = server.connect().await;
         let client = server;
-        server = ServerOptions::new()
-            .reject_remote_clients(true)
-            .create(&name)?;
+        server = create(false)?;
         match connected {
             Ok(()) => serve_one(client, token.clone(), host.clone(), limits.clone()),
             Err(e) => tracing::debug!(error = %e, "MCP: a connection closed before it started"),

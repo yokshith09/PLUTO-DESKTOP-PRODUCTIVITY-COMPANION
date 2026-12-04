@@ -78,6 +78,9 @@ export const ipc = {
   volumeMute: (muted: boolean) => call<Volume>("volume_mute", { muted }),
   /** Tokens per assistant and project from the assistants' own logs (P5b); times are local day/week starts. */
   assistantSpend: (dayStart: number, weekStart: number) => call<AssistantSpend[]>("assistant_spend", { dayStart, weekStart }),
+  /** Approve from the pet (P5b item 9): the switch, and whether Claude Code is installed. */
+  mcpApprovalsGet: () => call<{ on: boolean; available: boolean }>("mcp_approvals_get"),
+  mcpApprovalsSet: (on: boolean) => call<{ on: boolean; available: boolean }>("mcp_approvals_set", { on }),
   /** Quick controls part 2: Wi-Fi, Bluetooth, screen brightness, power plan. */
   controlsGet: () => call<Controls>("controls_get"),
   controlsSetWifi: (on: boolean) => call<Controls>("controls_set_wifi", { on }),

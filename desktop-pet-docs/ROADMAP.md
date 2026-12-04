@@ -510,3 +510,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-04: clipboard history (item 10, Windows), game mode (item 11), quick controls part 1: volume and mic (item 6).
 - 2026-12-04: quick controls part 2: Wi-Fi, Bluetooth, brightness, power plan (item 6).
 - 2026-12-04: assistant use panel (item 8); approve-from-pet security design written, waiting for owner (item 9).
+- 2026-12-04: security review; pipe access list, per-window command check, calamine fix, SECURITY.md; approve from the pet built (item 9, both steps). P5b complete apart from owner testing.

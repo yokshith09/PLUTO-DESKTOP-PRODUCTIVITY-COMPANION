@@ -173,6 +173,11 @@ pub fn check_hello(line: &str, token: &str) -> Result<String, Refused> {
 }
 
 /// Compares in time that does not depend on where the first difference is.
+/// Constant-time token comparison for the other line kinds.
+pub fn same_token(given: &str, token: &str) -> bool {
+    same(given.as_bytes(), token.as_bytes())
+}
+
 fn same(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
@@ -205,6 +210,9 @@ where
     let line = tokio::time::timeout(HELLO_TIMEOUT, read_hello(&mut stream))
         .await
         .map_err(|_| Refused::NoHello)??;
+    if line.starts_with(super::approve::APPROVE_HELLO) {
+        return approve_one(stream, &line, token, host).await;
+    }
     if line.starts_with(REACT_HELLO) {
         let ((id, reaction, place), window) = check_react_at(&line, token)?;
         let server = PlutoMcp::new(host, &display_name(&id), limit_for(&id));
@@ -218,6 +226,77 @@ where
     // A protocol error or a closed pipe ends this connection only.
     let _ = server.serve(stream).await;
     Ok(id)
+}
+
+/// One permission request from `Pluto --approve`: header checked, body read (bounded, timed),
+/// the person asked on the pet, the decision written back. Any failure answers `ask`.
+async fn approve_one<S>(
+    mut stream: S,
+    line: &str,
+    token: &str,
+    host: Arc<dyn Host>,
+) -> Result<String, Refused>
+where
+    S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
+{
+    use super::approve::{check, Decision, Request};
+    let header = check(line, token).ok_or(Refused::BadHello)?;
+    let mut body = vec![0u8; header.len];
+    let request = match tokio::time::timeout(HELLO_TIMEOUT, stream.read_exact(&mut body)).await {
+        Ok(Ok(_)) => serde_json::from_slice::<Request>(&body).ok(),
+        _ => None,
+    };
+    let decision = match request {
+        Some(r) => {
+            host.approve(&display_name(&header.assistant), r, header.window)
+                .await
+        }
+        None => Decision::Ask,
+    };
+    let _ = stream
+        .write_all(format!("{}\n", decision.word()).as_bytes())
+        .await;
+    let _ = stream.shutdown().await;
+    Ok(header.assistant)
+}
+
+/// The hook side of an approval: sends the request and waits for the decision. Anything that
+/// goes wrong (closed pipe, slow answer, odd reply) is `Ask`.
+pub async fn send_approval<P>(
+    mut pipe: P,
+    token: &str,
+    assistant: &str,
+    request: &super::approve::Request,
+    window: Option<i64>,
+) -> super::approve::Decision
+where
+    P: AsyncRead + AsyncWrite + Unpin,
+{
+    use super::approve::{line, Decision, BODY_MAX, HOOK_WAIT};
+    let Ok(body) = serde_json::to_vec(request) else {
+        return Decision::Ask;
+    };
+    if body.is_empty() || body.len() > BODY_MAX {
+        return Decision::Ask;
+    }
+    let run = async {
+        pipe.write_all(line(token, assistant, body.len(), window).as_bytes())
+            .await
+            .ok()?;
+        pipe.write_all(&body).await.ok()?;
+        let mut answer = String::new();
+        (&mut pipe)
+            .take(16)
+            .read_to_string(&mut answer)
+            .await
+            .ok()?;
+        Some(Decision::from_word(&answer))
+    };
+    tokio::time::timeout(HOOK_WAIT, run)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(Decision::Ask)
 }
 
 /// Plays one reaction on a running Pluto (`Pluto --react`): sends the line and waits briefly

@@ -170,7 +170,8 @@ export function onPetAction(cb: (id: string) => void): () => void {
  * Outside the app a `pluto-pet-menu` window event stands in.
  */
 /** A question for the person on the pet (an assistant's setting change, or `ask_person`). */
-export interface PetAsk { id: number; title: string; detail: string; options: string[] }
+/** `kind: "approval"`: an assistant asks permission to run something (P5b item 9). */
+export interface PetAsk { id: number; title: string; detail: string; options: string[]; kind?: "approval" }
 
 /** A chat waiting for you in an assistant's own app (A-1): shown as a number on the pet. */
 export interface WaitingChat { assistant: string; folder: string; detail: string; kind: "needs" | "permission"; since: number; jump: boolean }

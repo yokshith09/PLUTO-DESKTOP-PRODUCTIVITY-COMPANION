@@ -6,6 +6,7 @@
 //! Step P4.1a: the pet tools `status`, `react` and `say`, the rate limit and the input rules.
 
 pub mod activity;
+pub mod approve;
 pub mod ask;
 pub mod away;
 pub mod chat_events;
@@ -92,6 +93,16 @@ pub trait Host: Send + Sync {
     /// Ask the person on the pet; `None` when they did not answer in time or cannot be asked.
     fn ask(&self, _question: ask::Question) -> HostFuture<'_, Option<String>> {
         Box::pin(async { None })
+    }
+    /// An assistant asks permission to run something (P5b item 9). Only the person's exact
+    /// "Allow once" press may return `Allow`; the default, and every failure, is `Ask`.
+    fn approve(
+        &self,
+        _assistant: &str,
+        _request: approve::Request,
+        _window: Option<i64>,
+    ) -> HostFuture<'_, approve::Decision> {
+        Box::pin(async { approve::Decision::Ask })
     }
     /// Keep a pet message back for now (focus guard); true when it was kept.
     fn hold(&self, _message: &PetMessage) -> bool {

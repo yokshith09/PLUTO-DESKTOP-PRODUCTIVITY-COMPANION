@@ -29,7 +29,7 @@ base64 = "0.22"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
 tracing = "0.1"
-calamine = { version = "0.38.0", default-features = false }
+calamine = { version = "0.39.0", default-features = false }
 # The anonymous daily count (src/count.rs): one small HTTPS request a day. rustls with the ring
 # provider (no C toolchain needed on Windows) and the OS's own certificate store.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
@@ -55,6 +55,8 @@ windows = { version = "0.62", features = [
 ] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Memory",

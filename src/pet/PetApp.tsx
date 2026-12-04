@@ -504,7 +504,7 @@ export function PetApp() {
   );
 
   const extra = asking
-    ? <AskCard ask={asking} onAnswer={(c) => answer(asking, c)} />
+    ? (asking.kind === "approval" ? <ApprovalCard key={asking.id} ask={asking} onAnswer={(c) => answer(asking, c)} /> : <AskCard ask={asking} onAnswer={(c) => answer(asking, c)} />)
     : (overBadge || overList) && waiting.length > 0
     ? <WaitingList chats={waiting} now={Date.now()} width={CARD_W - 40} onOver={() => setOverList(true)} onOut={() => setOverList(false)} onGo={(c) => goChat(c.assistant, c.folder)} />
     : panel === "launch"
@@ -552,6 +552,39 @@ function AskCard({ ask, onAnswer }: { ask: PetAsk; onAnswer: (choice: string) =>
         ))}
       </div>
       <span className="text-[11px] text-muted-foreground">No answer in 2 minutes counts as no.</span>
+    </section>
+  );
+}
+
+/** How long the approval buttons wait before taking a press, so a click meant for something else
+ * (dragging the pet, a bubble that was there a moment ago) can't land on Allow. */
+export const APPROVAL_ARM_MS = 700;
+
+/**
+ * An assistant asks permission to run something (P5b item 9). The exact command, in full, in a
+ * code font; hidden characters already made visible by the shell. Buttons take a press only after
+ * APPROVAL_ARM_MS, and only a press that starts and ends on the same button.
+ */
+export function ApprovalCard({ ask, onAnswer }: { ask: PetAsk; onAnswer: (choice: string) => void }) {
+  const [armed, setArmed] = useState(false);
+  const downOn = useRef<string | null>(null);
+  useEffect(() => { const t = window.setTimeout(() => setArmed(true), APPROVAL_ARM_MS); return () => clearTimeout(t); }, []);
+  return (
+    <section role="alertdialog" aria-label={ask.title} className="pet-bubble-in flex shrink-0 flex-col gap-3 rounded-2xl border-2 border-amber-500/70 bg-popover p-4 text-popover-foreground shadow-lg" style={{ width: CARD_W }}>
+      <strong className="text-[13px] leading-snug">{ask.title}</strong>
+      <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted px-2.5 py-2 font-mono text-[12px] leading-relaxed">{ask.detail}</pre>
+      <div className="flex flex-col gap-1.5">
+        {ask.options.map((o, i) => (
+          <button key={o} type="button" disabled={!armed}
+            onPointerDown={() => { downOn.current = o; }}
+            onPointerLeave={() => { if (downOn.current === o) downOn.current = null; }}
+            onClick={(e) => { if (e.detail > 0 && downOn.current !== o) return; downOn.current = null; onAnswer(o); }}
+            className={cn("min-h-8 rounded-lg px-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", i === 0 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border hover:bg-accent")}>
+            {o}
+          </button>
+        ))}
+      </div>
+      <span className="text-[11px] text-muted-foreground">No answer in 55 seconds: the terminal asks as usual.</span>
     </section>
   );
 }

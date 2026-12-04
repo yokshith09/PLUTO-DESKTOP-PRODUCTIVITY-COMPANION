@@ -475,6 +475,78 @@ pub fn has_codex_hooks(existing: Option<&str>) -> bool {
     matches!(remove_codex_hooks(existing), Ok(Some(_)))
 }
 
+/// The hook command for approvals from the pet (P5b item 9).
+pub fn approve_command(program: &str) -> String {
+    format!("\"{program}\" --approve --assistant claude-code")
+}
+
+fn is_approve_hook(hook: &Value) -> bool {
+    hook.get("command")
+        .and_then(Value::as_str)
+        .is_some_and(|c| c.contains(" --approve ") && c.contains("--assistant claude-code"))
+}
+
+/// Claude Code's settings with Pluto's `PermissionRequest` hook added (an old one replaced),
+/// with a 60 s timeout so a stuck Pluto never holds Claude Code longer than that.
+pub fn add_approve_hook(existing: Option<&str>, program: &str) -> Result<String, String> {
+    let without =
+        remove_approve_hook(existing)?.unwrap_or_else(|| existing.unwrap_or("").to_owned());
+    let mut root = parse(Some(&without))?;
+    let hooks = root
+        .entry("hooks")
+        .or_insert_with(|| Value::Object(Map::new()));
+    let Value::Object(hooks) = hooks else {
+        return Err(UNREADABLE.into());
+    };
+    let list = hooks
+        .entry("PermissionRequest")
+        .or_insert_with(|| Value::Array(Vec::new()));
+    let Value::Array(list) = list else {
+        return Err(UNREADABLE.into());
+    };
+    list.push(serde_json::json!({
+        "hooks": [{ "type": "command", "command": approve_command(program), "timeout": 60 }]
+    }));
+    Ok(print(root))
+}
+
+/// Claude Code's settings without Pluto's approval hook, or `None` when it had none.
+pub fn remove_approve_hook(existing: Option<&str>) -> Result<Option<String>, String> {
+    let mut root = parse(existing)?;
+    let Some(Value::Object(hooks)) = root.get_mut("hooks") else {
+        return Ok(None);
+    };
+    let mut found = false;
+    for list in hooks.values_mut() {
+        let Value::Array(groups) = list else { continue };
+        for group in groups.iter_mut() {
+            if let Some(Value::Array(inner)) = group.get_mut("hooks") {
+                let before = inner.len();
+                inner.retain(|h| !is_approve_hook(h));
+                found |= inner.len() != before;
+            }
+        }
+        groups.retain(|g| {
+            g.get("hooks")
+                .and_then(Value::as_array)
+                .is_none_or(|a| !a.is_empty())
+        });
+    }
+    hooks.retain(|_, list| list.as_array().is_none_or(|a| !a.is_empty()));
+    if !found {
+        return Ok(None);
+    }
+    if hooks.is_empty() {
+        root.remove("hooks");
+    }
+    Ok(Some(print(root)))
+}
+
+/// True when the approval hook is in Claude Code's settings.
+pub fn has_approve_hook(existing: Option<&str>) -> bool {
+    matches!(remove_approve_hook(existing), Ok(Some(_)))
+}
+
 /// True when Pluto's hooks are in the file.
 pub fn has_hooks(existing: Option<&str>) -> bool {
     matches!(remove_hooks(existing), Ok(Some(_)))
@@ -488,6 +560,43 @@ mod tests {
         ["--mcp-bridge", "--assistant", "claude-code"]
             .map(String::from)
             .to_vec()
+    }
+
+    #[test]
+    fn the_approval_hook_goes_in_with_a_timeout_and_comes_out_alone() {
+        let mine = r#"{"model":"x","hooks":{"PermissionRequest":[{"hooks":[{"type":"command","command":"other.sh"}]}]}}"#;
+        let with = add_approve_hook(Some(mine), "C:/P/Pluto.exe").unwrap();
+        let v: Value = serde_json::from_str(&with).unwrap();
+        let groups = v["hooks"]["PermissionRequest"].as_array().unwrap();
+        assert_eq!(groups.len(), 2, "the user's own hook stays");
+        assert_eq!(groups[1]["hooks"][0]["timeout"], 60);
+        assert!(groups[1]["hooks"][0]["command"]
+            .as_str()
+            .unwrap()
+            .ends_with("--approve --assistant claude-code"));
+        assert!(has_approve_hook(Some(&with)));
+        // Adding twice keeps one.
+        let twice = add_approve_hook(Some(&with), "C:/P/Pluto.exe").unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&twice).unwrap()["hooks"]["PermissionRequest"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+        let back: Value =
+            serde_json::from_str(&remove_approve_hook(Some(&with)).unwrap().unwrap()).unwrap();
+        assert_eq!(back["model"], "x");
+        assert_eq!(
+            back["hooks"]["PermissionRequest"].as_array().unwrap().len(),
+            1
+        );
+        assert!(!has_approve_hook(Some(mine)));
+        // The reaction hooks don't touch it, and it doesn't touch them.
+        let both = add_hooks(Some(&with), "C:/P/Pluto.exe").unwrap();
+        assert!(has_approve_hook(Some(&both)));
+        let no_react = remove_hooks(Some(&both)).unwrap().unwrap();
+        assert!(has_approve_hook(Some(&no_react)));
     }
 
     #[test]

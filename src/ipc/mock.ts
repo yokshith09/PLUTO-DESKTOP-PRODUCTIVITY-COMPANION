@@ -366,6 +366,7 @@ export function createMock() {
     { id: 1, text: "git push origin main", at: now() - 65 * 60_000 },
   ];
   const volume = { level: 45, muted: false };
+  const approvals = { on: false };
   const controls: { wifi: boolean | null; bluetooth: boolean | null; brightness: number | null; plan: string | null } = { wifi: true, bluetooth: false, brightness: 70, plan: "balanced" };
   const mcpCalls = [
     { atMs: now() - 120_000, assistant: "Claude Code", tool: "task_add", ok: true, detail: "Added the task \"Call the bank\".", changed: true, undoId: 1 as number | null, undone: false },
@@ -445,6 +446,8 @@ export function createMock() {
         { folder: "website", today: t(3_400, 12_300), week: t(23_000, 120_500) },
       ] }];
     },
+    mcp_approvals_get: () => ({ on: approvals.on, available: true }),
+    mcp_approvals_set: (a) => { approvals.on = Boolean(a.on); return { on: approvals.on, available: true }; },
     controls_get: () => ({ ...controls }),
     controls_set_wifi: (a) => { controls.wifi = Boolean(a.on); return { ...controls }; },
     controls_set_bluetooth: (a) => { controls.bluetooth = Boolean(a.on); return { ...controls }; },

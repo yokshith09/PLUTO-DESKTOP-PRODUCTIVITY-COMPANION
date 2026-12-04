@@ -97,6 +97,7 @@ export function AssistantsPage() {
       <Capabilities />
       <SpendPanel />
       <FocusGuard />
+      <ApproveOnPet />
       <SoundSettings />
       <DeveloperReactions />
       <DeveloperPreview on={on} />
@@ -249,6 +250,26 @@ function TryPrompts({ prompts }: { prompts: readonly { what: string; text: strin
 export function sortAssistants(list: AssistantInfo[]): AssistantInfo[] {
   const rank = (a: AssistantInfo) => (a.installed ? (a.connected ? 0 : 1) : 2);
   return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
+/** Approve Claude Code's permission requests on the pet (P5b item 9; off by default). */
+export function ApproveOnPet() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ["mcp", "approvals"], queryFn: ipc.mcpApprovalsGet });
+  const [error, setError] = useState<string | null>(null);
+  const set = (on: boolean) => void ipc.mcpApprovalsSet(on).then((next) => { qc.setQueryData(["mcp", "approvals"], next); setError(null); }, (e) => setError(errorMessage(e)));
+  return (
+    <Panel className="flex items-start gap-4 p-5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted/60"><ShieldCheck className="size-4 text-muted-foreground" aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[15px] font-semibold">Approve Claude Code from the pet</h2>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">When Claude Code asks permission to run something, the pet shows the exact command with Allow once, Deny and Ask in the terminal. Nothing is ever allowed without your press: no answer in 55 seconds, or any problem, and the terminal asks as usual. Restart Claude Code after switching.</p>
+        {data && !data.available && <p className="mt-1 text-[12px] text-muted-foreground">Claude Code isn't installed on this computer.</p>}
+        {error && <p role="alert" className="mt-1 text-[12px] text-destructive">{error}</p>}
+      </div>
+      <Switch checked={data?.on ?? false} disabled={!data?.available} onCheckedChange={set} aria-label="Approve Claude Code from the pet" />
+    </Panel>
+  );
 }
 
 function FocusGuard() {

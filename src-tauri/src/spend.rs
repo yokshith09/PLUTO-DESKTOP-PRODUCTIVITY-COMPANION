@@ -152,7 +152,8 @@ pub fn total(assistant: &str, uses: &[Use], day_start: i64, week_start: i64) -> 
     }
     let size = |t: &Tokens| t.input + t.output + t.cache_write;
     out.projects = by.into_values().collect();
-    out.projects.sort_by_key(|p| std::cmp::Reverse(size(&p.week)));
+    out.projects
+        .sort_by_key(|p| std::cmp::Reverse(size(&p.week)));
     out
 }
 

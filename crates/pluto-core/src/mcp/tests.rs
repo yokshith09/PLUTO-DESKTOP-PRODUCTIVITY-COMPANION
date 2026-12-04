@@ -23,9 +23,24 @@ struct FakeHost {
     working: Mutex<Vec<WorkChange>>,
     chats: Mutex<Vec<(String, Option<String>, &'static str)>>,
     perms: perms::Perms,
+    decision: Option<approve::Decision>,
+    approvals: Mutex<Vec<(String, approve::Request, Option<i64>)>>,
 }
 
 impl Host for FakeHost {
+    fn approve(
+        &self,
+        assistant: &str,
+        request: approve::Request,
+        window: Option<i64>,
+    ) -> HostFuture<'_, approve::Decision> {
+        self.approvals
+            .lock()
+            .unwrap()
+            .push((assistant.to_owned(), request, window));
+        let d = self.decision.unwrap_or(approve::Decision::Ask);
+        Box::pin(async move { d })
+    }
     fn status(&self) -> HostFuture<'_, Status> {
         Box::pin(async {
             Status {
@@ -1638,4 +1653,95 @@ fn each_assistant_moment_has_its_own_sound_and_others_none() {
     assert_eq!(sound_kind(Some("agent_error")), Some("error"));
     assert_eq!(sound_kind(Some("git_commit")), None);
     assert_eq!(sound_kind(None), None);
+}
+
+/// The approval path, both ends in memory: hook → pipe → Pluto → the person's press → hook.
+mod approvals {
+    use super::*;
+
+    fn req() -> approve::Request {
+        approve::Request {
+            tool: "Bash".into(),
+            command: "git push origin main".into(),
+            folder: "pluto".into(),
+        }
+    }
+
+    async fn round_trip(
+        host: Arc<FakeHost>,
+        sent_token: &str,
+        real_token: &str,
+    ) -> approve::Decision {
+        let (pluto_end, hook_end) = tokio::io::duplex(64 * 1024);
+        let (h, t) = (host as Arc<dyn Host>, real_token.to_owned());
+        tokio::spawn(async move {
+            link::accept(pluto_end, &t, h, |_| Arc::new(RateLimit::default())).await
+        });
+        link::send_approval(hook_end, sent_token, "claude-code", &req(), Some(42)).await
+    }
+
+    #[tokio::test]
+    async fn the_persons_decision_reaches_the_hook() {
+        let token = link::new_token();
+        for d in [
+            approve::Decision::Allow,
+            approve::Decision::Deny,
+            approve::Decision::Ask,
+        ] {
+            let host = Arc::new(FakeHost {
+                decision: Some(d),
+                ..Default::default()
+            });
+            assert_eq!(round_trip(host.clone(), &token, &token).await, d);
+            let seen = host.approvals.lock().unwrap();
+            assert_eq!(seen[0].0, "Claude Code");
+            assert_eq!(seen[0].1, req());
+            assert_eq!(seen[0].2, Some(42));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_wrong_token_never_reaches_the_pet_and_the_hook_gets_ask() {
+        let host = Arc::new(FakeHost {
+            decision: Some(approve::Decision::Allow),
+            ..Default::default()
+        });
+        let got = round_trip(host.clone(), "not-the-token", &link::new_token()).await;
+        assert_eq!(got, approve::Decision::Ask);
+        assert!(host.approvals.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_broken_body_or_a_closed_pluto_is_ask() {
+        let token = link::new_token();
+        let host = Arc::new(FakeHost {
+            decision: Some(approve::Decision::Allow),
+            ..Default::default()
+        });
+        let (pluto_end, mut hook_end) = tokio::io::duplex(1024);
+        let (h, t) = (host.clone() as Arc<dyn Host>, token.clone());
+        tokio::spawn(async move {
+            link::accept(pluto_end, &t, h, |_| Arc::new(RateLimit::default())).await
+        });
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        hook_end
+            .write_all(approve::line(&token, "claude-code", 5, None).as_bytes())
+            .await
+            .unwrap();
+        hook_end.write_all(b"nope!").await.unwrap();
+        let mut answer = String::new();
+        hook_end.read_to_string(&mut answer).await.unwrap();
+        assert_eq!(answer.trim(), "ask");
+        assert!(
+            host.approvals.lock().unwrap().is_empty(),
+            "nothing shown for a broken request"
+        );
+        // Pluto gone: the other end closed at once.
+        let (gone, hook) = tokio::io::duplex(64);
+        drop(gone);
+        assert_eq!(
+            link::send_approval(hook, &token, "claude-code", &req(), None).await,
+            approve::Decision::Ask
+        );
+    }
 }
