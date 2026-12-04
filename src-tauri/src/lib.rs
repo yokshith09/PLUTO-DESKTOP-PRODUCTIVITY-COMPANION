@@ -14,6 +14,7 @@ mod launch;
 mod logs;
 mod mcp;
 mod media;
+mod mic;
 mod note_window;
 mod notify;
 mod pet;

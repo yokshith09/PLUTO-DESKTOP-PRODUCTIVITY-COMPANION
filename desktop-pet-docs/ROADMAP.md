@@ -505,3 +505,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-03: website deploy config for a Cloudflare Worker (owner deploying).
 - 2026-12-03: install count on the website; calendar events on the Today tile.
 - 2026-12-03: FS-1 skipped (owner); keep-awake built (P5b).
+- 2026-12-04: mute key built (P5b item 7).

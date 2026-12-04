@@ -85,6 +85,10 @@ pub enum SettingsKey {
     /// (`CmdOrCtrl+Shift+Space`, in the shell).
     #[serde(rename = "shortcuts.global_quick")]
     ShortcutsGlobalQuick,
+    /// Mute or unmute the microphone from any app (P5b item 7). Null = off (no default: common
+    /// meeting apps already use Ctrl+Shift+M).
+    #[serde(rename = "shortcuts.global_mic")]
+    ShortcutsGlobalMic,
 
     // tracking (opt-in; Phase 2 pulled forward)
     #[serde(rename = "tracking.apps")]
@@ -161,6 +165,7 @@ impl SettingsKey {
             Self::ShortcutsGlobalNewTask => "shortcuts.global_new_task",
             Self::ShortcutsGlobalPet => "shortcuts.global_pet",
             Self::ShortcutsGlobalQuick => "shortcuts.global_quick",
+            Self::ShortcutsGlobalMic => "shortcuts.global_mic",
             Self::TrackingApps => "tracking.apps",
             Self::TrackingExcludeApps => "tracking.exclude_apps",
             Self::TrackingSites => "tracking.sites",
@@ -193,6 +198,7 @@ impl SettingsKey {
             "shortcuts.global_new_task" => Some(Self::ShortcutsGlobalNewTask),
             "shortcuts.global_pet" => Some(Self::ShortcutsGlobalPet),
             "shortcuts.global_quick" => Some(Self::ShortcutsGlobalQuick),
+            "shortcuts.global_mic" => Some(Self::ShortcutsGlobalMic),
             "tracking.apps" => Some(Self::TrackingApps),
             "tracking.exclude_apps" => Some(Self::TrackingExcludeApps),
             "tracking.sites" => Some(Self::TrackingSites),
@@ -226,6 +232,7 @@ impl SettingsKey {
             Self::ShortcutsGlobalNewTask => json!(null),
             Self::ShortcutsGlobalPet => json!(null),
             Self::ShortcutsGlobalQuick => json!(null),
+            Self::ShortcutsGlobalMic => json!(null),
             Self::TrackingApps => json!(false),
             Self::TrackingExcludeApps => json!([]),
             Self::TrackingSites => json!(false),
@@ -319,7 +326,8 @@ impl SettingsKey {
             | Self::ShortcutsGlobalNewNote
             | Self::ShortcutsGlobalNewTask
             | Self::ShortcutsGlobalPet
-            | Self::ShortcutsGlobalQuick => {
+            | Self::ShortcutsGlobalQuick
+            | Self::ShortcutsGlobalMic => {
                 if value.is_null() {
                     return Ok(());
                 }
@@ -406,6 +414,7 @@ pub fn all_defaults() -> BTreeMap<String, Value> {
         SettingsKey::ShortcutsGlobalNewTask,
         SettingsKey::ShortcutsGlobalPet,
         SettingsKey::ShortcutsGlobalQuick,
+        SettingsKey::ShortcutsGlobalMic,
         SettingsKey::TrackingApps,
         SettingsKey::TrackingExcludeApps,
         SettingsKey::TrackingSites,

@@ -7,6 +7,8 @@ export const GLOBAL_SHORTCUTS = [
   { key: "shortcuts.global_quick", label: "Quick Actions, from any app", fallback: "CmdOrCtrl+Shift+Space" },
   // Off by default (FR-48): an empty fallback means "none".
   { key: "shortcuts.global_pet", label: "Show or hide the pet, from any app", fallback: "" },
+  // Off until chosen: meeting apps already use Ctrl+Shift+M.
+  { key: "shortcuts.global_mic", label: "Mute or unmute the microphone, in every app", fallback: "" },
 ] as const;
 
 /** `CmdOrCtrl+Shift+L` as the person sees it: `Ctrl+Shift+L` or `⌘⇧L`. */

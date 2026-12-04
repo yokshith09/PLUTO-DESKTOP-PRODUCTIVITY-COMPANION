@@ -26,10 +26,12 @@ pub enum Action {
     NewNote,
     /// Quick Actions (P5 item 1): show Pluto with the command bar open.
     QuickActions,
+    /// Mute or unmute the microphone for every app (P5b item 7).
+    ToggleMic,
 }
 
 /// Each action, its setting (if it can be changed) and its default.
-pub const ACTIONS: [(Action, Option<&str>, &str); 4] = [
+pub const ACTIONS: [(Action, Option<&str>, &str); 5] = [
     // Off unless chosen in Settings (FR-48): an empty default means "not registered".
     (Action::TogglePet, Some("shortcuts.global_pet"), ""),
     (
@@ -47,6 +49,8 @@ pub const ACTIONS: [(Action, Option<&str>, &str); 4] = [
         Some("shortcuts.global_quick"),
         "CmdOrCtrl+Shift+Space",
     ),
+    // Off unless chosen: Teams and others already use Ctrl+Shift+M.
+    (Action::ToggleMic, Some("shortcuts.global_mic"), ""),
 ];
 
 /// The combination for each action given the current settings: the setting if it holds a
@@ -81,6 +85,7 @@ fn run<R: Runtime>(app: &AppHandle<R>, action: Action) {
         }
         Action::NewNote => crate::pet::command(app, "new-note"),
         Action::QuickActions => crate::pet::command(app, "quick"),
+        Action::ToggleMic => crate::mic::toggle(app),
     }
 }
 
@@ -141,7 +146,7 @@ mod tests {
         let mut keys: Vec<_> = all.iter().map(|(_, c)| c.clone()).collect();
         keys.sort();
         keys.dedup();
-        assert_eq!(keys.len(), ACTIONS.len() - 1, "the pet's is off by default");
+        assert_eq!(keys.len(), ACTIONS.len() - 2, "the pet's and the mute key are off by default");
         for (_, c) in &all {
             assert!(pluto_core::settings::shortcut_is_valid(c), "{c}");
             assert!(Shortcut::from_str(c).is_ok(), "{c}");

@@ -33,7 +33,8 @@ export function SettingsPage() {
   const [noteGlobal] = useSetting("shortcuts.global_new_note");
   const [petGlobal] = useSetting("shortcuts.global_pet");
   const [quickGlobal] = useSetting("shortcuts.global_quick");
-  const globals: Record<string, string | null | undefined> = { "shortcuts.global_open": openGlobal, "shortcuts.global_new_note": noteGlobal, "shortcuts.global_pet": petGlobal, "shortcuts.global_quick": quickGlobal };
+  const [micGlobal] = useSetting("shortcuts.global_mic");
+  const globals: Record<string, string | null | undefined> = { "shortcuts.global_open": openGlobal, "shortcuts.global_new_note": noteGlobal, "shortcuts.global_pet": petGlobal, "shortcuts.global_quick": quickGlobal, "shortcuts.global_mic": micGlobal };
   const [confirmReset, setConfirmReset] = useState(false);
   return (
     <div className="mx-auto max-w-2xl space-y-6">

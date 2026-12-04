@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Mute key** (P5b item 7; Unverified on a real PC). Mutes or unmutes the microphone for every app: from the pet's right-click menu ("Mute or unmute microphone") or a global shortcut you choose in Settings → Keyboard shortcuts (new setting `shortcuts.global_mic`, off until chosen, because Teams and others already use Ctrl+Shift+M). The pet says "Mic muted" or "Mic on", or why it couldn't. Windows: the default communications microphone through Core Audio; macOS: input volume to 0 and back; Linux: `pactl`. The Windows code now also compiles in this environment (mingw cross-check, clippy clean). `src-tauri/src/mic.rs` (1 test), Settings test (1).
+
 - **Keep awake** (P5b item 12; Unverified on a real PC). Pet right-click → Keep awake → 30 minutes, 1 hour, 2 hours or Until I turn it off: the computer doesn't sleep and the screen doesn't dim; Off ends it. Never saved, so a restart always starts with it off. Windows `SetThreadExecutionState`, macOS `caffeinate -di`, Linux `systemd-inhibit`. `src-tauri/src/awake.rs` (2 tests). FS-1 skipped by the owner (2026-12-03).
 
 - **Calendar on the Tasks page with a guide** (owner 2026-12-03: "calendar in tasks tab … guide users … or a ready-made setup"; Unverified on a real PC). Under the week: Connect your calendar, with steps for Google Calendar, Outlook and Apple iCloud, a button that opens that app's settings page, and a one-click ready-made calendar (Holidays in India, Google's public holiday calendar). It moved out of Settings. Assistants with a calendar connector stay the second route (nothing to build). Tests: guide (1), app test moved to Tasks.

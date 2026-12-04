@@ -586,6 +586,11 @@ pub fn menu_spec(
             key(crate::shortcuts::Action::NewNote),
         ),
         Entry::Item("pet:focus", "Focus…", None),
+        Entry::Item(
+            "pet:mic",
+            "Mute or unmute microphone",
+            key(crate::shortcuts::Action::ToggleMic),
+        ),
         Entry::Item("pet:nap", "Sleep or wake", None),
         Entry::Separator,
         Entry::Sub(
@@ -675,6 +680,7 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         "pet:new-task" => command(app, "new-task"),
         "pet:settings" => command(app, "settings"),
         "pet:focus" => command(app, "focus"),
+        "pet:mic" => crate::mic::toggle(app),
         "pet:nap" => {
             let _ = app.emit_to(LABEL, "pet://menu", "nap");
         }
