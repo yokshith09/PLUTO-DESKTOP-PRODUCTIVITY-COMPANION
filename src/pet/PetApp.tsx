@@ -512,7 +512,7 @@ export function PetApp() {
   const extra = asking
     ? (asking.kind === "approval" ? <ApprovalCard key={asking.id} ask={asking} onAnswer={(c) => answer(asking, c)} /> : <AskCard ask={asking} onAnswer={(c) => answer(asking, c)} />)
     : (overBadge || overList) && waiting.length > 0
-    ? <WaitingList chats={waiting} now={Date.now()} width={CARD_W - 40} onOver={() => setOverList(true)} onOut={() => setOverList(false)} onGo={(c) => goChat(c.assistant, c.folder)} />
+    ? <WaitingList chats={waiting} now={Date.now()} width={CARD_W - 40} onOver={() => setOverList(true)} onOut={() => setOverList(false)} onGo={(c) => (c.jump ? goChat(c.assistant, c.folder) : reactRef.current({ pose: "wait", bubble: `I don't know which window this ${c.assistant} chat is in. Open it yourself; Pluto can't pick a tab inside an app.`, ms: 5000, priority: 4 }))} />
     : panel === "card" || panel === "launch" || panel === "quick"
     ? (
       <CardTabs current={panel} below={anchor?.card === "below"} onPick={(p) => { clearTimeout(timers.current.leave); setPanel(p); }}>

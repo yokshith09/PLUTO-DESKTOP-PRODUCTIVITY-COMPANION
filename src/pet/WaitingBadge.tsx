@@ -51,11 +51,13 @@ export function WaitingList({ chats, now, width, onOver, onOut, onGo }: {
   );
 }
 
-/** A row you can click to go to that chat's window (A-4) when its window is known; plain text otherwise. */
+/** A row you can click to go to that chat's window (A-4); when the window isn't known the pet says so. */
 function RowTag({ chat, onGo, className, children }: { chat: WaitingChat; onGo: ((c: WaitingChat) => void) | undefined; className: string; children: React.ReactNode }) {
-  if (!chat.jump || !onGo) return <div className={className}>{children}</div>;
+  // Always clickable (owner 2026-12-04: a click did nothing and said nothing). When the window
+  // isn't known, the pet says so instead of staying silent.
+  if (!onGo) return <div className={className}>{children}</div>;
   return (
-    <button type="button" onClick={() => onGo(chat)} title="Click to bring this chat's window forward" aria-label={`Go to ${chat.folder || chat.assistant}, ${chat.assistant}`}
+    <button type="button" onClick={() => onGo(chat)} title={chat.jump ? "Click to bring this chat's window forward" : "Pluto doesn't know this chat's window; click to hear why"} aria-label={`Go to ${chat.folder || chat.assistant}, ${chat.assistant}`}
       className={cn(className, "cursor-pointer rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring")}>
       {children}
     </button>

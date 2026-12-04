@@ -225,6 +225,7 @@ pub fn run() {
             calendar::calendar_events,
             calendar::calendar_check,
             resources::system_resources,
+            resources::system_top_apps,
             clipboard::clipboard_list,
             clipboard::clipboard_copy,
             clipboard::clipboard_clear,
@@ -517,6 +518,7 @@ pub fn run() {
             app.manage(Arc::new(pet::PetState::default()));
             app.manage(calendar::CalendarCache::default());
             app.manage(resources::ResourceReader::default());
+            app.manage(resources::ProcessReader::default());
             app.manage(tray::PendingCommand::default());
             app.manage(awake::KeepAwake::default());
             app.manage(gamemode::GameMode::default());

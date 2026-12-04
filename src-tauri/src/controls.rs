@@ -184,15 +184,37 @@ mod os {
         }
     }
 
+    /// Runs `f` on its own thread and gives up after `wait` (a hung radio or PowerShell must not
+    /// hold the others back; owner 2026-12-04: values showed wrong while one was slow).
+    fn within<T: Send + 'static>(
+        wait: std::time::Duration,
+        f: impl FnOnce() -> Option<T> + Send + 'static,
+    ) -> impl FnOnce() -> Option<T> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(f());
+        });
+        move || rx.recv_timeout(wait).ok().flatten()
+    }
+
     pub fn read() -> Controls {
-        let brightness = powershell("(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1).CurrentBrightness")
-            .and_then(|s| s.trim().parse::<u8>().ok())
-            .map(|b| b.min(100));
+        use std::time::Duration;
+        // All four at once, each on its own thread with its own COM set-up.
+        let brightness = within(Duration::from_secs(5), || {
+            powershell("(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1).CurrentBrightness")
+                .and_then(|s| s.trim().parse::<u8>().ok())
+                .map(|b| b.min(100))
+        });
+        let wifi = within(Duration::from_secs(3), || radio_on(RadioKind::WiFi));
+        let bluetooth = within(Duration::from_secs(3), || radio_on(RadioKind::Bluetooth));
+        let plan = within(Duration::from_secs(3), || {
+            run("powercfg", &["/getactivescheme"]).and_then(|s| parse_plan(&s))
+        });
         Controls {
-            wifi: radio_on(RadioKind::WiFi),
-            bluetooth: radio_on(RadioKind::Bluetooth),
-            brightness,
-            plan: run("powercfg", &["/getactivescheme"]).and_then(|s| parse_plan(&s)),
+            wifi: wifi(),
+            bluetooth: bluetooth(),
+            brightness: brightness(),
+            plan: plan(),
         }
     }
 

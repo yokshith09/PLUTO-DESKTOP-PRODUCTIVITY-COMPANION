@@ -60,7 +60,7 @@ describe("chats waiting for you (A-1)", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull());
   });
 
-  it("a row of a chat whose window is known takes you to it; one without is plain text (A-4)", async () => {
+  it("a row of a chat whose window is known takes you to it; one without says why instead of doing nothing (A-4, owner 2026-12-04)", async () => {
     const focus = vi.spyOn(ipc, "petFocusChat").mockResolvedValue(true);
     renderPet();
     await screen.findByRole("button", { name: /^Pluto\./ });
@@ -72,9 +72,13 @@ describe("chats waiting for you (A-1)", () => {
       expect(screen.getByRole("region", { name: "Waiting for you" })).toBeTruthy();
     });
     const list = screen.getByRole("region", { name: "Waiting for you" });
-    expect(within(list).getAllByRole("button")).toHaveLength(1);
+    expect(within(list).getAllByRole("button")).toHaveLength(2);
     fireEvent.click(within(list).getByRole("button", { name: "Go to staysync, Claude Code" }));
     expect(focus).toHaveBeenCalledWith("Claude Code", "staysync");
+    focus.mockClear();
+    fireEvent.click(within(screen.getByRole("region", { name: "Waiting for you" })).getByRole("button", { name: "Go to other, Claude Code" }));
+    expect(focus).not.toHaveBeenCalled();
+    expect(await screen.findByText(/don't know which window this Claude Code chat is in/, {}, { timeout: 2000 })).toBeTruthy();
   });
 
   it("the list stays up while the mouse moves from the badge onto it, so a row can be clicked (A-4)", async () => {

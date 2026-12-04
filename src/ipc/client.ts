@@ -4,6 +4,8 @@ import { call, type WaitingChat } from "./transport";
 export interface Clip { id: number; text: string; at: number }
 export interface ClipList { supported: boolean; items: Clip[] }
 export interface Volume { level: number; muted: boolean }
+export interface AppLoad { name: string; cpu: number; memoryMb: number }
+export interface TopApps { cpu: AppLoad[]; memory: AppLoad[] }
 export interface SpendTokens { input: number; output: number; cacheRead: number; cacheWrite: number }
 export interface AssistantSpend { assistant: string; today: SpendTokens; week: SpendTokens; projects: { folder: string; today: SpendTokens; week: SpendTokens }[] }
 export type PowerPlan = "saver" | "balanced" | "performance" | "other";
@@ -68,6 +70,8 @@ export const ipc = {
   calendarCheck: (url: string) => call<number>("calendar_check", { url }),
   /** CPU, RAM, disk and battery for the resources badge, read only when asked. */
   systemResources: () => call<Resources>("system_resources"),
+  /** The apps using the most CPU and memory right now (all their processes together). */
+  systemTopApps: () => call<TopApps>("system_top_apps"),
   /** Clipboard history (P5b): newest first, in memory only; `supported` is false off Windows. */
   clipboardList: () => call<ClipList>("clipboard_list"),
   clipboardCopy: (id: number) => call<null>("clipboard_copy", { id }),

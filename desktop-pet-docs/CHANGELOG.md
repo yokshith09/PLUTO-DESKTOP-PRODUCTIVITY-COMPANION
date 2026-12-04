@@ -5,6 +5,12 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.7.3] (2026-12-04, draft for the owner's test)
+
+- **Going to a waiting chat** (owner 2026-12-04: clicked the waiting chat, Claude didn't come up). A chat whose window Pluto doesn't know was a silent, unclickable row; now a click makes the pet say so (and that it can't pick a tab inside an app). Bringing a window forward also tries sharing input with the window in front (`AttachThreadInput` + `BringWindowToTop`) before the old Alt tap. **Unverified** on Windows.
+- **Quick controls show real values** (owner: volume ~50 and high brightness showed wrong). Volume and the other four read separately; until a value arrives the control says "Reading…" instead of showing 0 or off. Wi-Fi, Bluetooth, brightness and power plan are read at the same time on their own threads with time limits (brightness 5 s, others 3 s), so one slow or stuck reading no longer holds the others back.
+- **Apps using the most** (owner: "which app is drawing highest memory, battery or CPU"). The System tile lists the top three apps by CPU and by memory, all of an app's processes together (Chrome's dozens count as one), every 5 s while shown. Battery per app is not shown: Windows keeps it for its own Settings page only. Tests: grouping and ranking, tile list, reading state, unknown-window row.
+
 ## [0.7.2] (2026-12-04, draft for the owner's test)
 
 - **Pet: no more compass; the hover card has Today, Launch and Controls buttons** (owner 2026-12-04: the hover problem came back). Hover the pet: the card opens on Today. The buttons sit between the card and the pet, on the edge that never moves, so switching views never moves them out from under the pointer and the card stays open. The window is sized once for the tallest view (card + buttons) and never resizes when you switch. Fixed on the way: crossing the gap from pet to card used to snap a picked view back to Today. Click the pet: dashboard; double-click: hide; right-click: menu (unchanged). With the hover card off in Character, Launch and Controls are on the Today page only. Tests: card views, gap crossing; screenshots checked in the browser preview.

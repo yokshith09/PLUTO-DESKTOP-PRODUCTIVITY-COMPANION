@@ -1,5 +1,7 @@
 import { BatteryCharging, BatteryMedium, Cpu, HardDrive, MemoryStick } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { ipc, type AppLoad } from "@/ipc";
 import { Tile } from "@/features/shell/PageHeader";
 import { cn } from "@/lib/utils";
 import { batteryLevel, loadLevel, useBadgeOn, useResources, type Level } from "./ResourcesBadge";
@@ -49,6 +51,43 @@ export function SystemTile({ className }: { className?: string }) {
           )}
         </div>
       )}
+      {on && <TopAppsList />}
     </Tile>
+  );
+}
+
+/** Memory as people read it: 980 MB, 2.1 GB. */
+export function mem(mb: number): string {
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`;
+}
+
+/**
+ * Which apps are using the most (owner 2026-12-04). CPU and memory, all of an app's processes
+ * together, read every 5 s while the tile is on screen. Battery per app isn't readable: Windows
+ * keeps that for its own Settings page.
+ */
+export function TopAppsList() {
+  const { data } = useQuery({ queryKey: ["top-apps"], queryFn: ipc.systemTopApps, refetchInterval: 5000, retry: false });
+  if (!data) return null;
+  const list = (label: string, rows: AppLoad[], value: (a: AppLoad) => string) => (
+    <section aria-label={`Most ${label}`} className="min-w-0">
+      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Most {label}</h3>
+      {rows.length === 0 ? <p className="text-xs text-muted-foreground">Nothing busy right now.</p> : (
+        <ul className="space-y-0.5">
+          {rows.map((a) => (
+            <li key={a.name} className="flex items-baseline justify-between gap-2 text-[13px]">
+              <span className="truncate">{a.name}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{value(a)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-4 border-t pt-3">
+      {list("CPU", data.cpu, (a) => `${a.cpu.toFixed(a.cpu < 10 ? 1 : 0)}%`)}
+      {list("memory", data.memory, (a) => mem(a.memoryMb))}
+    </div>
   );
 }

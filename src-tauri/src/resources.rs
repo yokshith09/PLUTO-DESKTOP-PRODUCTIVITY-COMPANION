@@ -107,3 +107,131 @@ pub async fn system_resources(
         charging: bat.map(|b| b.1),
     })
 }
+
+/// One app's share: all its processes together (Chrome runs dozens).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppLoad {
+    pub name: String,
+    /// Of the whole computer, 0 to 100.
+    pub cpu: f32,
+    pub memory_mb: u64,
+}
+
+/// The apps using the most CPU and the most memory (owner 2026-12-04: "which app is drawing the
+/// most"). Battery per app isn't readable here: Windows keeps it only for its own Settings page.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct TopApps {
+    pub cpu: Vec<AppLoad>,
+    pub memory: Vec<AppLoad>,
+}
+
+/// Groups processes by app name (".exe" dropped, idle skipped) and keeps the top `n` of each.
+/// `cpu` per process is as the OS gives it (100 = one core), spread over `cores`.
+pub fn top_apps(processes: &[(String, f32, u64)], cores: usize, n: usize) -> TopApps {
+    let mut by: std::collections::BTreeMap<String, (f32, u64)> = std::collections::BTreeMap::new();
+    for (name, cpu, mem) in processes {
+        let name = name.strip_suffix(".exe").unwrap_or(name).trim();
+        if name.is_empty()
+            || name.eq_ignore_ascii_case("System Idle Process")
+            || name.eq_ignore_ascii_case("Idle")
+        {
+            continue;
+        }
+        let e = by.entry(name.to_owned()).or_default();
+        e.0 += cpu;
+        e.1 += mem;
+    }
+    let cores = cores.max(1) as f32;
+    let all: Vec<AppLoad> = by
+        .into_iter()
+        .map(|(name, (cpu, mem))| AppLoad {
+            name,
+            cpu: (cpu / cores).min(100.0),
+            memory_mb: mem / (1024 * 1024),
+        })
+        .collect();
+    let mut cpu = all.clone();
+    cpu.sort_by(|a, b| b.cpu.total_cmp(&a.cpu));
+    cpu.retain(|a| a.cpu >= 0.5);
+    cpu.truncate(n);
+    let mut memory = all;
+    memory.sort_by_key(|a| std::cmp::Reverse(a.memory_mb));
+    memory.truncate(n);
+    TopApps { cpu, memory }
+}
+
+/// Kept between readings: CPU use per process is measured over the time since the last one.
+#[derive(Default)]
+pub struct ProcessReader(Mutex<Option<System>>);
+
+#[tauri::command]
+pub async fn system_top_apps(
+    reader: State<'_, ProcessReader>,
+) -> pluto_core::error::Result<TopApps> {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate};
+    let mut guard = reader
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let sys = guard.get_or_insert_with(System::new);
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_cpu().with_memory(),
+    );
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let rows: Vec<(String, f32, u64)> = sys
+        .processes()
+        .values()
+        .map(|p| {
+            (
+                p.name().to_string_lossy().into_owned(),
+                p.cpu_usage(),
+                p.memory(),
+            )
+        })
+        .collect();
+    Ok(top_apps(&rows, cores, 3))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn groups_an_apps_processes_and_keeps_the_top_three() {
+        let mb = 1024 * 1024;
+        let rows = vec![
+            ("chrome.exe".to_owned(), 40.0, 300 * mb),
+            ("chrome.exe".to_owned(), 40.0, 500 * mb),
+            ("Code.exe".to_owned(), 20.0, 400 * mb),
+            ("System Idle Process".to_owned(), 700.0, 0),
+            ("Teams.exe".to_owned(), 8.0, 900 * mb),
+            ("notepad.exe".to_owned(), 0.1, 10 * mb),
+        ];
+        let t = top_apps(&rows, 8, 3);
+        assert_eq!(
+            t.cpu.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(),
+            ["chrome", "Code", "Teams"]
+        );
+        assert!(
+            (t.cpu[0].cpu - 10.0).abs() < 0.01,
+            "80% of one core on 8 cores is 10% of the computer"
+        );
+        assert_eq!(
+            t.memory
+                .iter()
+                .map(|a| (a.name.as_str(), a.memory_mb))
+                .collect::<Vec<_>>(),
+            [("Teams", 900), ("chrome", 800), ("Code", 400)]
+        );
+    }
+
+    #[test]
+    fn quiet_apps_are_not_listed_for_cpu() {
+        let t = top_apps(&[("a".to_owned(), 0.2, 1)], 1, 3);
+        assert!(t.cpu.is_empty());
+        assert_eq!(t.memory.len(), 1);
+    }
+}

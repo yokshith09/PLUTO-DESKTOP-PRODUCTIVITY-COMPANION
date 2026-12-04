@@ -30,7 +30,7 @@ describe("Quick controls part 2 (P5b)", () => {
     let refuse: (e: unknown) => void = () => undefined;
     vi.spyOn(ipc, "controlsSetBluetooth").mockReturnValue(new Promise((_, no) => { refuse = no; }));
     wrap();
-    const bt = screen.getByRole("switch", { name: "Bluetooth" });
+    const bt = await screen.findByRole("switch", { name: "Bluetooth" });
     await waitFor(() => expect((bt as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(bt);
     await waitFor(() => expect(bt.getAttribute("aria-checked")).toBe("true"));
@@ -48,5 +48,12 @@ describe("Quick controls part 2 (P5b)", () => {
     expect(screen.getByText("—")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Wi-Fi" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Wi-Fi");
+  });
+
+  it("says it is still reading instead of showing switches off (owner 2026-12-04)", async () => {
+    vi.spyOn(ipc, "controlsGet").mockReturnValue(new Promise(() => undefined));
+    wrap();
+    expect(screen.getByRole("status").textContent).toContain("Reading Wi-Fi");
+    expect(screen.queryByRole("switch", { name: "Wi-Fi" })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-# 0.7.2 — owner test on Windows (about 30 minutes)
+# 0.7.3 — owner test on Windows (about 30 minutes)
 
 (Written for 0.7.0; 0.7.1 adds the owner round of 2026-12-04, checked in the last section.)
 
@@ -40,6 +40,11 @@ Install the draft from GitHub Releases over 0.6.x. Tick each line; for anything 
 - [ ] (0.7.2) Time page → Open tabs: only real tabs, right count; close one, it disappears within a second. If not: press "Copy tab report" and paste it to Claude.
 - [ ] Settings shows two tabs: Main settings and Profile.
 - [ ] Today: Time tile shows at least three apps and three sites; no gap beside Focus; Quick controls is its own tile.
+
+## 0.7.3 additions
+- [ ] Quick controls (pet card → Controls, or the Today tile): "Reading…" briefly, then your real volume and brightness.
+- [ ] System tile: Most CPU / Most memory lists look right compared with Task Manager.
+- [ ] A Claude Code chat waiting: click its row on the pet; its window comes to the front (or the pet says it doesn't know which window). Tell Claude where the chat runs: Windows Terminal, VS Code, Cursor or the Claude app.
 
 ## Report back
 Paste the unticked lines with what happened.

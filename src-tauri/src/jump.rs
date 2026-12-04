@@ -52,11 +52,12 @@ mod os {
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
         TH32CS_SNAPPROCESS,
     };
+    use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{keybd_event, KEYEVENTF_KEYUP, VK_MENU};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowThreadProcessId,
-        IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow, ShowWindow, GWL_EXSTYLE,
-        GW_OWNER, SW_RESTORE, WS_EX_TOOLWINDOW,
+        BringWindowToTop, EnumWindows, GetForegroundWindow, GetWindow, GetWindowLongW,
+        GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+        SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE, WS_EX_TOOLWINDOW,
     };
 
     /// Every process and its parent, from one snapshot.
@@ -131,8 +132,20 @@ mod os {
             if SetForegroundWindow(hwnd) != 0 {
                 return true;
             }
-            // Windows only lets the program in front take the front; a tap on Alt is the usual
-            // way past that for a program you have just clicked.
+            // Windows only lets the program in front take the front. First: share input with the
+            // window in front for a moment (the documented way for the app you just clicked),
+            // then a tap on Alt as before (owner 2026-12-04: clicked the chat, nothing came up).
+            let me = GetCurrentThreadId();
+            let front = GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut());
+            let joined = front != 0 && front != me && AttachThreadInput(me, front, 1) != 0;
+            BringWindowToTop(hwnd);
+            let ok = SetForegroundWindow(hwnd) != 0;
+            if joined {
+                AttachThreadInput(me, front, 0);
+            }
+            if ok {
+                return true;
+            }
             keybd_event(VK_MENU as u8, 0, 0, 0);
             keybd_event(VK_MENU as u8, 0, KEYEVENTF_KEYUP, 0);
             SetForegroundWindow(hwnd) != 0

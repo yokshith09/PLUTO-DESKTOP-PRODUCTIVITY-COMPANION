@@ -20,7 +20,7 @@ const PLANS: { value: PowerPlan; label: string }[] = [
  */
 export function SystemSwitches() {
   const qc = useQueryClient();
-  const { data: c } = useQuery({ queryKey: KEY, queryFn: ipc.controlsGet, retry: false, refetchInterval: 30_000 });
+  const { data: c, isError } = useQuery({ queryKey: KEY, queryFn: ipc.controlsGet, retry: false, refetchInterval: 30_000, staleTime: 10_000 });
   const [note, setNote] = useState<string | null>(null);
   // Shown at once (owner 2026-12-04: "I can feel the delay"); applied in the background; on a
   // refusal it flips back to what the computer really says, with the reason.
@@ -35,6 +35,8 @@ export function SystemSwitches() {
     });
   };
   const na = "Not available on this computer";
+  // Until the first reading arrives, say so: an empty switch looked like "off" (owner 2026-12-04).
+  if (!c) return <p role="status" className="mt-2 rounded-lg border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">{isError ? "Wi-Fi, Bluetooth, brightness and power can't be read on this computer." : "Reading Wi-Fi, Bluetooth, brightness and power…"}</p>;
   return (
     <div className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 text-[13px]">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

@@ -453,6 +453,10 @@ export function createMock() {
     controls_set_bluetooth: (a) => { controls.bluetooth = Boolean(a.on); return null; },
     controls_set_brightness: (a) => { controls.brightness = Math.max(0, Math.min(100, Number(a.brightness ?? a.level))); return null; },
     controls_set_plan: (a) => { controls.plan = String(a.plan); return null; },
+    system_top_apps: () => ({
+      cpu: [{ name: "chrome", cpu: 18.4, memoryMb: 2140 }, { name: "Code", cpu: 6.1, memoryMb: 980 }, { name: "Teams", cpu: 3.2, memoryMb: 760 }],
+      memory: [{ name: "chrome", cpu: 18.4, memoryMb: 2140 }, { name: "Code", cpu: 6.1, memoryMb: 980 }, { name: "Teams", cpu: 3.2, memoryMb: 760 }],
+    }),
     system_resources: () => ({ cpu: 23, ram: 71, disk: 92, battery: 64, charging: false }),
     calendar_check: (a) => (/^(https|webcal):\/\//i.test(String(a.url)) && !/broken/.test(String(a.url)) ? 4 : fail("VALIDATION", "That link doesn't give a calendar. Use the secret address in iCal format (it ends in .ics).")),
     calendar_events: (a) => {
