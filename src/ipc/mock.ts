@@ -366,6 +366,7 @@ export function createMock() {
     { id: 1, text: "git push origin main", at: now() - 65 * 60_000 },
   ];
   const volume = { level: 45, muted: false };
+  const controls: { wifi: boolean | null; bluetooth: boolean | null; brightness: number | null; plan: string | null } = { wifi: true, bluetooth: false, brightness: 70, plan: "balanced" };
   const mcpCalls = [
     { atMs: now() - 120_000, assistant: "Claude Code", tool: "task_add", ok: true, detail: "Added the task \"Call the bank\".", changed: true, undoId: 1 as number | null, undone: false },
     { atMs: now() - 60_000, assistant: "Claude Code", tool: "react", ok: true, detail: "The pet showed agent_done.", changed: false, undoId: null as number | null, undone: false },
@@ -437,6 +438,11 @@ export function createMock() {
     volume_set: (a) => { volume.level = Math.max(0, Math.min(100, Number(a.level))); return { ...volume }; },
     volume_mute: (a) => { volume.muted = Boolean(a.muted); return { ...volume }; },
     mic_toggle: () => null,
+    controls_get: () => ({ ...controls }),
+    controls_set_wifi: (a) => { controls.wifi = Boolean(a.on); return { ...controls }; },
+    controls_set_bluetooth: (a) => { controls.bluetooth = Boolean(a.on); return { ...controls }; },
+    controls_set_brightness: (a) => { controls.brightness = Math.max(0, Math.min(100, Number(a.brightness ?? a.level))); return { ...controls }; },
+    controls_set_plan: (a) => { controls.plan = String(a.plan); return { ...controls }; },
     system_resources: () => ({ cpu: 23, ram: 71, disk: 92, battery: 64, charging: false }),
     calendar_check: (a) => (/^(https|webcal):\/\//i.test(String(a.url)) && !/broken/.test(String(a.url)) ? 4 : fail("VALIDATION", "That link doesn't give a calendar. Use the secret address in iCal format (it ends in .ics).")),
     calendar_events: (a) => {

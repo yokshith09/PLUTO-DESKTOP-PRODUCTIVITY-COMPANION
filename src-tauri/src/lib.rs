@@ -7,6 +7,7 @@ mod calendar;
 mod callmode;
 mod class_alerts;
 mod clipboard;
+mod controls;
 mod count;
 mod devwatch;
 mod earlier_app;
@@ -219,6 +220,11 @@ pub fn run() {
             clipboard::clipboard_list,
             clipboard::clipboard_copy,
             clipboard::clipboard_clear,
+            controls::controls_get,
+            controls::controls_set_wifi,
+            controls::controls_set_bluetooth,
+            controls::controls_set_brightness,
+            controls::controls_set_plan,
             volume::volume_get,
             volume::volume_set,
             volume::volume_mute,
