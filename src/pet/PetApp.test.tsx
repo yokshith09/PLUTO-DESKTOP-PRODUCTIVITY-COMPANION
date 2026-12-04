@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ipc, type TaskRow } from "@/ipc";
-import { BUBBLE_H, PACK_MOTION, PetApp, bubbleHeight, bubbleText } from "./PetApp";
+import { BUBBLE_H, PACK_MOTION, PetApp, SOLID_RECHECK_MS, bubbleHeight, bubbleText } from "./PetApp";
 import { topTasks } from "./PetCard";
 
 // Radix sliders (Quick controls on the compass) measure themselves; jsdom has none.
@@ -617,5 +617,27 @@ describe("text bubbles", () => {
   it("adds the click hint when a bubble has an action", () => {
     expect(bubbleText({ bubble: "Reminder", action: { label: "Done" } })).toBe("Reminder · click: Done");
     expect(bubbleText({ bubble: "Hi" })).toBe("Hi");
+  });
+});
+
+describe("the pet stays clickable (owner 2026-12-04: can't move it or right-click after a while)", () => {
+  it("tells the shell where the pet is again when it moved inside the window without a re-render", async () => {
+    const solid = vi.spyOn(ipc, "petSolid").mockResolvedValue(null as never);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPet();
+      await waitFor(() => expect(solid).toHaveBeenCalled());
+      // The window was laid out again by the shell: the pet now sits lower, React never re-rendered.
+      vi.spyOn(bear(), "getBoundingClientRect").mockReturnValue({ left: 40, top: 300, width: 96, height: 96, right: 136, bottom: 396, x: 40, y: 300, toJSON: () => ({}) } as DOMRect);
+      solid.mockClear();
+      act(() => { vi.advanceTimersByTime(SOLID_RECHECK_MS); });
+      expect(solid).toHaveBeenCalledWith([[40, 300, 96, 96]], false);
+      // Nothing changed since: nothing sent again.
+      solid.mockClear();
+      act(() => { vi.advanceTimersByTime(SOLID_RECHECK_MS * 3); });
+      expect(solid).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

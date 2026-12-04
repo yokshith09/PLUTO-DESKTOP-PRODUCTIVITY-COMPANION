@@ -62,6 +62,9 @@ type Panel = "card" | "bubble" | "timer" | "launch" | "quick" | null;
 export const PACK_MOTION: Partial<Record<BearPose, string>> = { wave: "pet-pop", ring: "pet-shake", toss: "pet-toss", catch: "pet-pop" };
 
 /** A box on screen as the shell wants it: left, top, width, height in CSS pixels. */
+/** How often the drawn parts are measured again, in case a change came without a re-render. */
+export const SOLID_RECHECK_MS = 1000;
+
 function box(a: DOMRect, b?: DOMRect): number[] {
   if (!b) return [a.left, a.top, a.width, a.height];
   const [l, t] = [Math.min(a.left, b.left), Math.min(a.top, b.top)];
@@ -462,16 +465,32 @@ export function PetApp() {
   const bearRef = useRef<HTMLButtonElement>(null);
   const panelBox = useRef<HTMLDivElement>(null);
   const sentSolid = useRef("");
-  useEffect(() => {
+  // Measured after every render AND whenever the window or the pet changes size without one, plus
+  // a light re-check each second (owner 2026-12-04: "after some time I can't move the pet, even
+  // right-click won't work"). When the shell grows or shrinks the window, the pet moves inside it
+  // with no re-render; the shell then kept the old spot, so clicks on the pet fell through.
+  const reportSolid = useRef(() => {});
+  reportSolid.current = () => {
     const bearBox = bearRef.current?.getBoundingClientRect();
     if (!bearBox) return;
     const panelRect = panelBox.current?.firstElementChild ? panelBox.current.getBoundingClientRect() : undefined;
     const rects = [box(bearBox, panelRect && panelRect.width > 0 ? panelRect : undefined)];
-    const key = JSON.stringify([rects, dragging]);
+    const key = JSON.stringify([rects, draggingRef.current]);
     if (key === sentSolid.current) return;
     sentSolid.current = key;
-    void ipc.petSolid(rects, dragging);
-  });
+    void ipc.petSolid(rects, draggingRef.current);
+  };
+  useEffect(() => reportSolid.current());
+  useEffect(() => {
+    const again = () => reportSolid.current();
+    // The shell forgets the drawn parts when it lays the pet out again: send them afresh.
+    const offPlaced = onPetPlaced(() => { sentSolid.current = ""; requestAnimationFrame(again); });
+    window.addEventListener("resize", again);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(again);
+    if (ro) { ro.observe(document.body); if (bearRef.current) ro.observe(bearRef.current); }
+    const id = window.setInterval(again, SOLID_RECHECK_MS);
+    return () => { offPlaced(); window.removeEventListener("resize", again); ro?.disconnect(); clearInterval(id); };
+  }, []);
 
   const working = openToday.some((r) => r.task.status === "IN_PROGRESS");
   // Typing along beats hover and the rest: you are busy, it keeps you company.
