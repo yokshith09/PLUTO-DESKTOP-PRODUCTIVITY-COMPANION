@@ -47,7 +47,7 @@ Every claim is tagged with how it was checked. **Fact** = seen in code, tests, G
 | P4.5 Full screen + Tab Tantrum | Pet over full-screen apps; tab complaints | with 0.6.x | Tab Tantrum fixed 2026-11-20 (Unverified); FS-1 three-way setting next |
 | PW Website and anonymous user count | Public website; counter backend (no user info); opt-in ping | next after the current-version fixes | Website built 2026-11-20, not deployed (`website/`, tests in `src/website.test.ts`); counter not started |
 | P5 Small features | Quick Actions, Launch Buddy, Calendar integration (iCal link; Google sign-in skipped), System resources, Privacy report | v0.7.0 | Not started |
-| P5b System and assistant desk | Quick controls (system plus Pluto), Mute key (system mic plus Pluto), Assistant spend, On-pet approval (security design first) | v0.7.x | Proposed 2026-11-20, not started |
+| P5b System and assistant desk | Quick controls (system plus Pluto), Mute key (system mic plus Pluto), Assistant spend, On-pet approval (security design first) | v0.7.x | In progress: keep-awake, mute key, call mode built 2026-12-03/04 (Unverified on a real PC) |
 | P6 Voice | Dictation | v0.8.0 | Waits for a second developer |
 | P7 Reach | Linux, Hindi/Telugu, LAN | v0.9.0 | Not started |
 | P8 AI, P9 Online | | later | On hold |

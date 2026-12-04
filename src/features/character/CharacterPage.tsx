@@ -17,6 +17,8 @@ import { ReactionsPanel } from "@/features/companion/ReactionsPanel";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { usePref } from "@/features/guide/usePref";
+import { CALL_MODE_PREF, parseCallMode } from "@/pet/callMode";
 import { useSetting } from "@/hooks/useTheme";
 
 const SIZES = { S: 64, M: 96, L: 128 } as const;
@@ -59,6 +61,7 @@ export function CharacterPage() {
   const [typing, setTyping] = useSetting("pet.typing");
   const [hoverCard, setHoverCard] = useSetting("pet.hover_card");
   const [hideFullscreen, setHideFullscreen] = useSetting("pet.hide_fullscreen");
+  const callMode = usePref(CALL_MODE_PREF, parseCallMode);
   const [follow, setFollow] = useSetting("pet.follow_pointer");
   const px = SIZES[size ?? "M"];
   const emote = useRef<EmoteRun | null>(null);
@@ -134,6 +137,9 @@ export function CharacterPage() {
           </Row>
           <Row label="Card when I hover the pet" hint="Today at a glance when you hover the pet. Off: the same facts (focus time left, the next task, the next reminder) come as a short bubble instead.">
             <Switch checked={hoverCard ?? true} onCheckedChange={(v) => void setHoverCard(v)} aria-label="Card when I hover the pet" />
+          </Row>
+          <Row label="Quiet on calls" hint="While the microphone is in use, the pet fades back and only reminders get through. Windows only for now.">
+            <Switch checked={callMode.value ?? true} onCheckedChange={(v) => void callMode.set(v)} aria-label="Quiet on calls" />
           </Row>
           <Row label="Get out of the way in full screen" hint="Hide while a game, a film, a presentation or a shared screen fills the display. The pet comes back by itself.">
             <Switch checked={hideFullscreen ?? true} onCheckedChange={(v) => void setHideFullscreen(v)} aria-label="Get out of the way in full screen" />

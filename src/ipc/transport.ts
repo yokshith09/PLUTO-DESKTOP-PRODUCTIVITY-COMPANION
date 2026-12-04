@@ -121,6 +121,20 @@ export function onPetSay(cb: (say: PetSay) => void): () => void {
 }
 
 /**
+ * Call mode: the shell says a call started (`true`) or ended (`false`). Outside the app a
+ * `pluto-pet-call` window event does the same, for tests and the browser preview.
+ */
+export function onPetCall(cb: (inCall: boolean) => void): () => void {
+  if (isTauri()) {
+    const pending = listen<boolean>("pet://call", (e) => cb(e.payload));
+    return () => void pending.then((off) => off());
+  }
+  const handler = (e: Event) => cb(Boolean((e as CustomEvent<boolean>).detail));
+  window.addEventListener("pluto-pet-call", handler);
+  return () => window.removeEventListener("pluto-pet-call", handler);
+}
+
+/**
  * The computer woke up (the shell noticed a long gap between its once-a-minute looks).
  * Reminders and the daily greeting re-check then (bug S1). Outside the app a `pluto-wake`
  * window event stands in for it.

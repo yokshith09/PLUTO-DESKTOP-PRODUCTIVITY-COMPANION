@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { walkFrom, type Walk } from "./walk";
+import { callOpacity } from "./callMode";
 import { CompassButtons, LaunchPanel, QuickAddPanel, type Direction } from "./Compass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@tauri-apps/api/core";
@@ -10,7 +11,7 @@ import { useFocus } from "@/hooks/useFocus";
 import { clock } from "@/lib/focus";
 import { ymd } from "@/lib/dates";
 import { useTheme } from "@/hooks/useTheme";
-import { ipc, onEvent, onPetAsk, onPetMenu, onPetPlaced, onPetSay, onPetWaiting, petAction, type PetAsk, type TaskRow, type WaitingChat } from "@/ipc";
+import { ipc, onEvent, onPetAsk, onPetMenu, onPetCall, onPetPlaced, onPetSay, onPetWaiting, petAction, type PetAsk, type TaskRow, type WaitingChat } from "@/ipc";
 import { cn } from "@/lib/utils";
 import { PetCard } from "./PetCard";
 import { glanceText } from "./glance";
@@ -107,7 +108,12 @@ export function PetApp() {
   const pack = packId ? library.find((p) => p.id === packId) : undefined;
   const packRef = useRef(pack);
   packRef.current = pack;
-  const opacity = (settings?.["pet.opacity"] ?? 100) / 100;
+  // Call mode: on a call the pet fades back and only reminders get through.
+  const [inCall, setInCall] = useState(false);
+  const inCallRef = useRef(false);
+  inCallRef.current = inCall;
+  useEffect(() => onPetCall(setInCall), []);
+  const opacity = callOpacity((settings?.["pet.opacity"] ?? 100) / 100, inCall);
   const hoverCard = settings?.["pet.hover_card"] ?? true;
   const hoverCardRef = useRef(hoverCard);
   hoverCardRef.current = hoverCard;
@@ -237,6 +243,7 @@ export function PetApp() {
   }), [qc]);
   useEffect(() => onEvent((e) => {
     wake();
+    if (inCallRef.current) { void qc.invalidateQueries(); return; }
     // The user's changes to what the pet does (Character page) are read fresh for each event.
     const ctx = { openToday: tasks.current };
     void ipc.prefsGet("ui.reactions").then(

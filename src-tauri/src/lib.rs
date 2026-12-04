@@ -4,6 +4,7 @@
 mod autostart;
 mod awake;
 mod calendar;
+mod callmode;
 mod class_alerts;
 mod count;
 mod devwatch;
@@ -496,6 +497,7 @@ pub fn run() {
             mcp::start(app.handle().clone(), settings.clone(), &bus, data_dir.clone());
             app.manage(devwatch::DevWatch::default());
             devwatch::start(app.handle().clone(), settings.clone());
+            callmode::start(app.handle().clone(), settings.clone());
             if let Some(logs) = logs {
                 logs::follow_setting(logs, settings.clone(), &bus);
             }

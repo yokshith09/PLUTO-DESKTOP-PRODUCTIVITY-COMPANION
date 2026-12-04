@@ -146,7 +146,11 @@ mod tests {
         let mut keys: Vec<_> = all.iter().map(|(_, c)| c.clone()).collect();
         keys.sort();
         keys.dedup();
-        assert_eq!(keys.len(), ACTIONS.len() - 2, "the pet's and the mute key are off by default");
+        assert_eq!(
+            keys.len(),
+            ACTIONS.len() - 2,
+            "the pet's and the mute key are off by default"
+        );
         for (_, c) in &all {
             assert!(pluto_core::settings::shortcut_is_valid(c), "{c}");
             assert!(Shortcut::from_str(c).is_ok(), "{c}");

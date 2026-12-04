@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- **Call mode** (P5b item 13; Unverified on a real PC). While the microphone is in use (a call or meeting in any app), the pet fades to 35% and skips its reactions; reminders and messages still get through. Detection reads Windows' own record of which apps are using the microphone (privacy settings), every 5 s; nothing is recorded or listened to. Windows only for now; macOS and Linux never enter call mode. Character → "Quiet on calls" (pref `ui.call_mode`, on by default). `src-tauri/src/callmode.rs` (3 tests), `src/pet/callMode.ts` (4 tests). Windows code cross-checked with clippy.
+
 - **Mute key** (P5b item 7; Unverified on a real PC). Mutes or unmutes the microphone for every app: from the pet's right-click menu ("Mute or unmute microphone") or a global shortcut you choose in Settings → Keyboard shortcuts (new setting `shortcuts.global_mic`, off until chosen, because Teams and others already use Ctrl+Shift+M). The pet says "Mic muted" or "Mic on", or why it couldn't. Windows: the default communications microphone through Core Audio; macOS: input volume to 0 and back; Linux: `pactl`. The Windows code now also compiles in this environment (mingw cross-check, clippy clean). `src-tauri/src/mic.rs` (1 test), Settings test (1).
 
 - **Keep awake** (P5b item 12; Unverified on a real PC). Pet right-click → Keep awake → 30 minutes, 1 hour, 2 hours or Until I turn it off: the computer doesn't sleep and the screen doesn't dim; Off ends it. Never saved, so a restart always starts with it off. Windows `SetThreadExecutionState`, macOS `caffeinate -di`, Linux `systemd-inhibit`. `src-tauri/src/awake.rs` (2 tests). FS-1 skipped by the owner (2026-12-03).
