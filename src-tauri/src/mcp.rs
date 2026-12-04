@@ -1768,11 +1768,22 @@ pub fn pet_waiting(app: AppHandle, mcp: State<'_, Mcp>) -> Vec<waiting::Chat> {
 /// front (A-4). `folder` is empty for a bubble, which only knows the assistant. False when the
 /// window is not known or is gone; the pet then says so.
 #[tauri::command]
-pub fn pet_focus_chat(mcp: State<'_, Mcp>, assistant: String, folder: Option<String>) -> bool {
+pub async fn pet_focus_chat(
+    mcp: State<'_, Mcp>,
+    assistant: String,
+    folder: Option<String>,
+) -> Result<bool, String> {
     let folder = folder.filter(|f| !f.is_empty());
-    mcp.waits
-        .window_of(&assistant, folder.as_deref())
-        .is_some_and(crate::jump::bring_forward)
+    let Some(window) = mcp.waits.window_of(&assistant, folder.as_deref()) else {
+        return Ok(false);
+    };
+    // Off the main thread: bringing a window up shares input with the app in front for a moment,
+    // and if that app is hung the main thread would hang with it (clicks, menus, dashboard).
+    Ok(
+        tauri::async_runtime::spawn_blocking(move || crate::jump::bring_forward(window))
+            .await
+            .unwrap_or(false),
+    )
 }
 
 /// The person pressed a button on a question the pet showed.

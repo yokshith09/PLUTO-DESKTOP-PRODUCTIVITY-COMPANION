@@ -12,6 +12,7 @@ mod count;
 mod devwatch;
 mod earlier_app;
 mod gamemode;
+mod hang;
 mod ipc;
 mod jump;
 mod launch;
@@ -381,6 +382,7 @@ pub fn run() {
             move |invoke| {
                 let label = invoke.message.webview().label().to_owned();
                 let command = invoke.message.command().to_owned();
+                hang::note_command(&command);
                 if !window_policy::allowed(&label, &command) {
                     tracing::warn!(%label, %command, "refused a command from a window that may not use it");
                     invoke.resolver.reject(pluto_core::error::AppError::validation(
@@ -436,6 +438,7 @@ pub fn run() {
             #[cfg(windows)]
             tracking::win::trace::set_folder(&data_dir);
             register_own_windows(app.handle());
+            hang::start(app.handle());
             // An earlier build kept its data in a folder named after its old identifier; copy it
             // across once (never moved, never overwritten) so an update doesn't open empty.
             if own_folder {

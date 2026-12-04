@@ -4,6 +4,9 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Freeze (owner: still frozen in 0.7.3): 0.7.3 does not have the 0.7.4 fix (dashboard rebuilt on the main thread); the 0.7.4 Windows installer had not finished building when the owner tested. Also: jumping to a waiting chat now runs off the main thread (it briefly shares input with the app in front, and a hung app there could freeze Pluto); the guard test now also refuses `bring_forward`/`AttachThreadInput` in synchronous commands. New hang detector: if the main thread doesn't answer for 8 s, the log says so with the last command a window sent. Unverified on Windows.
+- Month calendar: "+N more" opens the 7-day view from that day, where every item shows.
+- CI: the red check on 405dbcf is Cloudflare's "pluto-admin" Workers build; no admin code changed and `wrangler deploy --dry-run` builds it here, so it is on Cloudflare's side (its log needs the Cloudflare dashboard).
 - Tasks page calendar: switch between **7 days** and **Month** (a Sunday-first grid like a wall calendar), with previous/next to move by week or month into any month or year, and Today to come back. Month cells show three items and "+N more". Calendar events load for the shown range. Not in a release yet (owner: no release without asking).
 
 ## [0.7.4] (2026-12-04, draft for the owner's test)

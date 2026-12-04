@@ -18,13 +18,13 @@ export type Span = "week" | "month";
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 /**
- * The days shown: 7 days from today moved by `offset` weeks, or the calendar month `offset` months
+ * The days shown: 7 days from today moved by `offset` days (a week per arrow press), or the calendar month `offset` months
  * from this one laid out from Sunday (owner 2026-12-04: 7-day and month views for every month).
  * `inMonth` is false for the days of the next or last month that fill the first and last week.
  */
 export function spanDays(span: Span, offset: number, today = new Date()): { day: Date; inMonth: boolean }[] {
   const y = today.getFullYear(), m = today.getMonth(), d = today.getDate();
-  if (span === "week") return Array.from({ length: 7 }, (_, i) => ({ day: new Date(y, m, d + offset * 7 + i), inMonth: true }));
+  if (span === "week") return Array.from({ length: 7 }, (_, i) => ({ day: new Date(y, m, d + offset + i), inMonth: true }));
   const first = new Date(y, m + offset, 1);
   const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const cells = Math.ceil((first.getDay() + count) / 7) * 7;
@@ -32,6 +32,13 @@ export function spanDays(span: Span, offset: number, today = new Date()): { day:
     const day = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay() + i);
     return { day, inMonth: day.getMonth() === first.getMonth() };
   });
+}
+
+/** Whole days from `from` to `to` (both taken at midnight). */
+export function daysBetween(from: Date, to: Date): number {
+  const a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  const b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000);
 }
 
 /**
@@ -88,9 +95,9 @@ export function WeekCalendar({ className, large = false, onOpenTask }: { classNa
             <ToggleGroupItem value="week">7 days</ToggleGroupItem>
             <ToggleGroupItem value="month">Month</ToggleGroupItem>
           </ToggleGroup>
-          <button type="button" aria-label={span === "week" ? "Previous 7 days" : "Previous month"} onClick={() => setOffset(offset - 1)} className={navBtn}><ChevronLeft className="size-4" /></button>
+          <button type="button" aria-label={span === "week" ? "Previous 7 days" : "Previous month"} onClick={() => setOffset(offset - (span === "week" ? 7 : 1))} className={navBtn}><ChevronLeft className="size-4" /></button>
           <span className="min-w-28 text-center text-[12px] font-medium tabular-nums" aria-live="polite">{range}</span>
-          <button type="button" aria-label={span === "week" ? "Next 7 days" : "Next month"} onClick={() => setOffset(offset + 1)} className={navBtn}><ChevronRight className="size-4" /></button>
+          <button type="button" aria-label={span === "week" ? "Next 7 days" : "Next month"} onClick={() => setOffset(offset + (span === "week" ? 7 : 1))} className={navBtn}><ChevronRight className="size-4" /></button>
           {offset !== 0 && <button type="button" onClick={() => setOffset(0)} className="rounded-md px-2 py-1 text-[11px] text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Today</button>}
         </div>
       ) : <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><CalendarDays className="size-3.5" />{range}</span>}
@@ -150,7 +157,14 @@ export function WeekCalendar({ className, large = false, onOpenTask }: { classNa
                   );
                 })}
                 {!large && items.length > MAX_PER_DAY && <li className="px-1 text-[11px] text-muted-foreground">+{items.length - MAX_PER_DAY} more</li>}
-                {isMonth && all.length > MAX_PER_DAY && <li className="px-1 text-[11px] text-muted-foreground">+{all.length - MAX_PER_DAY} more</li>}
+                {isMonth && all.length > MAX_PER_DAY && (
+                  <li>
+                    {/* Opens the 7-day view from this day, where every item shows (owner 2026-12-04). */}
+                    <button type="button" onClick={() => { setSpan("week"); setOffset(daysBetween(new Date(), d)); }}
+                      aria-label={`Show all ${all.length} items on ${d.toDateString()}`}
+                      className="rounded px-1 text-[11px] font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">+{all.length - MAX_PER_DAY} more</button>
+                  </li>
+                )}
                 {large && !isMonth && items.length === 0 && <li className="px-1 text-xs text-muted-foreground/70">Free</li>}
               </ul>
             </div>

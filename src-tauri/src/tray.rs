@@ -276,8 +276,15 @@ mod tests {
                     .trim()
                     .to_owned();
                 assert!(
-                    !body.contains("WebviewWindowBuilder") && !body.contains("show_main("),
-                    "{}: synchronous command builds a window: {name}",
+                    ![
+                        "WebviewWindowBuilder",
+                        "show_main(",
+                        "bring_forward",
+                        "AttachThreadInput"
+                    ]
+                    .iter()
+                    .any(|bad| body.contains(bad)),
+                    "{}: synchronous command builds a window or waits on another app: {name}",
                     path.display()
                 );
             }

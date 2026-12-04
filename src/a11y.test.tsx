@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Slider } from "@/components/ui/slider";
@@ -50,5 +50,16 @@ describe("accessibility structure (axe-core)", () => {
     expect(screen.getByRole("list", { name: "Next 7 days" })).toBeTruthy();
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(7);
     expect(await violations(container)).toEqual([]);
+  });
+
+  it("a month with a crowded day: +N more opens that day in the 7-day view", async () => {
+    const { container } = render(wrap(<WeekCalendar large onOpenTask={() => undefined} />));
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    const more = await screen.findAllByRole("button", { name: /^Show all \d+ items on / });
+    expect(await violations(container)).toEqual([]);
+    const day = (more[0]?.getAttribute("aria-label") ?? "").replace(/^Show all \d+ items on /, "");
+    fireEvent.click(more[0] as HTMLElement);
+    expect(screen.getByRole("radio", { name: "7 days" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getAllByRole("listitem")[0]?.getAttribute("aria-label")).toBe(day);
   });
 });
