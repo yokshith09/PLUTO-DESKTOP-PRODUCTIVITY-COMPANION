@@ -89,8 +89,8 @@ describe("website", () => {
     // The landing page gets a pricing section later (owner: "this will be later").
     expect(html).not.toContain('class="prices"');
     expect(pages.features).toContain('id="next"');
-    expect(pages.features).toContain("not in 0.6.0 yet");
-    expect(html).toContain("Not in 0.6.0 yet");
+    expect(pages.features).toContain("New in 0.7.0");
+    expect(html).toContain("New in 0.7.0");
   });
 
   it("offers exactly the app's colours, with the app's default first (owner, 2026-11-20)", () => {

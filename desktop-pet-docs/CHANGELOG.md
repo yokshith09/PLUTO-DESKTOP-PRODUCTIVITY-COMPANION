@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+- Website: "New in 0.7.0" on Home and Features (calendar, Quick Actions, Launch Buddy, quick controls, mute key, clipboard history, keep-awake, game and call mode), approve-from-pet and assistant use on Assistants, 0.7.0 notes on Privacy (calendar download, clipboard, call mode, assistant use), Pricing says not in 0.7.0. Download stays 0.6.2 until 0.7.0 is published. Website tests updated.
+
 ## [0.7.0] (2026-12-04, draft for the owner's test)
 
 P5 and P5b: everything below until 0.6.2. Owner test list: `desktop-pet-docs/RELEASE_0.7.0_TEST.md`.

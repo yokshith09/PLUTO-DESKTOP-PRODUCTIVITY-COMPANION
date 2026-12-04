@@ -512,3 +512,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-04: assistant use panel (item 8); approve-from-pet security design written, waiting for owner (item 9).
 - 2026-12-04: security review; pipe access list, per-window command check, calamine fix, SECURITY.md; approve from the pet built (item 9, both steps). P5b complete apart from owner testing.
 - 2026-12-04: version 0.7.0 (P5 + P5b) for the owner's test; test list RELEASE_0.7.0_TEST.md. Website download links stay on 0.6.2 until 0.7.0 is published.
+- 2026-12-04: website updated for 0.7.0 ("New in 0.7.0" replaces "Coming next"; assistants, privacy and pricing pages); download stays 0.6.2 until 0.7.0 is published. Characters skipped for now (owner); next focus P8 AI, provider decision pending.
