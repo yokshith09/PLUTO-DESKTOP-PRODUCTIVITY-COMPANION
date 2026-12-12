@@ -4,6 +4,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Plan: the owner's list of 24 ideas planned in `ROADMAP_2026-12.md` with feature requests FR-115 to FR-122, phases P5c (updates, shutdown, what's new), P5d (Time tab, tile layout), P5e (developer workspace, credentials), P8 AI additions, P9 online additions, P10 computer use; FEATURE_ROADMAP and MASTER_PLAN updated.
 - Website fixes (owner): the 3D bear is never cut off under the sticky header (it is smaller where its place sits close below it); the pointer-following guide pet works again on desktop; the 3D bear appears sooner (moulding grids made smaller, about half the work; fade-in 0.9 s → 0.2 s).
 - Website hero: the floating tiles (focus time, timer, task, reminder) are gone in the 3D and flat versions; the hero is the headline, the 3D bear and Pluto, with the headline back at full size.
 - Website: the app screen is out of the hero; the 3D bear is rebuilt as a seamless plush toy (moulded surfaces, painted colours, soft crease shading, studio light) instead of joined balls.

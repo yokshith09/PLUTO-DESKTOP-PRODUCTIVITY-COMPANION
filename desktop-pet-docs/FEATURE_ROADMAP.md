@@ -70,7 +70,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-24 | Correct separation of website and app activity | Utilities | Unverified | FM-1 | S | none |
 | FR-25 | Time tab layout fix | Utilities | Planned | FM-1 | S | Needs owner screenshot of the defect |
 | FR-26 | Tab Tantrum, Project Spaces and Focus in full-screen scenarios | Utilities | Planned P4.5 FS-1 (owner 2026-11-02) | FM-4 | L | Open: U-new-8 |
-| FR-27 | Clean shutdown/restart and state preservation | Utilities | Partial | FM-1 | M | none |
+| FR-27 | Clean shutdown/restart and state preservation | Utilities | Partial; planned first in P5c | M-UPD | M | none |
 | FR-28 | Local AI via Ollama | AI | Planned | FM-5 | L | Blocked: U12 |
 | FR-29 | Optional cloud fallback with cost-aware routing | AI | Blocked | FM-11 | L | Blocked: owner + secrets (FR-13) |
 | FR-30 | Computer-Use Assistant (permissions, approved actions, verification) | AI | Blocked | FM-12 | XL | Blocked: safety design + owner approval |
@@ -78,8 +78,8 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-32 | Transparent telemetry (consent, opt-out, retention) | Community | Planned (owner 2026-11-02 allows sending; needs the P9 backend) | FM-9 | L | Blocked: backend; legal |
 | FR-33 | Abuse and duplicate prevention | Community | Blocked | FM-10 | L | Blocked: backend |
 | FR-34 | Product website and downloads | Distribution | Planned | FM-9 | M | Blocked: product name (undecided) |
-| FR-35 | In-app announcements and release notes | Distribution | Planned | FM-2 | M | none |
-| FR-36 | Secure auto-update (integrity, recovery, rollback) | Distribution | Blocked | FM-2 | XL | Blocked: signing certificates (owner) |
+| FR-35 | In-app announcements and release notes | Distribution | Planned (P5c) | M-UPD | M | none |
+| FR-36 | Secure auto-update (integrity, recovery, rollback) | Distribution | Planned (P5c; 2026-12-12: the Tauri updater uses its own update key, so it does not need the code-signing certificate) | M-UPD | L | Owner creates the updater key pair |
 | FR-37 | Keyboard-shortcut master switch (off by default; users enable) | Utilities | Planned | FM-1 | S | Open: D-SHORTCUT-DEFAULT (owner-stated: off) |
 | FR-38 | Meetings redesign (flow the owner finds confusing) | Utilities | Planned (deferred, later phase) | FM-13 (new, deferred) | M | Blocked: D-MEETINGS (owner will define; ask next time) |
 | FR-39 | Personalised 2D character system: built-in characters, sprite/package format, optional personal character | Companion | Research done; detailed specs CH-01…CH-08 in docs/character/CHARACTER_FEATURE_SPECS.md (Planned); build not started | FM-8 | XL | Open: D-GEN, D-UPLOAD, D-FORMAT, D-SIZE, D-RIVE, D-LICENCE, D-CHARS (see docs/archive/CHARACTER_PIPELINE_RESEARCH.md) |
@@ -89,6 +89,14 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-43 | Pop-ups above the pet fixed (owner reversed: they stay, emotes too) | Companion | Planned | FM-V2 | S | Q2 answered |
 | FR-44 | Time tiles resizable and filled | Time | Planned (extends FR-22) | FM-V2 | M | — |
 | FR-114 | Routine tracker: day-to-day progress, routines followed, performance (owner 2026-11-02) | Productivity | Planned (U-8) | UI polish | M | Preview first |
+| FR-115 | Time tab redesign: explainable views (sentence summary, day timeline, focus explained, heatmap, compared with usual, categories, definitions) (owner 2026-12-12) | Time | Planned (P5d) | M-TIME | L | Owner signs off the view list |
+| FR-116 | Adaptive tile layout: resize by corner in grid steps, reorder, pack with no holes (extends FR-22) | Dashboard | Planned (P5d) | M-LAYOUT | M | none |
+| FR-117 | Responsive minimise: tiles shrink in proportion and keep their order; stack in order below a width | Dashboard | Planned (P5d) | M-LAYOUT | M | none |
+| FR-118 | Environment templates: variable names per project, `.env.example`, missing names vs the keys file; never values | Developer | Planned (P5e) | M-DEV1 | M | none |
+| FR-119 | Credential rotation reminders from `# rotate:` dates in the keys file | Developer | Planned (P5e) | M-DEV2 | S | FR-13 |
+| FR-120 | Optional OS keychain storage (Windows Credential Manager, macOS Keychain); Pluto keeps only the entry name | Developer | Later, only if users ask | M-DEV2 | L | Threat model (TR-08); a Mac |
+| FR-121 | GitHub notifications: CI, reviews, merges; the pet reacts; token from the keys file or the GitHub CLI login | Developer | Planned (P5e) | M-DEV3 | L | FR-13 |
+| FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | Blocked (P9) | M-ONLINE | M | Backend; FR-04; FR-33 |
 | FR-113 | Project templates: Developer, Student, Research, Freelance, Personal (owner list 2026-11-02, #31-33) | Productivity | Planned (U-7) | P4.5+ | M | Preview first |
 | FR-45 | Purpose-built date/time picker with presets | UI | Planned | FM-V2 | M | — |
 | FR-46 | Retention and auto-delete (preview, Bin first) | Data | Planned | FM-V2 | M | Q3: Time history + completed tasks |
@@ -434,3 +442,13 @@ Prefer existing plugins and crates over new dependencies; `keyring` crate for FR
 | D-TANTRUM | Tab Tantrum accuracy on Windows without extension | FR-08 |
 | D-TYPES | Project types and unit of "project" | FM-3 |
 | existing | U13, U16 (provisional), U18, U19, U21–U23 in [`DECISIONS.md`](DECISIONS.md) | various |
+
+## 14. Plan of 2026-12-12 (owner's list)
+
+The owner's list of 24 ideas is planned in [`ROADMAP_2026-12.md`](ROADMAP_2026-12.md): phases P5c
+Updates and reliability (FR-27, FR-36, FR-35), P5d Dashboard and Time (FR-115, FR-116, FR-117), P5e
+Developer workspace (FR-14, FR-118, FR-13, FR-119, FR-16 rules first, FR-121, FR-17), then P8 AI
+(FR-28, FR-29, FR-12, FR-15, FR-16 with AI, FR-07), P9 Online (FR-04, FR-122, FR-10 with
+leaderboards) and P10 computer use (FR-30). Milestones M-UPD, M-TIME, M-LAYOUT, M-DEV1–3, M-QR,
+M-AI0, M-ONLINE, M-CU. Credentials: values never in Pluto's database (owner 2026-11-02); OS keychain
+optional and last.

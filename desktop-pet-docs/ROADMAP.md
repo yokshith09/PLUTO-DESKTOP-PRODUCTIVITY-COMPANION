@@ -527,3 +527,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-12: hero without the app screen; plush 3D bear. Next hero elements listed in `WEBSITE_UI_PLAN.md` for the owner to pick.
 - 2026-12-12: hero tiles removed; the hero is headline, 3D bear and Pluto.
 - 2026-12-12: website fixes: bear clear of the header, guide pet back, faster 3D start.
+- 2026-12-12: owner's 24-idea list planned: `ROADMAP_2026-12.md` (P5c, P5d, P5e, additions to P8 and P9, P10).
