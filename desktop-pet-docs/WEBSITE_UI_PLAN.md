@@ -62,6 +62,32 @@ notch and hero visuals, 3D interactive elements; it should grab the users."
 - Phones, reduced motion and no WebGL keep the 2D bears exactly as before.
 - **Video:** waits on a real 10-second capture from the owner's Windows PC (not made here).
 
+## Phase 0d: plush bear, no screen in the hero (2026-12-12, owner: "remove the Pluto screen", "the bear looks AI generated, render it smoothly")
+
+- The app screen is out of the hero (3D and flat fallback); the four live cards float on their own.
+- The bear is rebuilt: body, head and arms are each one seamless surface moulded from a smooth blend
+  of rounded shapes (marching cubes over signed distances), with true-distance normals (no facets),
+  colours painted into the surface (cream muzzle, belly and paw pads, pink inner ears, blush), soft
+  shade baked into creases, a faint fabric grain, and soft studio light (a room environment) with a
+  warm key and a cool rim. Eyes and nose stay glossy, like a plush toy's.
+
+## Next for the hero: elements to bring in (owner to pick)
+
+1. **Pick your companion in the hero**: the same moulding makes 3D Mochi, Pip, Bolt and Ghosty;
+   a small switcher swaps the character on the planet, and the story bear follows the choice.
+2. **Wish on a shooting star**: stars streak past now and then; click one and it turns into a task
+   card that drops into the floating cards ("Make a wish: added to today").
+3. **Drag the sun**: a small sun on the horizon you can drag from dawn to night; the light, sky and
+   the bear follow (stretching at dawn, asleep at night), previewing the day story below.
+4. **Charon and depth**: Charon orbiting behind Pluto, and three layers of stars at real depth for
+   parallax as the mouse moves.
+5. **The bear's corner of Pluto**: a tiny desk, lamp and mug on the horizon; left alone for 10 s the
+   bear sits and types.
+6. **Cards as toys**: the task card flips over to a big check when finished; the timer becomes a
+   small 3D clock ring.
+7. **A satellite with the Download banner** circling Pluto; click it to jump to downloads.
+8. **Atmosphere**: a soft aurora along the horizon and a gentle glow on bright accents.
+
 ## Phase 1: hero that sells in 5 seconds (about 1–2 days)
 
 | Item | Why | Needs |

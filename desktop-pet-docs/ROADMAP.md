@@ -524,3 +524,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-12: website hero stage built (Phase 0 of `WEBSITE_UI_PLAN.md`); Phases 1–3 planned, waiting on the owner's answers.
 - 2026-12-12: website hero in real 3D (Phase 0b of `WEBSITE_UI_PLAN.md`). Checked in Chromium (software WebGL) at 1024, 1440 and 1920; not yet seen on a real GPU or Safari.
 - 2026-12-12: website story bear (Phase 0c of `WEBSITE_UI_PLAN.md`): the 3D bear drops through every section. Checked in Chromium (software WebGL) at 1440×900; not yet on a real GPU or Safari.
+- 2026-12-12: hero without the app screen; plush 3D bear. Next hero elements listed in `WEBSITE_UI_PLAN.md` for the owner to pick.

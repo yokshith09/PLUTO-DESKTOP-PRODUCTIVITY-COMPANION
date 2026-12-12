@@ -447,7 +447,7 @@ html:not(.motion) .orbit-scene { width: 100%; height: auto; display: flex; flex-
   position: absolute; z-index: 2; top: clamp(96px, 13vh, 150px); right: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
   width: min(40vw, 560px); perspective: 1400px; perspective-origin: 40% 30%; pointer-events: none;
 }
-.hs-rig { --rx: 8deg; --ry: -16deg; position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(1deg); transition: transform 60ms linear; }
+.hs-rig { --rx: 8deg; --ry: -16deg; position: relative; aspect-ratio: 1.45; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(1deg); transition: transform 60ms linear; }
 .hs-window {
   margin: 0; border-radius: 14px; overflow: hidden; position: relative; transform: translateZ(0);
   background: oklch(0.17 0.03 var(--gh)); border: 1px solid rgb(255 255 255 / 0.14);

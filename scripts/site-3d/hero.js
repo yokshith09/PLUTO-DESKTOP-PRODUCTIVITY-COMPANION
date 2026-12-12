@@ -11,12 +11,14 @@
 // download button. As you scroll to the next part it drops (or hops back up) to the next place and
 // lands with a puff. The hero also gets the real Today screen as a glass slab and four live cards.
 import {
-  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, CapsuleGeometry, Color, DirectionalLight,
+  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, Color, DirectionalLight,
   DoubleSide, DynamicDrawUsage, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight,
   InstancedMesh, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Object3D, PerspectiveCamera,
-  PlaneGeometry, Points, PointsMaterial, BufferGeometry, Raycaster, Scene, Shape, ShapeGeometry,
+  PlaneGeometry, PMREMGenerator, Points, PointsMaterial, BufferGeometry, Raycaster, Scene, Shape, ShapeGeometry,
   SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
+import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 const hero = document.querySelector(".hero3d");
 const heroBtn = hero?.querySelector(".on-planet");
@@ -47,16 +49,19 @@ async function start() {
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, CAM_Z);
-  scene.add(new HemisphereLight(0xc4d6ff, 0x7a5646, 1.15));
-  const key = new DirectionalLight(0xffe0c2, 2.6); key.position.set(-3, 4, 6); scene.add(key);
-  const rim = new DirectionalLight(0x8fb0ff, 2.2); rim.position.set(3, 2.5, -5); scene.add(rim);
+  // Soft studio light all round (a room reflected in everything), a warm key and a cool rim.
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  scene.add(new HemisphereLight(0xc4d6ff, 0x7a5646, 0.6));
+  const key = new DirectionalLight(0xffe4c8, 2.1); key.position.set(-3, 4, 6); scene.add(key);
+  const rim = new DirectionalLight(0x9db8ff, 1.8); rim.position.set(3, 2.5, -5); scene.add(rim);
 
   let accent = readAccent();
   await Promise.all([
     document.fonts?.load("600 40px Figtree").catch(() => null),
     document.fonts?.load("700 40px Unbounded").catch(() => null),
   ]);
-  const shot = await loadImage("shots/today.webp");
 
   /* ---------- The bear and its shadow ---------- */
   const bear = makeBear();
@@ -65,17 +70,11 @@ async function start() {
   scene.add(shadow); // an ellipse just behind the feet: the camera sees the ground almost edge-on
   const zzz = makeZzz(); scene.add(zzz.group);
 
-  /* ---------- Hero: the app window as a glass slab with the real screen on its face ---------- */
+  /* ---------- Hero: an invisible frame the cards float in (the app screen was taken out, owner 2026-12-12) ---------- */
   const win = new Group(); scene.add(win);
   const tilt = new Group(); win.add(tilt);
-  const W_ASPECT = (shot.height + 64) / shot.width;
+  const W_ASPECT = 0.72;
   const slabMat = new MeshPhysicalMaterial({ color: 0x141a2e, roughness: 0.35, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.15, sheen: 0.4, sheenColor: new Color(0x8fb0ff) });
-  const winFront = new Mesh(roundedPlane(1, W_ASPECT, 0.04), new MeshBasicMaterial({ map: faceTexture(shot), toneMapped: false }));
-  winFront.position.z = 0.032;
-  tilt.add(new Mesh(slab(1, W_ASPECT, 0.045, 0.03), slabMat), winFront);
-  const glow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: radial("rgba(255,255,255,0.9)", "rgba(255,255,255,0)"), color: accent, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.55 }));
-  glow.position.z = -0.6; glow.scale.set(1.9, 1.5, 1);
-  tilt.add(glow);
 
   /* ---------- Hero: four live cards at their own depths ---------- */
   const cards = [];
@@ -94,7 +93,7 @@ async function start() {
     return g;
   };
   let left = 25 * 60 - 1, paused = false;
-  const focus = card("focus", 0.16, -0.45, 0.2, (x) => {
+  const focus = card("focus", -0.08, -0.1, 0.24, (x) => {
     glass(x);
     const p = 1 - left / 1500;
     x.lineWidth = 12; x.lineCap = "round";
@@ -106,7 +105,7 @@ async function start() {
   }, () => { paused = !paused; focus.userData.redraw(); });
   const TASKS = ["Send the project update", "Read chapter 4", "Reply to Sam", "Pay the electricity bill"];
   let ti = 0, done = false, doneAt = 0;
-  const task = card("task", 0.34, 0.27, 0.14, (x) => {
+  const task = card("task", 0.2, 0.14, 0.16, (x) => {
     glass(x);
     x.lineWidth = 6;
     if (done) { x.fillStyle = "#34c27a"; x.beginPath(); x.arc(70, 100, 30, 0, Math.PI * 2); x.fill(); x.strokeStyle = "#fff"; x.beginPath(); x.moveTo(56, 101); x.lineTo(66, 112); x.lineTo(86, 88); x.stroke(); }
@@ -115,7 +114,7 @@ async function start() {
     if (done) { const w = x.measureText(TASKS[ti]).width; x.fillRect(124, 83, w, 3); }
     x.fillStyle = done ? "#6ee7a8" : "#aab4cc"; x.font = "500 28px Figtree, sans-serif"; x.fillText(done ? "Done · nice!" : "Due today · click to finish", 124, 140);
   }, () => finish());
-  const remind = card("remind", 0.4, -0.25, 0.24, (x) => {
+  const remind = card("remind", 0.3, -0.3, 0.12, (x) => {
     glass(x);
     x.fillStyle = css(accent, 1.2); round(x, 34, 56, 88, 88, 22); x.fill();
     x.fillStyle = "#fff"; x.beginPath(); x.arc(78, 94, 18, Math.PI, 0); x.lineTo(96, 116); x.lineTo(60, 116); x.closePath(); x.fill(); x.beginPath(); x.arc(78, 122, 7, 0, Math.PI * 2); x.fill();
@@ -124,7 +123,7 @@ async function start() {
     x.fillStyle = accent.getStyle(); round(x, 486, 66, 124, 68, 18); x.fill();
     x.fillStyle = "#fff"; x.font = "700 30px Figtree, sans-serif"; x.fillText("Join", 516, 111);
   }, () => { remind.userData.lift = 0.9; bear.wave(); });
-  card("time", -0.3, 0.41, 0.1, (x) => {
+  card("time", -0.22, 0.34, 0.08, (x) => {
     glass(x);
     x.fillStyle = "#fff"; x.font = "700 58px Unbounded, sans-serif"; x.fillText("5h 53m", 40, 104);
     x.fillStyle = "#aab4cc"; x.font = "500 28px Figtree, sans-serif"; x.fillText("focused today", 42, 148);
@@ -258,7 +257,6 @@ async function start() {
 
   new MutationObserver(() => {
     accent = readAccent();
-    glow.material.color.copy(accent);
     for (const c of cards) c.userData.redraw();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-colour"] });
 
@@ -363,45 +361,52 @@ async function start() {
 
 /* ======================= The bear, from shapes ======================= */
 function makeBear() {
-  const fur = new MeshPhysicalMaterial({ color: 0xc8874f, roughness: 0.82, sheen: 1, sheenColor: new Color(0xffd6a8), sheenRoughness: 0.45 });
-  const cream = new MeshPhysicalMaterial({ color: 0xf4dcbc, roughness: 0.85, sheen: 0.8, sheenColor: new Color(0xfff1dd), sheenRoughness: 0.5 });
-  const pink = new MeshPhysicalMaterial({ color: 0xf2a6a6, roughness: 0.7 });
-  const dark = new MeshPhysicalMaterial({ color: 0x2a1a14, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 });
+  // Each piece (body, head, arm) is one seamless surface moulded from a smooth blend of rounded
+  // shapes, with its colours (cream muzzle and belly, pink ears, blush) painted into it and soft
+  // shading baked into its creases: a plush toy, not balls stuck together (owner 2026-12-12).
+  const plush = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.92, sheen: 1, sheenColor: new Color(0xffe2c0), sheenRoughness: 0.55, envMapIntensity: 0.5 });
+  const dark = new MeshPhysicalMaterial({ color: 0x24160f, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.4 });
   const white = new MeshBasicMaterial({ color: 0xffffff });
-  const blush = new MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.45, depthWrite: false });
   const ball = new SphereGeometry(1, 40, 28);
   const part = (mat, r, x, y, z, sx, sy, sz, parent) => {
     const m = new Mesh(ball, mat); m.scale.set(r * sx, r * sy, r * sz); m.position.set(x, y, z); parent.add(m); return m;
   };
+  const FUR = [0.76, 0.45, 0.23], CREAM = [0.957, 0.863, 0.737], PINK = [0.95, 0.62, 0.62];
 
   const root = new Group();      // stands at the feet; jumps
   const body = new Group();      // breathes, spins, tumbles
   root.add(body);
-  part(fur, 0.62, 0, 0.74, 0, 1, 1.05, 0.9, body);
-  part(cream, 0.44, 0, 0.68, 0.36, 1, 1.1, 0.5, body);
-  part(fur, 0.12, 0, 0.5, -0.56, 1, 1, 1, body); // tail
-  for (const sx of [-1, 1]) {
-    part(fur, 0.23, sx * 0.29, 0.13, 0.12, 1, 0.68, 1.3, body);
-    part(cream, 0.12, sx * 0.29, 0.13, 0.4, 1, 1.05, 0.35, body);
-  }
+  body.add(new Mesh(sculpt((x, y, z) => {
+    let d = ell(x, y - 0.74, z, 0.62, 0.66, 0.56);
+    d = smin(d, ell(x, y - 0.66, z - 0.2, 0.44, 0.5, 0.34), 0.12);                       // round belly
+    d = smin(d, ell(Math.abs(x) - 0.29, y - 0.14, z - 0.14, 0.24, 0.17, 0.3), 0.14);    // feet
+    return smin(d, ell(x, y - 0.5, z + 0.56, 0.13, 0.13, 0.13), 0.08);                  // tail
+  }, (x, y, z) => {
+    const belly = 1 - smooth(0.85, 1.05, len3(x / 0.4, (y - 0.68) / 0.46, Math.max(0, 0.6 - z) / 0.42));
+    const pad = z > 0.32 && y < 0.3 ? 1 - smooth(0.8, 1, len3((Math.abs(x) - 0.29) / 0.13, (y - 0.13) / 0.12, 0)) : 0;
+    return mixc(FUR, CREAM, Math.max(belly, pad));
+  }, [0, 0.62, 0], 0.86, 64), plush));
   // Arms on shoulder pivots: rotation.z lifts them sideways, rotation.x brings them forward.
+  const armGeo = sculpt((x, y, z) => smin(capsule(x, y, z, 0, -0.05, 0, 0, -0.42, 0.02, 0.155), ell(x, y + 0.46, z - 0.05, 0.13, 0.12, 0.12), 0.06),
+    (x, y, z) => mixc(FUR, CREAM, y < -0.44 && z > 0.06 ? 1 - smooth(0.6, 1, len3(x / 0.1, (y + 0.48) / 0.08, 0)) : 0), [0, -0.24, 0.02], 0.36, 40);
   const arms = [-1, 1].map((sx) => {
     const pivot = new Group(); pivot.position.set(sx * 0.5, 1.06, 0.06);
-    const arm = new Mesh(new CapsuleGeometry(0.15, 0.34, 8, 20), fur);
-    arm.position.set(0, -0.24, 0); pivot.add(arm);
-    part(cream, 0.09, 0, -0.46, 0.08, 1, 1, 0.6, pivot);
+    pivot.add(new Mesh(armGeo, plush));
     body.add(pivot);
     return pivot;
   });
   const head = new Group(); head.position.set(0, 1.58, 0); body.add(head);
-  part(fur, 0.62, 0, 0, 0, 1.08, 0.94, 0.95, head);
-  for (const sx of [-1, 1]) {
-    part(fur, 0.22, sx * 0.47, 0.5, -0.05, 1, 1, 0.75, head);
-    part(pink, 0.13, sx * 0.47, 0.5, 0.06, 1, 1, 0.4, head);
-    part(blush, 0.1, sx * 0.38, -0.1, 0.5, 1.3, 0.8, 0.25, head);
-  }
-  part(cream, 0.27, 0, -0.12, 0.5, 1.2, 0.85, 0.85, head);
-  part(dark, 0.085, 0, -0.03, 0.73, 1.3, 0.9, 0.9, head);
+  head.add(new Mesh(sculpt((x, y, z) => {
+    let d = ell(x, y, z, 0.67, 0.58, 0.59);
+    d = smin(d, ell(Math.abs(x) - 0.47, y - 0.5, z + 0.05, 0.23, 0.23, 0.15), 0.09);   // ears
+    return smin(d, ell(x, y + 0.12, z - 0.46, 0.32, 0.23, 0.23), 0.1);                 // muzzle
+  }, (x, y, z) => {
+    const muzzle = 1 - smooth(0.92, 1.12, len3(x / 0.32, (y + 0.12) / 0.23, Math.max(0, 0.46 - z) / 0.23));
+    const ear = z > -0.04 ? 1 - smooth(0.55, 0.85, len3((Math.abs(x) - 0.47) / 0.2, (y - 0.5) / 0.2, 0)) : 0;
+    const cheek = z > 0.3 ? (1 - smooth(0.3, 1, len3((Math.abs(x) - 0.38) / 0.12, (y + 0.08) / 0.08, 0))) * 0.45 : 0;
+    return mixc(mixc(mixc(FUR, CREAM, muzzle), PINK, ear), [1, 0.56, 0.62], cheek);
+  }, [0, 0.1, 0], 0.82, 72), plush));
+  part(dark, 0.085, 0, -0.03, 0.66, 1.3, 0.9, 0.9, head);
   const eyes = [-1, 1].map((sx) => {
     const g = new Group(); g.position.set(sx * 0.22, 0.1, 0.52); head.add(g);
     part(dark, 0.085, 0, 0, 0, 1, 1.1, 0.8, g);
@@ -410,7 +415,7 @@ function makeBear() {
   });
   const smile = new TorusGeometry(0.045, 0.012, 8, 20, Math.PI);
   for (const sx of [-1, 1]) {
-    const m = new Mesh(smile, dark); m.position.set(sx * 0.045, -0.15, 0.7); m.rotation.z = Math.PI; head.add(m);
+    const m = new Mesh(smile, dark); m.position.set(sx * 0.045, -0.15, 0.69); m.rotation.z = Math.PI; head.add(m);
   }
 
   const me = { root, air: 0, spin: 0, spinTarget: 0, release: 0, flying: -1 };
@@ -517,6 +522,58 @@ function makeZzz() {
   };
 }
 
+/* ======================= Moulding: signed distances to a smooth surface ======================= */
+const len3 = (a, b, c) => Math.sqrt(a * a + b * b + c * c);
+const smooth = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+const mixc = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+/** Distance to an ellipsoid (a close bound, fine for shading and meshing). */
+function ell(x, y, z, a, b, c) { const k0 = len3(x / a, y / b, z / c), k1 = len3(x / (a * a), y / (b * b), z / (c * c)); return k1 === 0 ? -Math.min(a, b, c) : (k0 * (k0 - 1)) / k1; }
+function capsule(x, y, z, ax, ay, az, bx, by, bz, r) {
+  const px = x - ax, py = y - ay, pz = z - az, dx = bx - ax, dy = by - ay, dz = bz - az;
+  const h = Math.min(1, Math.max(0, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz)));
+  return len3(px - dx * h, py - dy * h, pz - dz * h) - r;
+}
+/** Smooth union: the two shapes melt into each other over about k. */
+function smin(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
+/**
+ * Mould a surface: sample the distance on a res³ grid in a cube (centre, half size), take the zero
+ * surface with marching cubes, then give every vertex its normal from the true distance (smooth
+ * shading, no facets), its painted colour, and soft shade where the surface folds in.
+ */
+function sculpt(sdf, paint, centre, half, res) {
+  const mc = new MarchingCubes(res, new MeshBasicMaterial(), false, false, 120000);
+  mc.isolation = 0;
+  const f = mc.field, hs = mc.halfsize, n = mc.size;
+  for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    f[i + j * n + k * n * n] = -sdf(centre[0] + ((i - hs) / hs) * half, centre[1] + ((j - hs) / hs) * half, centre[2] + ((k - hs) / hs) * half);
+  }
+  mc.update();
+  const count = mc.count, src = mc.positionArray;
+  const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), col = new Float32Array(count * 3);
+  const e = 0.004;
+  for (let v = 0; v < count; v++) {
+    const x = centre[0] + src[v * 3] * half, y = centre[1] + src[v * 3 + 1] * half, z = centre[2] + src[v * 3 + 2] * half;
+    pos.set([x, y, z], v * 3);
+    let nx = sdf(x + e, y, z) - sdf(x - e, y, z), ny = sdf(x, y + e, z) - sdf(x, y - e, z), nz = sdf(x, y, z + e) - sdf(x, y, z - e);
+    const l = len3(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    nor.set([nx, ny, nz], v * 3);
+    // Soft shade in creases: how far the surface stays clear of itself a little way out.
+    let occ = 0;
+    for (const s of [0.05, 0.1, 0.18]) occ += Math.min(1, Math.max(0, sdf(x + nx * s, y + ny * s, z + nz * s) / s));
+    const shade = 0.62 + 0.38 * (occ / 3);
+    const c = paint(x, y, z).map((u) => (u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4)); // painted in sRGB, lit in linear
+    const grain = 1 + (Math.sin(x * 91 + y * 57) * Math.sin(z * 73 + x * 39)) * 0.025; // a faint fabric grain
+    col.set([c[0] * shade * grain, c[1] * shade * grain, c[2] * shade * grain], v * 3);
+  }
+  mc.geometry.dispose();
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new Float32BufferAttribute(nor, 3));
+  g.setAttribute("color", new Float32BufferAttribute(col, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+
 /* ======================= Helpers ======================= */
 function roundedShape(w, h, r) {
   const s = new Shape(), x = -w / 2, y = -h / 2;
@@ -537,20 +594,6 @@ function roundedPlane(w, h, r) {
   for (let i = 0; i < pos.count; i++) uv.push((pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
   g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   return g;
-}
-function loadImage(src) {
-  return new Promise((ok, fail) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = fail; i.src = src; });
-}
-/** The window's face: a title bar drawn crisp, then the real screenshot. */
-function faceTexture(img) {
-  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height + 64;
-  const x = c.getContext("2d");
-  x.fillStyle = "#171d31"; x.fillRect(0, 0, c.width, 64);
-  ["#ff6159", "#ffbd2e", "#28c941"].forEach((col, i) => { x.fillStyle = col; x.beginPath(); x.arc(36 + i * 30, 32, 9, 0, Math.PI * 2); x.fill(); });
-  x.fillStyle = "#c8d0e3"; x.font = "700 26px Unbounded, sans-serif"; x.textAlign = "center"; x.fillText("Pluto · Today", c.width / 2, 42);
-  x.drawImage(img, 0, 64);
-  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
-  return t;
 }
 function radial(inner, outer) {
   const c = document.createElement("canvas"); c.width = c.height = 128;

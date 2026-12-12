@@ -172,7 +172,6 @@
     const stage = $(".hero-stage");
     if (!stage) return;
     const rig = stage.querySelector(".hs-rig");
-    const win = stage.querySelector(".hs-window");
     const clock = stage.querySelector(".hs-clock");
     const ring = stage.querySelector(".hs-ring-on");
     const task = stage.querySelector(".hs-task");
@@ -209,7 +208,6 @@
       x += (tx - x) * 0.08; y += (ty - y) * 0.08;
       rig.style.setProperty("--rx", `${8 - y * 9}deg`);
       rig.style.setProperty("--ry", `${-16 + x * 14}deg`);
-      win.style.setProperty("--sheen", `${80 - x * 40}%`);
       raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(step) : 0;
     };
     addEventListener("pointermove", (e) => {
