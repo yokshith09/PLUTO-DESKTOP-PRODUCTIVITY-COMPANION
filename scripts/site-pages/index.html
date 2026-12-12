@@ -11,6 +11,30 @@
         </div>
         <p class="fine">Free. Version 0.6.2. No account.<span data-installs="{{COUNTER}}/v1/public/installs" hidden></span></p>
       </div>
+      <!-- The app floating above Pluto: a tilted window with live pieces at different depths (moves with the pointer) -->
+      <div class="hero-stage" aria-hidden="true">
+        <div class="hs-rig">
+          <figure class="hs-window">
+            <div class="window-bar"><span></span><span></span><span></span><b>Pluto · Today</b></div>
+            <img src="shots/today.webp" alt="" width="1600" height="1031" decoding="async" fetchpriority="high">
+            <i class="hs-sheen"></i>
+          </figure>
+          <div class="hs-chip hs-focus" style="--z:140px;--d:0s">
+            <svg viewBox="0 0 44 44" class="hs-ring"><circle cx="22" cy="22" r="19" /><circle cx="22" cy="22" r="19" class="hs-ring-on" /></svg>
+            <span><b class="hs-clock">24:59</b><i>Focus · the essay</i></span>
+          </div>
+          <div class="hs-chip hs-task" style="--z:90px;--d:-1.4s">
+            <span class="hs-check"></span><span><b class="hs-task-t">Send the project update</b><i class="hs-task-s">Due today</i></span>
+          </div>
+          <div class="hs-chip hs-remind" style="--z:170px;--d:-2.6s">
+            <span class="hs-bell"></span><span><b>Standup in 5 min</b><i>From your calendar</i></span><em>Join</em>
+          </div>
+          <div class="hs-chip hs-time" style="--z:60px;--d:-0.7s">
+            <span><b>5h 53m</b><i>focused today</i></span>
+            <svg viewBox="0 0 80 28" class="hs-spark"><polyline points="0,22 10,18 20,20 30,10 40,14 50,6 60,9 70,4 80,7" /></svg>
+          </div>
+        </div>
+      </div>
       <button class="on-planet" type="button" aria-label="Pluto the bear. Click to say hello." data-guide="Hover me: today at a glance, like in the app"><span class="sprite-lg" aria-hidden="true"></span><span class="hello" role="status" aria-live="polite"></span></button>
       <a class="scroll-cue" href="#scatter">See how it helps</a>
     </section>

@@ -4,6 +4,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Website hero: the real Today screen as a tilted glass window floating above Pluto (CSS 3D, follows the mouse), with a live focus timer, a task that ticks itself off while the bear jumps, a meeting reminder and the day's focus time at their own depths; still with reduced motion; headline smaller beside it. Plan for the rest: `WEBSITE_UI_PLAN.md`.
 - Freeze (owner: still frozen in 0.7.3): 0.7.3 does not have the 0.7.4 fix (dashboard rebuilt on the main thread); the 0.7.4 Windows installer had not finished building when the owner tested. Also: jumping to a waiting chat now runs off the main thread (it briefly shares input with the app in front, and a hung app there could freeze Pluto); the guard test now also refuses `bring_forward`/`AttachThreadInput` in synchronous commands. New hang detector: if the main thread doesn't answer for 8 s, the log says so with the last command a window sent. Unverified on Windows.
 - Month calendar: "+N more" opens the 7-day view from that day, where every item shows.
 - CI: the red check on 405dbcf is Cloudflare's "pluto-admin" Workers build; no admin code changed and `wrangler deploy --dry-run` builds it here, so it is on Cloudflare's side (its log needs the Cloudflare dashboard).

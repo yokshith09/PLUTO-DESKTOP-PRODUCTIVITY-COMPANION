@@ -231,4 +231,17 @@ describe("website", () => {
     expect(release).toContain("Pluto-Windows-Setup.exe");
     expect(release).toContain("Pluto-macOS.dmg");
   });
+  it("hero stage: the real Today screen in 3D, hidden from screen readers, still for reduced motion, tilt only with a mouse (owner 2026-12-12)", () => {
+    const stage = between(html, '<div class="hero-stage"', '<button class="on-planet"');
+    expect(stage).toContain('aria-hidden="true"');
+    expect(stage).toContain('src="shots/today.webp"');
+    expect(existsSync(site("shots/today.webp"))).toBe(true);
+    const fn = between(js, "function heroStage", "/* ---------- \"Your day");
+    expect(fn).toContain("if (still.matches)");
+    expect(fn.indexOf("if (still.matches)")).toBeLessThan(fn.indexOf("setInterval"));
+    expect(fn).toContain('matchMedia("(pointer: fine)")');
+    expect(css).toMatch(/\.motion \.hs-chip \{ animation/);
+    expect(css).not.toMatch(/^\.hs-chip \{[^}]*animation/m);
+  });
 });
+
