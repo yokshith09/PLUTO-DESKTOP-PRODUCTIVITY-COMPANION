@@ -351,11 +351,11 @@ Commands are the repo's real ones: `cargo test --workspace`, `pnpm test`, `pnpm 
 | FR-10 | Owner request (inventory §1.2) | FM-10 | T-10-01…01 | Blocked |
 | FR-11 | Owner request (inventory §1.3) | FM-3 | T-11-01…02 | Planned |
 | FR-12 | Owner request (inventory §1.3) | FM-5 | T-12-01…01 | Planned |
-| FR-13 | Credential vault with values (owner 2026-12-12, replaces the keys-file design of 2026-11-02): values encrypted (XChaCha20-Poly1305) in a separate `vault.bin`, never in `pluto.db`; vault key in Windows Credential Manager / macOS Keychain; optional password (Argon2id); auto-lock; reveal/copy only from the main window; clipboard cleared after 30 s; canary tests | Developer | Planned (P5e) | M-VAULT | L | Threat model (TR-08); a Mac for Keychain |
+| FR-13 | Owner request (inventory §1.3) | FM-6 | T-13-01…04 | Planned (P5e, vault with values) |
 | FR-14 | Owner request (inventory §1.3) | FM-3 | T-14-01…01 | Planned |
 | FR-15 | Owner request (inventory §1.3) | FM-5 | T-15-01…01 | Planned |
-| FR-16 | Owner request (inventory §1.3) | FM-5 | Held until AI (owner 2026-12-12) | Planned |
-| FR-17 | Owner request (inventory §1.4) | FM-7 | Parked (2026-12-12): recommend dropping; owner to decide | Planned |
+| FR-16 | Owner request (inventory §1.3) | FM-5 | T-16-01…01 | Held until AI |
+| FR-17 | Owner request (inventory §1.4) | FM-7 | T-17-01…02 | Parked |
 | FR-18 | Owner request (inventory §1.4) | FM-7 | T-18-01…01 | Planned |
 | FR-19 | Owner request (inventory §1.4) | FM-0 | T-19-01…03 | Unverified |
 | FR-20 | Owner request (inventory §1.4) | FM-1 | T-20-01…01 | Partial |
