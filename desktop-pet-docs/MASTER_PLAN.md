@@ -434,6 +434,8 @@ Grouped because items 6 and 7 are operating-system code that only the owner can 
 
 ## P8 — AI (on hold: you pick the provider)
 
+**Plan and research: [`AI_PLAN.md`](AI_PLAN.md)** (2026-12-12): milestones M-AI0 spike → M-AI5, Pluto Cloud in P9; first feature Ask Pluto (FR-124).
+
 FR-75 talk to your pet (chat, and voice by reusing P6) · M5 writing and prompt helper · M7 meeting summaries · quiz from notes · FR-12 study companion · FR-16 error translator · FR-80 AI Pet Studio (photo or idea to pet; also needs the personal-character rules decided).
 **The decision that unlocks it:** a local model (private, free to you, uses your PC; about a day of spike work first) or your own provider key (better quality, text leaves the PC). "We never pay" is recorded.
 

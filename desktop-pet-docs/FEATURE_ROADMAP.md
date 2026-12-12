@@ -97,6 +97,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-120 | OS keychain storage | Developer | Merged into FR-13 (2026-12-12) | — | — | — |
 | FR-121 | GitHub notifications | Developer | Removed by the owner (2026-12-12) | — | — | — |
 | FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | Blocked (P9) | M-ONLINE | M | Backend; FR-04; FR-33 |
+| FR-124 | Ask Pluto: a typed sentence becomes a task, reminder or event ("remind me to submit lab Friday 5pm"); AI proposes, you confirm; a parser without AI stays as the fallback (AI_PLAN.md §5) | AI | Planned (P8, first AI feature) | M-AI3 | M | M-AI1 foundations |
 | FR-123 | Phone ↔ PC file transfer over the local Wi-Fi: QR pairing, page served by Pluto (no phone app, no cloud), one-time code, listens only while open (owner 2026-12-12; was "LAN mode" in P7) | Utilities | Planned (P5f) | M-SHARE | L | Test phones (Android, iPhone) |
 | FR-113 | Project templates: Developer, Student, Research, Freelance, Personal (owner list 2026-11-02, #31-33) | Productivity | Planned (U-7) | P4.5+ | M | Preview first |
 | FR-45 | Purpose-built date/time picker with presets | UI | Planned | FM-V2 | M | — |

@@ -4,6 +4,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Plan: AI in Pluto researched and planned in `AI_PLAN.md`: local model through a llama.cpp sidecar downloaded on first use (Ollama used if present), your own key, Pluto Cloud later in P9; AI reuses the MCP read/write functions with writes as proposals; privacy rules; feature order starting with Ask Pluto (FR-124); milestones M-AI0 to M-AI5; cost estimate for a paid plan.
 - Plan revised (owner): credential vault keeps values, encrypted in a separate file with the key in the OS keychain (FR-13); old P5d removed, only rich Time analytics stays (FR-115); error translator held until AI; GitHub notifications removed; QR scanner parked; phone ↔ PC file transfer planned (FR-123, P5f).
 - Plan: the owner's list of 24 ideas planned in `ROADMAP_2026-12.md` with feature requests FR-115 to FR-122, phases P5c (updates, shutdown, what's new), P5d (Time tab, tile layout), P5e (developer workspace, credentials), P8 AI additions, P9 online additions, P10 computer use; FEATURE_ROADMAP and MASTER_PLAN updated.
 - Website fixes (owner): the 3D bear is never cut off under the sticky header (it is smaller where its place sits close below it); the pointer-following guide pet works again on desktop; the 3D bear appears sooner (moulding grids made smaller, about half the work; fade-in 0.9 s → 0.2 s).

@@ -106,6 +106,9 @@ Milestone **M-SHARE** (L). This was "LAN mode" in P7 Reach; it moves here.
 | FR-15 | Presentation practice: timing per slide (works without AI), practice questions with AI |
 | FR-16 | Coding error translator: **held until AI** (owner 2026-12-12), then known-error rules and AI together |
 | FR-07 | Prompt improvement with the project's context |
+| FR-124 | Ask Pluto: sentence → task, reminder or event (first AI feature) |
+
+Full research, architecture, privacy rules, costs and milestones: [`AI_PLAN.md`](AI_PLAN.md).
 
 ## P9 — Online (server, accounts and privacy statement first)
 
