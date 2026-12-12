@@ -94,9 +94,14 @@ async function start() {
   /* ---------- The story: which place the bear is at, and the drop between places ---------- */
   let active = null, flight = null;
   const bearAt = { x: 0, y: 0, px: 160 }; // screen pixels: feet, and height
+  const topBar = document.querySelector(".top");
   const targetOf = (stop) => {
     const r = stop.el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.bottom - stop.lift, px: stop.size(r, H), r };
+    const y = r.bottom - stop.lift;
+    // Never under the sticky header: where its place is close below it, the bear is smaller so its
+    // ears clear the header (owner 2026-12-12: it was cut in half at the top of the screen).
+    const room = y - (topBar ? topBar.getBoundingClientRect().bottom : 0) - 10;
+    return { x: r.left + r.width / 2, y, px: Math.min(stop.size(r, H), Math.max(64, room)), r };
   };
   function chooseStop() {
     // The place whose bear is nearest the middle of the screen, among those on screen.
@@ -283,10 +288,10 @@ function makeBear() {
     const belly = 1 - smooth(0.85, 1.05, len3(x / 0.4, (y - 0.68) / 0.46, Math.max(0, 0.6 - z) / 0.42));
     const pad = z > 0.32 && y < 0.3 ? 1 - smooth(0.8, 1, len3((Math.abs(x) - 0.29) / 0.13, (y - 0.13) / 0.12, 0)) : 0;
     return mixc(FUR, CREAM, Math.max(belly, pad));
-  }, [0, 0.62, 0], 0.86, 64), plush));
+  }, [0, 0.62, 0], 0.86, 50), plush));
   // Arms on shoulder pivots: rotation.z lifts them sideways, rotation.x brings them forward.
   const armGeo = sculpt((x, y, z) => smin(capsule(x, y, z, 0, -0.05, 0, 0, -0.42, 0.02, 0.155), ell(x, y + 0.46, z - 0.05, 0.13, 0.12, 0.12), 0.06),
-    (x, y, z) => mixc(FUR, CREAM, y < -0.44 && z > 0.06 ? 1 - smooth(0.6, 1, len3(x / 0.1, (y + 0.48) / 0.08, 0)) : 0), [0, -0.24, 0.02], 0.36, 40);
+    (x, y, z) => mixc(FUR, CREAM, y < -0.44 && z > 0.06 ? 1 - smooth(0.6, 1, len3(x / 0.1, (y + 0.48) / 0.08, 0)) : 0), [0, -0.24, 0.02], 0.36, 30);
   const arms = [-1, 1].map((sx) => {
     const pivot = new Group(); pivot.position.set(sx * 0.5, 1.06, 0.06);
     pivot.add(new Mesh(armGeo, plush));
@@ -303,7 +308,7 @@ function makeBear() {
     const ear = z > -0.04 ? 1 - smooth(0.55, 0.85, len3((Math.abs(x) - 0.47) / 0.2, (y - 0.5) / 0.2, 0)) : 0;
     const cheek = z > 0.3 ? (1 - smooth(0.3, 1, len3((Math.abs(x) - 0.38) / 0.12, (y + 0.08) / 0.08, 0))) * 0.45 : 0;
     return mixc(mixc(mixc(FUR, CREAM, muzzle), PINK, ear), [1, 0.56, 0.62], cheek);
-  }, [0, 0.1, 0], 0.82, 72), plush));
+  }, [0, 0.1, 0], 0.82, 56), plush));
   part(dark, 0.085, 0, -0.03, 0.66, 1.3, 0.9, 0.9, head);
   const eyes = [-1, 1].map((sx) => {
     const g = new Group(); g.position.set(sx * 0.22, 0.1, 0.52); head.add(g);

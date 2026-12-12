@@ -935,10 +935,9 @@ html:not(.guided) .guide { display: none; }
    page; a 3D bear takes the place of each 2D bear in the story and drops from one to the next as you
    scroll. It fades in once its first frame is drawn; phones, reduced motion and no WebGL keep the 2D
    bears. The canvas never takes clicks: the page under it does, and the script reads the pointer. */
-.story-three { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45; pointer-events: none; opacity: 0; transition: opacity 900ms ease; }
+.story-three { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45; pointer-events: none; opacity: 0; transition: opacity 200ms ease; }
 .story-on .story-three { opacity: 1; }
 .story-on .on-planet .sprite-lg, .story-on .gather-pet, .story-on #pet, .story-on .day-pet, .story-on .moon-sprite, .story-on .finale-pet { opacity: 0 !important; }
-.story-on .guide { opacity: 0 !important; }
 .three-on .hello { bottom: clamp(160px, 21vh, 220px); }
 .over-bear, .over-bear * { cursor: grab !important; }
 @media (max-width: 860px) { .story-three { display: none; } }

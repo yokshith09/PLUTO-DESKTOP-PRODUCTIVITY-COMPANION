@@ -526,3 +526,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-12: website story bear (Phase 0c of `WEBSITE_UI_PLAN.md`): the 3D bear drops through every section. Checked in Chromium (software WebGL) at 1440×900; not yet on a real GPU or Safari.
 - 2026-12-12: hero without the app screen; plush 3D bear. Next hero elements listed in `WEBSITE_UI_PLAN.md` for the owner to pick.
 - 2026-12-12: hero tiles removed; the hero is headline, 3D bear and Pluto.
+- 2026-12-12: website fixes: bear clear of the header, guide pet back, faster 3D start.

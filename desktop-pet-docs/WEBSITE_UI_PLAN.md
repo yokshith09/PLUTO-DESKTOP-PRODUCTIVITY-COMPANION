@@ -57,8 +57,7 @@ notch and hero visuals, 3D interactive elements; it should grab the users."
   13:00, writes at 17:30 and sleeps with floating Zzz at 22:00; balances on the Companion moon in
   the orbit; waves beside the last Download button.
 - Click it anywhere to wave (the hero and Try-it bubbles still answer), drag it to spin; it looks
-  toward the pointer from wherever it stands. The pointer-following guide pet steps aside while the
-  story bear is on (desktop only).
+  toward the pointer from wherever it stands. The pointer-following guide pet stays on as well (owner asked for it back).
 - Phones, reduced motion and no WebGL keep the 2D bears exactly as before.
 - **Video:** waits on a real 10-second capture from the owner's Windows PC (not made here).
 
