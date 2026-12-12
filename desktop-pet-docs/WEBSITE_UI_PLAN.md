@@ -46,6 +46,22 @@ notch and hero visuals, 3D interactive elements; it should grab the users."
 - **Dust drifting in the light**; the colour picker recolours the glow and cards live.
 - The flat CSS stage stays as the fallback on phones, reduced motion and no WebGL.
 
+## Phase 0c: the story bear, built 2026-12-12 (owner: "keep the bear that tells the story of Pluto", "bear drop from above to below")
+
+- One 3D bear for the whole page instead of six separate 2D bears. It stands on Pluto in the hero,
+  then drops (a little hop, a fall with arms up and one turn, a squash and a puff of dust on landing)
+  to each next part as you scroll, and hops back up when you scroll back.
+- Its part in each section: gathers the scattered notes into the window (arms up, jumps when they
+  land); sits by the Try-it list and jumps for each ticked task, with confetti when all are done;
+  in the day it stretches at 08:30, types at 10:00, looks at the screen with a paw at its chin at
+  13:00, writes at 17:30 and sleeps with floating Zzz at 22:00; balances on the Companion moon in
+  the orbit; waves beside the last Download button.
+- Click it anywhere to wave (the hero and Try-it bubbles still answer), drag it to spin; it looks
+  toward the pointer from wherever it stands. The pointer-following guide pet steps aside while the
+  story bear is on (desktop only).
+- Phones, reduced motion and no WebGL keep the 2D bears exactly as before.
+- **Video:** waits on a real 10-second capture from the owner's Windows PC (not made here).
+
 ## Phase 1: hero that sells in 5 seconds (about 1–2 days)
 
 | Item | Why | Needs |

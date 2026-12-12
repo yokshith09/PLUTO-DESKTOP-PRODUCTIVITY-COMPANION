@@ -987,16 +987,16 @@ html:not(.guided) .guide { display: none; }
 .pet-card-web .pc-tasks li { padding: 4px 7px; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .pet-card-web { transition: none; } }
 
-/* 1c. The hero in real 3D (hero-3d.js, owner 2026-12-12): the canvas fades in over the flat stage
-   once its first frame is drawn; phones, reduced motion and no WebGL keep the flat stage. */
-.hero-three { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; opacity: 0; transition: opacity 900ms ease; }
-@media (min-width: 861px) {
-  .three-on .hero-three { opacity: 1; }
-  .three-on .hero-stage { opacity: 0; visibility: hidden; transition: opacity 600ms ease, visibility 0s 600ms; }
-  .three-on .on-planet { pointer-events: none; }
-  .three-on .hero3d-copy { pointer-events: none; } .three-on .hero3d-copy > * { pointer-events: auto; }
-  .three-on .on-planet .sprite-lg { visibility: hidden; }
-  .three-on .hello { bottom: calc(var(--bear-h, 210px) + 6px); }
-}
-@media (max-width: 860px) { .hero-three { display: none; } }
-@media (min-width: 861px) { .hero-3d-in .guide { opacity: 0 !important; } }
+/* 1c. The story bear in real 3D (hero-3d.js, owner 2026-12-12): one fixed see-through canvas over the
+   page; a 3D bear takes the place of each 2D bear in the story and drops from one to the next as you
+   scroll. It fades in once its first frame is drawn; phones, reduced motion and no WebGL keep the 2D
+   bears. The canvas never takes clicks: the page under it does, and the script reads the pointer. */
+.story-three { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45; pointer-events: none; opacity: 0; transition: opacity 900ms ease; }
+.story-on .story-three { opacity: 1; }
+.three-on .hero-stage { opacity: 0; visibility: hidden; transition: opacity 600ms ease, visibility 0s 600ms; }
+.story-on .on-planet .sprite-lg, .story-on .gather-pet, .story-on #pet, .story-on .day-pet, .story-on .moon-sprite, .story-on .finale-pet { opacity: 0 !important; }
+.story-on .guide { opacity: 0 !important; }
+.three-on .hello { bottom: clamp(160px, 21vh, 220px); }
+.over-bear, .over-bear * { cursor: grab !important; }
+.over-card, .over-card * { cursor: pointer !important; }
+@media (max-width: 860px) { .story-three { display: none; } }

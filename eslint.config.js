@@ -39,7 +39,7 @@ export default tseslint.config(
       globals: {
         document: "readonly", window: "readonly", performance: "readonly", requestAnimationFrame: "readonly", console: "readonly",
         addEventListener: "readonly", innerHeight: "readonly", innerWidth: "readonly", scrollY: "readonly", devicePixelRatio: "readonly",
-        MutationObserver: "readonly", IntersectionObserver: "readonly", Image: "readonly", getComputedStyle: "readonly",
+        MutationObserver: "readonly", IntersectionObserver: "readonly", Image: "readonly", getComputedStyle: "readonly", matchMedia: "readonly",
       },
     },
   },

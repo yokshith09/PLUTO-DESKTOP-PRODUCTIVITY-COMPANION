@@ -248,13 +248,29 @@ describe("website", () => {
     const bundle = read("hero-3d.js");
     expect(bundle.length).toBeLessThan(700_000);
     expect(bundle).toContain("@license"); // three.js's MIT notice kept
-    expect(bundle).toContain("hero-3d-in"); // built from scripts/site-3d/hero.js (pnpm site:3d)
+    expect(bundle).toContain("story-on"); // built from scripts/site-3d/hero.js (pnpm site:3d)
     expect(all).not.toContain('src="hero-3d.js"'); // never on the critical path
     const loader = between(js, "The hero in real 3D", "Promise.all([fetch");
     expect(loader).toContain('import("./hero-3d.js")');
     for (const gate of ["!still.matches", "(min-width: 861px)", "saveData", "webgl2"]) expect(loader).toContain(gate);
-    expect(css).toMatch(/@media \(max-width: 860px\) \{ \.hero-three \{ display: none; \} \}/);
+    expect(css).toMatch(/@media \(max-width: 860px\) \{ \.story-three \{ display: none; \} \}/);
+    expect(css).toMatch(/\.story-three \{[^}]*pointer-events: none/); // never takes the page's clicks
     expect(read("_headers")).toContain("script-src 'self'");
+  });
+  it("story bear: every place it stands is a 2D bear that is really on the home page, in story order (owner 2026-12-12)", () => {
+    const src = readFileSync(resolve(root, "scripts/site-3d/hero.js"), "utf8");
+    const sels = [...between(src, "const STOPS = [", "];").matchAll(/sel: "([^"]+)"/g)].map((m) => m[1] ?? "");
+    expect(sels.length).toBe(6);
+    let at = -1;
+    for (const sel of sels) {
+      const last = sel.split(" ").pop() ?? "";
+      const needle = last.startsWith("#") ? `id="${last.slice(1)}"` : `class="${last.slice(1)}`;
+      const i = html.indexOf(needle.replace(/"$/, ""));
+      expect(i, sel).toBeGreaterThan(at); // each one comes after the last, as the story goes down the page
+      at = i;
+    }
+    // Hidden only when the 3D bear runs, and kept clickable underneath (opacity, not display or visibility).
+    expect(css).toMatch(/\.story-on #pet[^{]*\{ opacity: 0 !important; \}/);
   });
 });
 
