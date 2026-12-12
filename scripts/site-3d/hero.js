@@ -9,12 +9,12 @@
 // window the scattered things gather into, beside the Try-it list, by the day's screens (stretching,
 // typing, looking, writing, asleep), riding the Companion moon in the orbit, and waving by the last
 // download button. As you scroll to the next part it drops (or hops back up) to the next place and
-// lands with a puff. The hero also gets the real Today screen as a glass slab and four live cards.
+// lands with a puff. The hero keeps just the bear, Pluto and the copy (owner 2026-12-12: no screen, no tiles).
 import {
   ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, Color, DirectionalLight,
-  DoubleSide, DynamicDrawUsage, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight,
+  DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, HemisphereLight,
   InstancedMesh, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Object3D, PerspectiveCamera,
-  PlaneGeometry, PMREMGenerator, Points, PointsMaterial, BufferGeometry, Raycaster, Scene, Shape, ShapeGeometry,
+  PlaneGeometry, PMREMGenerator, Points, PointsMaterial, BufferGeometry, Raycaster, Scene,
   SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
@@ -70,78 +70,11 @@ async function start() {
   scene.add(shadow); // an ellipse just behind the feet: the camera sees the ground almost edge-on
   const zzz = makeZzz(); scene.add(zzz.group);
 
-  /* ---------- Hero: an invisible frame the cards float in (the app screen was taken out, owner 2026-12-12) ---------- */
-  const win = new Group(); scene.add(win);
-  const tilt = new Group(); win.add(tilt);
-  const W_ASPECT = 0.72;
-  const slabMat = new MeshPhysicalMaterial({ color: 0x141a2e, roughness: 0.35, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.15, sheen: 0.4, sheenColor: new Color(0x8fb0ff) });
-
-  /* ---------- Hero: four live cards at their own depths ---------- */
-  const cards = [];
-  const card = (name, x, y, z, draw, onClick) => {
-    const c = document.createElement("canvas"); c.width = 640; c.height = 200;
-    const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4;
-    const g = new Group();
-    const body = new Mesh(slab(0.34, 0.106, 0.018, 0.01), slabMat);
-    const face = new Mesh(roundedPlane(0.34, 0.106, 0.018), new MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-    face.position.z = 0.014;
-    g.add(body, face);
-    g.userData = { name, home: [x, y, z], lift: 0, hover: false, phase: Math.random() * 6, onClick, redraw: () => { draw(c.getContext("2d")); tex.needsUpdate = true; } };
-    face.userData.card = g; body.userData.card = g;
-    g.userData.redraw();
-    tilt.add(g); cards.push(g);
-    return g;
-  };
-  let left = 25 * 60 - 1, paused = false;
-  const focus = card("focus", -0.08, -0.1, 0.24, (x) => {
-    glass(x);
-    const p = 1 - left / 1500;
-    x.lineWidth = 12; x.lineCap = "round";
-    x.strokeStyle = "rgba(255,255,255,0.15)"; x.beginPath(); x.arc(100, 100, 52, 0, Math.PI * 2); x.stroke();
-    x.strokeStyle = css(accent, 1.35); x.beginPath(); x.arc(100, 100, 52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, p)); x.stroke();
-    x.fillStyle = "#fff"; x.font = "700 64px Unbounded, sans-serif"; x.textBaseline = "alphabetic";
-    x.fillText(`${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`, 190, 108);
-    x.fillStyle = "#aab4cc"; x.font = "500 30px Figtree, sans-serif"; x.fillText(paused ? "Paused · click to go on" : "Focus · the essay", 192, 152);
-  }, () => { paused = !paused; focus.userData.redraw(); });
-  const TASKS = ["Send the project update", "Read chapter 4", "Reply to Sam", "Pay the electricity bill"];
-  let ti = 0, done = false, doneAt = 0;
-  const task = card("task", 0.2, 0.14, 0.16, (x) => {
-    glass(x);
-    x.lineWidth = 6;
-    if (done) { x.fillStyle = "#34c27a"; x.beginPath(); x.arc(70, 100, 30, 0, Math.PI * 2); x.fill(); x.strokeStyle = "#fff"; x.beginPath(); x.moveTo(56, 101); x.lineTo(66, 112); x.lineTo(86, 88); x.stroke(); }
-    else { x.strokeStyle = "rgba(255,255,255,0.6)"; x.beginPath(); x.arc(70, 100, 28, 0, Math.PI * 2); x.stroke(); }
-    x.fillStyle = done ? "#aab4cc" : "#fff"; x.font = "600 38px Figtree, sans-serif"; x.fillText(TASKS[ti], 124, 96);
-    if (done) { const w = x.measureText(TASKS[ti]).width; x.fillRect(124, 83, w, 3); }
-    x.fillStyle = done ? "#6ee7a8" : "#aab4cc"; x.font = "500 28px Figtree, sans-serif"; x.fillText(done ? "Done · nice!" : "Due today · click to finish", 124, 140);
-  }, () => finish());
-  const remind = card("remind", 0.3, -0.3, 0.12, (x) => {
-    glass(x);
-    x.fillStyle = css(accent, 1.2); round(x, 34, 56, 88, 88, 22); x.fill();
-    x.fillStyle = "#fff"; x.beginPath(); x.arc(78, 94, 18, Math.PI, 0); x.lineTo(96, 116); x.lineTo(60, 116); x.closePath(); x.fill(); x.beginPath(); x.arc(78, 122, 7, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#fff"; x.font = "600 38px Figtree, sans-serif"; x.fillText("Standup in 5 min", 146, 96);
-    x.fillStyle = "#aab4cc"; x.font = "500 28px Figtree, sans-serif"; x.fillText("From your calendar", 146, 140);
-    x.fillStyle = accent.getStyle(); round(x, 486, 66, 124, 68, 18); x.fill();
-    x.fillStyle = "#fff"; x.font = "700 30px Figtree, sans-serif"; x.fillText("Join", 516, 111);
-  }, () => { remind.userData.lift = 0.9; bear.wave(); });
-  card("time", -0.22, 0.34, 0.08, (x) => {
-    glass(x);
-    x.fillStyle = "#fff"; x.font = "700 58px Unbounded, sans-serif"; x.fillText("5h 53m", 40, 104);
-    x.fillStyle = "#aab4cc"; x.font = "500 28px Figtree, sans-serif"; x.fillText("focused today", 42, 148);
-    const pts = [22, 18, 20, 10, 14, 6, 9, 4, 7].map((v, i) => [400 + i * 26, 50 + v * 4]);
-    x.strokeStyle = "#6ee7a8"; x.lineWidth = 6; x.lineJoin = "round"; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke();
-  }, () => bear.wave());
+  let heroOn = true; // the hero is on screen
 
   const dust = makeDust(); scene.add(dust);
   const confetti = makeConfetti(); scene.add(confetti.mesh);
   const puff = makeConfetti(); scene.add(puff.mesh);
-
-  function finish() {
-    if (done) return;
-    done = true; doneAt = performance.now();
-    task.userData.redraw(); task.userData.lift = 1.2;
-    if (active?.pose === "hero") bear.jump();
-    confetti.burst(task.getWorldPosition(new Vector3()), accent);
-  }
 
   /* ---------- Layout ---------- */
   let W = 1, H = 1, k = 1;
@@ -153,18 +86,9 @@ async function start() {
     camera.aspect = W / H; camera.updateProjectionMatrix();
     k = (2 * CAM_Z * Math.tan(MathUtils.degToRad(FOV / 2))) / H;
   }
-  /** Where the hero's window floats, in screen pixels, for the hero's current place on the page. */
-  function placeWindow() {
+  function heroVisible() {
     const hr = hero.getBoundingClientRect();
-    win.visible = hr.bottom > 0 && hr.top < H;
-    if (!win.visible) return;
-    const gutter = Math.min(48, Math.max(16, W * 0.04));
-    const right = W - Math.max(gutter, (W - (W > 1600 ? 1480 : 1160)) / 2 + gutter);
-    const width = Math.min(W * 0.4, W > 1600 ? 620 : 560);
-    const top = Math.min(150, Math.max(96, hr.height * 0.13));
-    const [cx, cy] = px(right - width / 2, hr.top + top + (width * W_ASPECT) / 2 + 14);
-    win.position.set(cx, cy, 0);
-    tilt.scale.setScalar(width * k);
+    heroOn = hr.bottom > 0 && hr.top < H;
   }
 
   /* ---------- The story: which place the bear is at, and the drop between places ---------- */
@@ -201,11 +125,8 @@ async function start() {
   let mx = 0, my = 0, smx = 0, smy = 0, cx0 = W / 2, cy0 = H / 2, drag = null, swallow = false;
   const pick = () => {
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(win.visible ? [bear.root, ...cards] : [bear.root], true)[0];
-    if (!hit) return null;
-    let o = hit.object;
-    while (o && !o.userData.card && o !== bear.root) o = o.parent;
-    return o === bear.root ? "bear" : o?.userData.card ?? null;
+    const hit = ray.intersectObjects([bear.root], true)[0];
+    return hit ? "bear" : null;
   };
   const setNdc = (e) => ndc.set((e.clientX / W) * 2 - 1, -(e.clientY / H) * 2 + 1);
   addEventListener("pointermove", (e) => {
@@ -215,16 +136,13 @@ async function start() {
     setNdc(e);
     if (drag) { bear.spinTarget = drag.spin + (e.clientX - drag.x) * 0.012; drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x)); return; }
     const h = pick();
-    for (const c of cards) c.userData.hover = c === h;
     document.documentElement.classList.toggle("over-bear", h === "bear");
-    document.documentElement.classList.toggle("over-card", !!h && h !== "bear");
   }, { passive: true });
   addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch" || e.button !== 0) return;
     setNdc(e);
     const h = pick();
     if (h === "bear") { drag = { x: e.clientX, spin: bear.spinTarget, moved: 0 }; e.preventDefault(); }
-    else if (h) { h.userData.onClick(); e.preventDefault(); }
   });
   addEventListener("pointerup", (e) => {
     if (!drag) return;
@@ -257,11 +175,10 @@ async function start() {
 
   new MutationObserver(() => {
     accent = readAccent();
-    for (const c of cards) c.userData.redraw();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-colour"] });
 
   /* ---------- One loop ---------- */
-  let raf = 0, last = performance.now(), sec = 0, autoTask = 0, on = false, wave5 = 0, lastPose = "", drewLast = true;
+  let raf = 0, last = performance.now(), on = false, wave5 = 0, lastPose = "", drewLast = true;
   const wide = matchMedia("(min-width: 861px)");
   function setOn(v) {
     on = v;
@@ -281,26 +198,7 @@ async function start() {
     const t = now / 1000;
     smx += (mx - smx) * Math.min(1, dt * 4); smy += (my - smy) * Math.min(1, dt * 4);
 
-    // Hero pieces: timer, the task that finishes itself, window and cards.
-    placeWindow();
-    sec += dt;
-    if (sec >= 1) { sec -= 1; if (!paused && win.visible) { left = left > 0 ? left - 1 : 25 * 60 - 1; focus.userData.redraw(); } }
-    autoTask += dt;
-    if (win.visible && !done && autoTask > 5) { autoTask = 0; finish(); }
-    if (done && now - doneAt > 2600) { done = false; ti = (ti + 1) % TASKS.length; autoTask = 0; task.userData.redraw(); }
-    if (win.visible) {
-      const p = Math.min(1, Math.max(0, scrollY / Math.max(1, hero.offsetHeight)));
-      tilt.rotation.set(0.1 + smy * 0.12 + p * 0.5, -0.34 + smx * 0.2, 0.02);
-      tilt.position.y = Math.sin(t * 0.8) * 0.06;
-      for (const c of cards) {
-        const u = c.userData;
-        u.lift += ((u.hover ? 0.5 : 0) - u.lift) * Math.min(1, dt * 6);
-        const [x, y, z] = u.home;
-        c.position.set(x + smx * z * 0.08, y + Math.sin(t * 1.1 + u.phase) * 0.012 - smy * z * 0.05, z + u.lift * 0.12);
-        c.rotation.set(smy * 0.1, smx * 0.15, 0);
-        c.scale.setScalar(1 + u.lift * 0.08);
-      }
-    }
+    heroVisible();
 
     // The story: pick the place, drop to it, follow it as the page scrolls.
     const next = chooseStop();
@@ -334,12 +232,12 @@ async function start() {
     shadow.material.opacity = 1 - Math.min(0.7, bear.air * 1.4);
     zzz.update(dt, pose === "sleep", bear.root, s);
 
-    dust.visible = win.visible;
-    if (win.visible) { dust.rotation.set(smy * 0.05, smx * 0.08, 0); dust.userData.update(dt); }
+    dust.visible = heroOn;
+    if (heroOn) { dust.rotation.set(smy * 0.05, smx * 0.08, 0); dust.userData.update(dt); }
     const flying = confetti.update(dt) | puff.update(dt);
 
     // Draw only while something is on screen; one clear frame after that, then rest.
-    const seen = win.visible || !!flight || flying || (bearAt.y > -40 && bearAt.y - bearAt.px * 1.6 < H + 40);
+    const seen = heroOn || !!flight || flying || (bearAt.y > -40 && bearAt.y - bearAt.px * 1.6 < H + 40);
     if (seen || drewLast) renderer.render(scene, camera);
     drewLast = seen;
     if (!on) setOn(true);
@@ -575,40 +473,13 @@ function sculpt(sdf, paint, centre, half, res) {
 }
 
 /* ======================= Helpers ======================= */
-function roundedShape(w, h, r) {
-  const s = new Shape(), x = -w / 2, y = -h / 2;
-  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
-  return s;
-}
-function slab(w, h, r, depth) {
-  const g = new ExtrudeGeometry(roundedShape(w, h, r), { depth, bevelEnabled: true, bevelSize: depth * 0.5, bevelThickness: depth * 0.5, bevelSegments: 3, curveSegments: 8 });
-  g.translate(0, 0, -depth);
-  return g;
-}
-function roundedPlane(w, h, r) {
-  const g = new ShapeGeometry(roundedShape(w, h, r), 10);
-  const pos = g.attributes.position, uv = [];
-  for (let i = 0; i < pos.count; i++) uv.push((pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
-  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  return g;
-}
 function radial(inner, outer) {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, inner); g.addColorStop(1, outer); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   return new CanvasTexture(c);
 }
-function round(x, a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, r); }
-function glass(x) {
-  x.clearRect(0, 0, 640, 200);
-  x.fillStyle = "rgba(22,28,48,0.9)"; round(x, 2, 2, 636, 196, 40); x.fill();
-  x.strokeStyle = "rgba(255,255,255,0.18)"; x.lineWidth = 3; x.stroke();
-  const g = x.createLinearGradient(0, 0, 0, 80); g.addColorStop(0, "rgba(255,255,255,0.10)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = g; round(x, 2, 2, 636, 196, 40); x.fill();
-}
+
 /** The page's accent colour (whatever CSS colour syntax it uses), as a three.js colour. */
 function readAccent() {
   const probe = document.createElement("i"); probe.style.color = "var(--accent)"; document.body.append(probe);
@@ -618,7 +489,6 @@ function readAccent() {
   const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
   return new Color().setRGB(r / 255, g / 255, b / 255, SRGBColorSpace);
 }
-function css(color, lift = 1) { const c = color.clone(); c.offsetHSL(0, 0, (lift - 1) * 0.25); return c.getStyle(); }
 
 function makeDust() {
   const n = 420, pos = new Float32Array(n * 3), speed = new Float32Array(n);

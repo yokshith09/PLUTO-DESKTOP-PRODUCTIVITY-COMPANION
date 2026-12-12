@@ -231,16 +231,13 @@ describe("website", () => {
     expect(release).toContain("Pluto-Windows-Setup.exe");
     expect(release).toContain("Pluto-macOS.dmg");
   });
-  it("hero stage: live pieces in 3D, hidden from screen readers, still for reduced motion, tilt only with a mouse (owner 2026-12-12)", () => {
-    const stage = between(html, '<div class="hero-stage"', '<button class="on-planet"');
-    expect(stage).toContain('aria-hidden="true"');
-    expect(stage).not.toContain("hs-window"); // the app screen was taken out of the hero (owner 2026-12-12)
-    const fn = between(js, "function heroStage", "/* ---------- \"Your day");
-    expect(fn).toContain("if (still.matches)");
-    expect(fn.indexOf("if (still.matches)")).toBeLessThan(fn.indexOf("setInterval"));
-    expect(fn).toContain('matchMedia("(pointer: fine)")');
-    expect(css).toMatch(/\.motion \.hs-chip \{ animation/);
-    expect(css).not.toMatch(/^\.hs-chip \{[^}]*animation/m);
+  it("hero: just the bear, Pluto and the copy: no app screen, no tiles (owner 2026-12-12)", () => {
+    const heroHtml = between(html, '<section class="hero3d"', "</section>");
+    for (const gone of ["hero-stage", "hs-chip", "hs-window", "shots/today.webp"]) expect(heroHtml).not.toContain(gone);
+    expect(js).not.toContain("function heroStage");
+    expect(css).not.toContain(".hs-chip");
+    const src = readFileSync(resolve(root, "scripts/site-3d/hero.js"), "utf8");
+    for (const gone of ['card("focus"', 'card("task"', 'card("remind"', 'card("time"']) expect(src).not.toContain(gone);
   });
   it("hero in real 3D: self-hosted bundle, loaded only where it can run well, flat stage stays as the fallback (owner 2026-12-12)", () => {
     expect(existsSync(site("hero-3d.js"))).toBe(true);

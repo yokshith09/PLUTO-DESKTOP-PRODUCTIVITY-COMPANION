@@ -64,7 +64,7 @@ notch and hero visuals, 3D interactive elements; it should grab the users."
 
 ## Phase 0d: plush bear, no screen in the hero (2026-12-12, owner: "remove the Pluto screen", "the bear looks AI generated, render it smoothly")
 
-- The app screen is out of the hero (3D and flat fallback); the four live cards float on their own.
+- The app screen is out of the hero (3D and flat fallback); later the same day the four tiles went too (owner): the hero is the headline, the bear and Pluto.
 - The bear is rebuilt: body, head and arms are each one seamless surface moulded from a smooth blend
   of rounded shapes (marching cubes over signed distances), with true-distance normals (no facets),
   colours painted into the surface (cream muzzle, belly and paw pads, pink inner ears, blush), soft
@@ -83,8 +83,6 @@ notch and hero visuals, 3D interactive elements; it should grab the users."
    parallax as the mouse moves.
 5. **The bear's corner of Pluto**: a tiny desk, lamp and mug on the horizon; left alone for 10 s the
    bear sits and types.
-6. **Cards as toys**: the task card flips over to a big check when finished; the timer becomes a
-   small 3D clock ring.
 7. **A satellite with the Download banner** circling Pluto; click it to jump to downloads.
 8. **Atmosphere**: a soft aurora along the horizon and a gentle glow on bright accents.
 

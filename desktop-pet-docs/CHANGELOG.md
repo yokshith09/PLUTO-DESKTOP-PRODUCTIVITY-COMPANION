@@ -4,6 +4,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Website hero: the floating tiles (focus time, timer, task, reminder) are gone in the 3D and flat versions; the hero is the headline, the 3D bear and Pluto, with the headline back at full size.
 - Website: the app screen is out of the hero; the 3D bear is rebuilt as a seamless plush toy (moulded surfaces, painted colours, soft crease shading, studio light) instead of joined balls.
 - Website: the 3D bear now tells the whole story: one bear drops from the hero through each section (gathering the notes, beside the Try-it list, stretching, typing, looking, writing and asleep through the day, riding the Companion moon, waving at the finale), landing with a puff; click to wave, drag to spin. Desktop only; phones keep the 2D bears.
 - Website hero in real 3D (three.js, self-hosted): a 3D bear made in code that looks at the pointer, blinks, waves on click, spins when dragged and jumps when a task is finished; the Today screen as a glass slab; four live 3D cards (timer, task with confetti, reminder, focus time); drifting dust; flat stage kept as the fallback. `pnpm site:3d` builds it.

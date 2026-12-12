@@ -167,56 +167,6 @@
     return s;
   }
 
-  /* ---------- Hero stage: the app above Pluto follows the pointer, its pieces live ---------- */
-  function heroStage(bear) {
-    const stage = $(".hero-stage");
-    if (!stage) return;
-    const rig = stage.querySelector(".hs-rig");
-    const clock = stage.querySelector(".hs-clock");
-    const ring = stage.querySelector(".hs-ring-on");
-    const task = stage.querySelector(".hs-task");
-    const taskT = stage.querySelector(".hs-task-t");
-    const taskS = stage.querySelector(".hs-task-s");
-    // Focus timer counts down for real, from 25:00, and starts again.
-    let left = 25 * 60 - 1;
-    const tick = () => {
-      clock.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
-      ring.style.setProperty("--ring", String(119.4 * (1 - left / 1500)));
-      left = left > 0 ? left - 1 : 25 * 60 - 1;
-    };
-    tick();
-    // A task ticks itself off now and then, and the bear on the planet jumps for it.
-    const TASKS = ["Send the project update", "Read chapter 4", "Reply to Sam", "Pay the electricity bill"];
-    let t = 0;
-    const cycle = () => {
-      if (!task.classList.contains("done")) {
-        task.classList.add("done", "pop"); taskS.textContent = "Done · nice!";
-        if (bear) bear.play(ROW.jump);
-      } else {
-        task.classList.remove("done", "pop"); t = (t + 1) % TASKS.length; taskT.textContent = TASKS[t]; taskS.textContent = "Due today";
-      }
-    };
-    if (still.matches) { task.classList.add("done"); taskS.textContent = "Done · nice!"; return; }
-    let on = true;
-    if ("IntersectionObserver" in window) new IntersectionObserver((es) => { on = es.some((e) => e.isIntersecting); }).observe(stage);
-    setInterval(() => { if (on && !document.hidden) tick(); }, 1000);
-    setInterval(() => { if (on && !document.hidden) cycle(); }, 3600);
-    // Pointer tilt, eased; only with a mouse or trackpad (touch keeps the resting angle).
-    if (!matchMedia("(pointer: fine)").matches) return;
-    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-    const step = () => {
-      x += (tx - x) * 0.08; y += (ty - y) * 0.08;
-      rig.style.setProperty("--rx", `${8 - y * 9}deg`);
-      rig.style.setProperty("--ry", `${-16 + x * 14}deg`);
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(step) : 0;
-    };
-    addEventListener("pointermove", (e) => {
-      if (!on || e.pointerType === "touch") return;
-      tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
-      if (!raf) raf = requestAnimationFrame(step);
-    }, { passive: true });
-  }
-
   /* ---------- "Your day is everywhere": scattered things gather into one Pluto window ---------- */
   function scatterScene() {
     const sec = $(".scatter");
@@ -807,7 +757,7 @@
       WARD = w;
       if (!DATA.pets.some((p) => p.id === look.pet)) look.pet = DATA.pets[0].id;
       look.worn = normalize(Array.isArray(look.worn) ? look.worn : []);
-      heroStage(heroBear());
+      heroBear();
       scatterScene();
       dayScene();
       const usePet = demo();
