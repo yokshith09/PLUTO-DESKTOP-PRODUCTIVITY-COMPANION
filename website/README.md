@@ -29,6 +29,13 @@ aren't sent to a font CDN).
   day), `--p` on `[data-scroll]`, reveals on `[data-reveal]` and every sprite. Everything that
   moves is under `html.motion`, set only when the visitor has not asked for reduced motion; without
   it every scene shows its finished state. Without WebGL, `.no-gl` shows a drawn planet.
+- **3D hero:** `hero-3d.js` is built from `scripts/site-3d/hero.js` with `pnpm site:3d` (three.js,
+  bundled and self-hosted, about 150 KB gzipped; commit the built file). A 3D bear made from shapes in
+  code stands where planet.js puts the `.on-planet` button, the real Today screen floats as a glass
+  slab, and four live cards hang at their own depths (mouse tilt, hover lift, drag the bear to spin,
+  click it to wave, click the task to finish it with confetti). `site.js` imports it only with WebGL 2,
+  a screen at least 861 px wide, motion allowed and no Save-Data; otherwise, and until its first frame,
+  the flat CSS stage (`.hero-stage`) shows.
 - **Coming next:** sketches in HTML, not screenshots, because the features aren't built. Move a
   feature out of that section when it ships. Pluto's own AI appears only as "Coming soon" and the
   site never says "open source" (owner, 2026-11-23); tests keep both.

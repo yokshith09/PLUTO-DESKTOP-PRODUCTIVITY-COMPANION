@@ -796,6 +796,13 @@
     for (const el of $$("[data-pet]")) sprite(el, byId(el.dataset.pet), 144, 156);
   }
 
+  // The hero in real 3D (hero-3d.js), only where it can run well: wide screen, WebGL 2, motion
+  // allowed, no Save-Data. Everywhere else the flat stage in the page stays.
+  try {
+    const gl2 = !!document.createElement("canvas").getContext("webgl2");
+    if (gl2 && !still.matches && matchMedia("(min-width: 861px)").matches && !navigator.connection?.saveData && $(".hero3d")) import("./hero-3d.js").catch(() => {});
+  } catch { /* the flat stage stays */ }
+
   Promise.all([fetch("pets/pets.json").then((r) => r.json()), fetch("wardrobe/wardrobe.json").then((r) => r.json())])
     .then(([d, w]) => {
       DATA = d;

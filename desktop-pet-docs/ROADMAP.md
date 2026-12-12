@@ -522,3 +522,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-04: Tasks page calendar: 7 days / Month views, navigable to any month. In the browser preview it works; not released (waits for the owner's yes). No version bump.
 - 2026-12-04: hang detector, chat jump off the main thread, "+N more" clickable. No version bump (owner rule). The 0.7.4 build already started before the rule.
 - 2026-12-12: website hero stage built (Phase 0 of `WEBSITE_UI_PLAN.md`); Phases 1–3 planned, waiting on the owner's answers.
+- 2026-12-12: website hero in real 3D (Phase 0b of `WEBSITE_UI_PLAN.md`). Checked in Chromium (software WebGL) at 1024, 1440 and 1920; not yet seen on a real GPU or Safari.

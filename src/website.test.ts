@@ -243,5 +243,18 @@ describe("website", () => {
     expect(css).toMatch(/\.motion \.hs-chip \{ animation/);
     expect(css).not.toMatch(/^\.hs-chip \{[^}]*animation/m);
   });
+  it("hero in real 3D: self-hosted bundle, loaded only where it can run well, flat stage stays as the fallback (owner 2026-12-12)", () => {
+    expect(existsSync(site("hero-3d.js"))).toBe(true);
+    const bundle = read("hero-3d.js");
+    expect(bundle.length).toBeLessThan(700_000);
+    expect(bundle).toContain("@license"); // three.js's MIT notice kept
+    expect(bundle).toContain("hero-3d-in"); // built from scripts/site-3d/hero.js (pnpm site:3d)
+    expect(all).not.toContain('src="hero-3d.js"'); // never on the critical path
+    const loader = between(js, "The hero in real 3D", "Promise.all([fetch");
+    expect(loader).toContain('import("./hero-3d.js")');
+    for (const gate of ["!still.matches", "(min-width: 861px)", "saveData", "webgl2"]) expect(loader).toContain(gate);
+    expect(css).toMatch(/@media \(max-width: 860px\) \{ \.hero-three \{ display: none; \} \}/);
+    expect(read("_headers")).toContain("script-src 'self'");
+  });
 });
 

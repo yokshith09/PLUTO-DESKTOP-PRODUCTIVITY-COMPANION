@@ -488,7 +488,7 @@ html:not(.motion) .orbit-scene { width: 100%; height: auto; display: flex; flex-
 .motion .hs-task.pop { animation: pop 500ms cubic-bezier(0.3, 1.6, 0.5, 1), bob 6s ease-in-out infinite; }
 @keyframes pop { 40% { scale: 1.08; } }
 /* Room for the stage: the headline is a little smaller beside it, the copy column narrower. */
-@media (min-width: 861px) { .hero3d h1 .big { font-size: clamp(2.6rem, 0.8rem + 3.6vw, 4.8rem); } .hero3d-copy { z-index: 3; } .hero3d-copy > * { max-width: min(44vw, 560px); } }
+@media (min-width: 861px) { .hero3d h1 .big { font-size: clamp(2.6rem, 0.8rem + 3.6vw, 4.8rem); } .hero3d-copy { z-index: 3; } .hero3d-copy > * { max-width: min(46vw, 640px); } }
 @media (max-width: 1080px) { .hero-stage { width: min(42vw, 480px); } .hs-time, .hs-focus { display: none; } }
 @media (max-width: 860px) {
   .hero-stage { position: relative; top: auto; right: auto; width: min(92vw, 520px); margin: -28vh auto 32vh; z-index: 2; grid-row: 2; }
@@ -986,3 +986,17 @@ html:not(.guided) .guide { display: none; }
 .pet-card-web .pc-label { padding-top: 7px; }
 .pet-card-web .pc-tasks li { padding: 4px 7px; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .pet-card-web { transition: none; } }
+
+/* 1c. The hero in real 3D (hero-3d.js, owner 2026-12-12): the canvas fades in over the flat stage
+   once its first frame is drawn; phones, reduced motion and no WebGL keep the flat stage. */
+.hero-three { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; opacity: 0; transition: opacity 900ms ease; }
+@media (min-width: 861px) {
+  .three-on .hero-three { opacity: 1; }
+  .three-on .hero-stage { opacity: 0; visibility: hidden; transition: opacity 600ms ease, visibility 0s 600ms; }
+  .three-on .on-planet { pointer-events: none; }
+  .three-on .hero3d-copy { pointer-events: none; } .three-on .hero3d-copy > * { pointer-events: auto; }
+  .three-on .on-planet .sprite-lg { visibility: hidden; }
+  .three-on .hello { bottom: calc(var(--bear-h, 210px) + 6px); }
+}
+@media (max-width: 860px) { .hero-three { display: none; } }
+@media (min-width: 861px) { .hero-3d-in .guide { opacity: 0 !important; } }

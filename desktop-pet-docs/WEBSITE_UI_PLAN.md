@@ -29,6 +29,23 @@ notch and hero visuals, 3D interactive elements; it should grab the users."
 - Reduced motion: no tilt, no bobbing, no timer; the task shows as done. Screen readers skip the
   stage (it repeats what the copy says). Test in `src/website.test.ts`.
 
+## Phase 0b: real 3D hero, built 2026-12-12 (owner: "this is moderate, I want outstanding, real 3D")
+
+- **WebGL scene over the planet** (`scripts/site-3d/hero.js` → `website/hero-3d.js`, three.js 0.186
+  bundled and self-hosted, ~150 KB gzipped, loaded after the page shows, only on wide screens with
+  WebGL 2, motion allowed and no Save-Data).
+- **A 3D bear made in code** (no model file existed): soft fur with sheen, cream belly and muzzle,
+  pink ears and cheeks, glossy eyes and nose. It breathes, blinks, follows the pointer with its head,
+  waves when clicked (with the hello bubble), jumps with squash and stretch when a task is finished,
+  and spins when dragged, then turns back to face you.
+- **The real Today screen as a thick glass slab** with a crisp title bar and an accent-coloured glow,
+  turning toward the pointer and lifting away as you scroll.
+- **Four 3D cards with live content**: a 25:00 focus timer that counts down (click to pause), a task
+  you can click to finish (bear jumps, 3D confetti), a calendar reminder with Join, today's focus time.
+  Hover lifts a card toward you.
+- **Dust drifting in the light**; the colour picker recolours the glow and cards live.
+- The flat CSS stage stays as the fallback on phones, reduced motion and no WebGL.
+
 ## Phase 1: hero that sells in 5 seconds (about 1–2 days)
 
 | Item | Why | Needs |
@@ -73,6 +90,6 @@ Other moments, no model needed:
 
 1. Point downloads and the version line at 0.7.x?
 2. Record the 10-second capture (Phase 1's biggest win)?
-3. 3D route: A (pre-rendered, cheaper) first, or straight to B (live three.js)?
+3. 3D: the live three.js route is now in use for the hero. Next: a designed glTF bear (better than the shapes-in-code one) and 3D in the orbit and finale scenes?
 4. Can the page be cut to five beats, with the rest on Features?
 5. Colour dots: keep in the header, or move?

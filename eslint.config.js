@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "src-tauri", "crates", "target", "node_modules", "spikes", "src/ipc/generated", "desktop-pet-docs/docs/learning", "server/dist"] },
+  { ignores: ["dist", "coverage", "src-tauri", "crates", "target", "node_modules", "spikes", "src/ipc/generated", "desktop-pet-docs/docs/learning", "server/dist", "website/hero-3d.js"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
@@ -28,6 +28,18 @@ export default tseslint.config(
         requestAnimationFrame: "readonly", performance: "readonly", setTimeout: "readonly", clearTimeout: "readonly",
         setInterval: "readonly", clearInterval: "readonly", fetch: "readonly", Image: "readonly", IntersectionObserver: "readonly",
         console: "readonly", addEventListener: "readonly", innerHeight: "readonly", innerWidth: "readonly", scrollY: "readonly",
+      },
+    },
+  },
+  {
+    // The website's 3D hero source (bundled into website/hero-3d.js by `pnpm site:3d`), a browser module.
+    files: ["scripts/site-3d/**/*.js"],
+    languageOptions: {
+      sourceType: "module",
+      globals: {
+        document: "readonly", window: "readonly", performance: "readonly", requestAnimationFrame: "readonly", console: "readonly",
+        addEventListener: "readonly", innerHeight: "readonly", innerWidth: "readonly", scrollY: "readonly", devicePixelRatio: "readonly",
+        MutationObserver: "readonly", IntersectionObserver: "readonly", Image: "readonly", getComputedStyle: "readonly",
       },
     },
   },

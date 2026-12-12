@@ -21,7 +21,8 @@
     "gen:types": "node scripts/gen-ts-index.mjs clean && cargo test -p pluto-core export_bindings && node scripts/gen-ts-index.mjs",
     "e2e": "node e2e/run.mjs",
     "e2e:smoke": "node e2e/smoke.mjs",
-    "build:server": "node server/build.mjs"
+    "build:server": "node server/build.mjs",
+    "site:3d": "esbuild scripts/site-3d/hero.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=website/hero-3d.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -76,6 +77,7 @@
     "eslint": "9.39.5",
     "jsdom": "26.1.0",
     "selenium-webdriver": "^4.51.0",
+    "three": "0.186.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.71.0",
     "vite": "7.3.7",
