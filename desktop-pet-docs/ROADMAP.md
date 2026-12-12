@@ -528,3 +528,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-12: hero tiles removed; the hero is headline, 3D bear and Pluto.
 - 2026-12-12: website fixes: bear clear of the header, guide pet back, faster 3D start.
 - 2026-12-12: owner's 24-idea list planned: `ROADMAP_2026-12.md` (P5c, P5d, P5e, additions to P8 and P9, P10).
+- 2026-12-12: plan revised by the owner: vault with values (FR-13), Time analytics only (FR-115), phone ↔ PC transfer (FR-123, P5f); FR-116/117/121 removed; FR-16 held; FR-17 parked.

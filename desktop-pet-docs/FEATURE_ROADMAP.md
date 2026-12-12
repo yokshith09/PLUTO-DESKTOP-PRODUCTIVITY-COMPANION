@@ -56,11 +56,11 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-10 | Group Project Tracker and team leaderboards | Productivity | Blocked | FM-10 | XL | Blocked: backend (U-new-3), privacy of ranking |
 | FR-11 | Student Project Organizer | Student & developer | Planned | FM-3 | M | none |
 | FR-12 | Study Companion | Student & developer | Planned | FM-5 | L | Depends on U12 |
-| FR-13 | Secure Credential Access: user's own keys file, path linked per project (owner 2026-11-02) | Student & developer | Planned, decision made | FM-6 | XL | Open: U-new-6 (storage policy) |
+| FR-13 | Credential vault with values (owner 2026-12-12, replaces the keys-file design of 2026-11-02): values encrypted (XChaCha20-Poly1305) in a separate `vault.bin`, never in `pluto.db`; vault key in Windows Credential Manager / macOS Keychain; optional password (Argon2id); auto-lock; reveal/copy only from the main window; clipboard cleared after 30 s; canary tests | Developer | Planned (P5e) | M-VAULT | L | Threat model (TR-08); a Mac for Keychain |
 | FR-14 | Project Setup Assistant | Student & developer | Planned | FM-3 | M | none |
 | FR-15 | Presentation Practice Companion | Student & developer | Planned | FM-5 | L | Voice stack open (M9) |
-| FR-16 | Coding Error Translator | Student & developer | Planned | FM-5 | M | Depends on U12 |
-| FR-17 | QR Code Scanner (image, camera, screen) | Utilities | Planned | FM-7 | L | Camera/screen permission policy |
+| FR-16 | Coding Error Translator | Student & developer | Held until AI (owner 2026-12-12) | FM-5 | M | Depends on U12 |
+| FR-17 | QR Code Scanner (image, camera, screen) | Utilities | Parked (2026-12-12): recommend dropping; owner to decide | FM-7 | L | Camera/screen permission policy |
 | FR-18 | Notification Triage | Utilities | Planned | FM-7 | XL | OS notification access varies; relates to AN-xx |
 | FR-19 | Website and app activity tracking | Utilities | Unverified | FM-0 | S (verify) | U16 option d decided |
 | FR-20 | GitHub-style Time-tab visualisations | Utilities | Partial | FM-1 | M | none |
@@ -89,14 +89,15 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-43 | Pop-ups above the pet fixed (owner reversed: they stay, emotes too) | Companion | Planned | FM-V2 | S | Q2 answered |
 | FR-44 | Time tiles resizable and filled | Time | Planned (extends FR-22) | FM-V2 | M | — |
 | FR-114 | Routine tracker: day-to-day progress, routines followed, performance (owner 2026-11-02) | Productivity | Planned (U-8) | UI polish | M | Preview first |
-| FR-115 | Time tab redesign: explainable views (sentence summary, day timeline, focus explained, heatmap, compared with usual, categories, definitions) (owner 2026-12-12) | Time | Planned (P5d) | M-TIME | L | Owner signs off the view list |
-| FR-116 | Adaptive tile layout: resize by corner in grid steps, reorder, pack with no holes (extends FR-22) | Dashboard | Planned (P5d) | M-LAYOUT | M | none |
-| FR-117 | Responsive minimise: tiles shrink in proportion and keep their order; stack in order below a width | Dashboard | Planned (P5d) | M-LAYOUT | M | none |
-| FR-118 | Environment templates: variable names per project, `.env.example`, missing names vs the keys file; never values | Developer | Planned (P5e) | M-DEV1 | M | none |
-| FR-119 | Credential rotation reminders from `# rotate:` dates in the keys file | Developer | Planned (P5e) | M-DEV2 | S | FR-13 |
-| FR-120 | Optional OS keychain storage (Windows Credential Manager, macOS Keychain); Pluto keeps only the entry name | Developer | Later, only if users ask | M-DEV2 | L | Threat model (TR-08); a Mac |
-| FR-121 | GitHub notifications: CI, reviews, merges; the pet reacts; token from the keys file or the GitHub CLI login | Developer | Planned (P5e) | M-DEV3 | L | FR-13 |
+| FR-115 | Rich Time analytics (Time tab only): explainable views (sentence summary, day timeline, focus explained, heatmap, compared with usual, categories, definitions) (owner 2026-12-12) | Time | Planned (after P5c) | M-TIME | L | Owner signs off the view list |
+| FR-116 | Adaptive tile layout | Dashboard | Removed by the owner (2026-12-12) | — | — | — |
+| FR-117 | Responsive minimise | Dashboard | Removed by the owner (2026-12-12) | — | — | — |
+| FR-118 | Environment templates: variable names per project, `.env.example`, warning when a name has no stored value | Developer | Planned (P5e) | M-DEV1 | M | none |
+| FR-119 | Credential rotation reminders from a rotate-by date per credential | Developer | Planned (P5e) | M-DEV2 | S | FR-13 |
+| FR-120 | OS keychain storage | Developer | Merged into FR-13 (2026-12-12) | — | — | — |
+| FR-121 | GitHub notifications | Developer | Removed by the owner (2026-12-12) | — | — | — |
 | FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | Blocked (P9) | M-ONLINE | M | Backend; FR-04; FR-33 |
+| FR-123 | Phone ↔ PC file transfer over the local Wi-Fi: QR pairing, page served by Pluto (no phone app, no cloud), one-time code, listens only while open (owner 2026-12-12; was "LAN mode" in P7) | Utilities | Planned (P5f) | M-SHARE | L | Test phones (Android, iPhone) |
 | FR-113 | Project templates: Developer, Student, Research, Freelance, Personal (owner list 2026-11-02, #31-33) | Productivity | Planned (U-7) | P4.5+ | M | Preview first |
 | FR-45 | Purpose-built date/time picker with presets | UI | Planned | FM-V2 | M | — |
 | FR-46 | Retention and auto-delete (preview, Bin first) | Data | Planned | FM-V2 | M | Q3: Time history + completed tasks |
@@ -350,11 +351,11 @@ Commands are the repo's real ones: `cargo test --workspace`, `pnpm test`, `pnpm 
 | FR-10 | Owner request (inventory §1.2) | FM-10 | T-10-01…01 | Blocked |
 | FR-11 | Owner request (inventory §1.3) | FM-3 | T-11-01…02 | Planned |
 | FR-12 | Owner request (inventory §1.3) | FM-5 | T-12-01…01 | Planned |
-| FR-13 | Owner request (inventory §1.3) | FM-6 | T-13-01…04 | Planned |
+| FR-13 | Credential vault with values (owner 2026-12-12, replaces the keys-file design of 2026-11-02): values encrypted (XChaCha20-Poly1305) in a separate `vault.bin`, never in `pluto.db`; vault key in Windows Credential Manager / macOS Keychain; optional password (Argon2id); auto-lock; reveal/copy only from the main window; clipboard cleared after 30 s; canary tests | Developer | Planned (P5e) | M-VAULT | L | Threat model (TR-08); a Mac for Keychain |
 | FR-14 | Owner request (inventory §1.3) | FM-3 | T-14-01…01 | Planned |
 | FR-15 | Owner request (inventory §1.3) | FM-5 | T-15-01…01 | Planned |
-| FR-16 | Owner request (inventory §1.3) | FM-5 | T-16-01…01 | Planned |
-| FR-17 | Owner request (inventory §1.4) | FM-7 | T-17-01…02 | Planned |
+| FR-16 | Owner request (inventory §1.3) | FM-5 | Held until AI (owner 2026-12-12) | Planned |
+| FR-17 | Owner request (inventory §1.4) | FM-7 | Parked (2026-12-12): recommend dropping; owner to decide | Planned |
 | FR-18 | Owner request (inventory §1.4) | FM-7 | T-18-01…01 | Planned |
 | FR-19 | Owner request (inventory §1.4) | FM-0 | T-19-01…03 | Unverified |
 | FR-20 | Owner request (inventory §1.4) | FM-1 | T-20-01…01 | Partial |
@@ -443,12 +444,10 @@ Prefer existing plugins and crates over new dependencies; `keyring` crate for FR
 | D-TYPES | Project types and unit of "project" | FM-3 |
 | existing | U13, U16 (provisional), U18, U19, U21–U23 in [`DECISIONS.md`](DECISIONS.md) | various |
 
-## 14. Plan of 2026-12-12 (owner's list)
+## 14. Plan of 2026-12-12 (owner's list, revised the same day)
 
-The owner's list of 24 ideas is planned in [`ROADMAP_2026-12.md`](ROADMAP_2026-12.md): phases P5c
-Updates and reliability (FR-27, FR-36, FR-35), P5d Dashboard and Time (FR-115, FR-116, FR-117), P5e
-Developer workspace (FR-14, FR-118, FR-13, FR-119, FR-16 rules first, FR-121, FR-17), then P8 AI
-(FR-28, FR-29, FR-12, FR-15, FR-16 with AI, FR-07), P9 Online (FR-04, FR-122, FR-10 with
-leaderboards) and P10 computer use (FR-30). Milestones M-UPD, M-TIME, M-LAYOUT, M-DEV1–3, M-QR,
-M-AI0, M-ONLINE, M-CU. Credentials: values never in Pluto's database (owner 2026-11-02); OS keychain
-optional and last.
+Planned in [`ROADMAP_2026-12.md`](ROADMAP_2026-12.md): P5c Updates and reliability (FR-27, FR-36,
+FR-35) → Time analytics (FR-115) → P5e Developer workspace (FR-14, FR-118, FR-13 vault with values,
+FR-119) → P5f Phone ↔ PC (FR-123) → P8 AI (FR-28, FR-29, FR-12, FR-15, FR-16, FR-07) → P9 Online
+(FR-04, FR-122, FR-10, FR-33) → P10 (FR-30). Removed by the owner: FR-116, FR-117, FR-121. FR-120
+merged into FR-13. FR-17 parked.
