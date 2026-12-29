@@ -25,12 +25,12 @@
     {
       "name": "steel",
       "hex": "#8C97A8",
-      "where": "joints and darker edge, so it shows on a white desktop"
+      "where": "joints, shoes, antenna and darker edge, so it shows on a white desktop"
     },
     {
       "name": "orange",
       "hex": "#EE8434",
-      "where": "parcel, shoes and antenna tip"
+      "where": "parcel and chest line"
     },
     {
       "name": "cyan",
@@ -38,7 +38,7 @@
       "where": "face on the visor"
     }
   ],
-  "one_sided": "nothing",
+  "one_sided": "the parcel is behind the shoulder on the left side as the viewer sees it",
   "background": "green",
   "never": [
     "letters or labels on the parcel",

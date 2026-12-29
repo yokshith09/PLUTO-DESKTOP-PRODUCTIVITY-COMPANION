@@ -45,9 +45,12 @@ def has_transparency(img: Image.Image) -> bool:
 
 
 def remove_key(img: Image.Image, key: tuple[int, int, int], tol: int = 70, soft: int = 50) -> Image.Image:
-    """Make pixels near `key` transparent, fading over `soft`; edge pixels also lose the key's tint."""
+    """Make pixels near `key` transparent, fading over `soft`. On green, the usual key, shaded green left
+    between limbs goes too and edges lose their green tint: nothing in a character may be green there
+    (prep.py RULES), so whatever is still greener than it is red or blue came from the background."""
     img = img.convert("RGBA")
     kr, kg, kb = key
+    green = kg >= 200 and kr <= 60 and kb <= 60
     out = []
     for r, g, b, a in img.getdata():
         d = ((r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2) ** 0.5
@@ -57,6 +60,10 @@ def remove_key(img: Image.Image, key: tuple[int, int, int], tol: int = 70, soft:
             out.append((r, g, b, min(a, int(255 * (d - tol) / soft))))
         else:
             out.append((r, g, b, a))
+        spill = g - max(r, b) if green else 0
+        if spill > 0:
+            r, g, b, a = out[-1]
+            out[-1] = (r, max(r, b), b, min(a, max(0, 255 - max(0, spill - 12) * 11)))
     res = Image.new("RGBA", img.size)
     res.putdata(out)
     return res

@@ -12,8 +12,8 @@
     "light inside the bell",
     "thick wavy tentacles"
   ],
-  "silhouette": "A tall smooth bell on four thick wavy tentacles.",
-  "body": "The bell is over half of the height; four thick tentacles, two of them used as arms; the tips stay on the ground line.",
+  "silhouette": "A tall smooth bell on six thick wavy tentacles.",
+  "body": "The bell is over half of the height; six thick tentacles, the outer two used as arms; the tips stay on the ground line.",
   "material": "Firm jelly with a solid edge and light inside, no outer glow.",
   "face": "Large navy eyes low on the bell, a tiny smile, blush.",
   "palette": [
@@ -54,7 +54,7 @@
     "jumping": "The bell squeezes, the body rises, then sinks.",
     "failed": "The light inside dims to violet, tentacles hang.",
     "waiting": "Sways, eyes on you.",
-    "running": "Four tentacles take turns on a small keyboard.",
+    "running": "The tentacles take turns on a small keyboard.",
     "review": "Holds a page with two tentacles, light on it."
   },
   "reactions": {

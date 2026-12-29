@@ -10,6 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
+import align
 import pack  # noqa: E402
 
 
@@ -104,6 +105,16 @@ def write_loose(dirpath: Path, **kw) -> None:
 def frame_boxes(sheet: Image.Image, row: int, frames: int):
     a = sheet.getchannel("A")
     return [a.crop((c * pack.CELL_W, row * pack.CELL_H, (c + 1) * pack.CELL_W, (row + 1) * pack.CELL_H)).point(lambda v: 255 if v > 8 else 0).getbbox() for c in range(frames)]
+
+
+class KeyTests(unittest.TestCase):
+    def test_shaded_green_between_limbs_goes_and_edges_lose_their_green(self):
+        img = Image.new("RGBA", (4, 1))
+        img.putdata([(0, 255, 0, 255), (20, 120, 60, 255), (200, 210, 190, 255), (245, 161, 44, 255)])
+        px = list(align.remove_key(img, (0, 255, 0)).getdata())
+        self.assertEqual([p[3] for p in px], [0, 0, 255, 255])
+        self.assertEqual(px[2][:3], (200, 200, 190))
+        self.assertEqual(px[3][:3], (245, 161, 44))
 
 
 class BuildTests(unittest.TestCase):

@@ -9,7 +9,7 @@ Every claim is tagged with how it was checked. **Fact** = seen in code, tests, G
 
 ## 00. Checkpoint 2026-11-19 (progress card: phases, milestones, features, release)
 
-> **2026-12-29:** Waitlist form live on the website only after the owner runs `0002_waitlist_referrals.sql` and pastes the new `pluto-api.js` (`server/README.md`, "Add the waitlist and invites"). Invites: server half built and tested; app half not started, comes with the new characters. Next: owner answers the character previews, then nine rows and one special each.
+> **2026-12-29:** Waitlist form live on the website only after the owner runs `0002_waitlist_referrals.sql` and pastes the new `pluto-api.js` (`server/README.md`, "Add the waitlist and invites"). Invites: server half built and tested; app half not started, comes with the new characters. Previews: one standing picture of each of the nine is in `design/collection-1/base/`, waiting for the owner's yes; no animation rows yet. Rows need an image tool that accepts a reference picture (the tool used for the previews takes text only). Next: owner answers the character previews, then nine rows and one special each.
 > **2026-11-29 (later):** P5 item 3 calendar (iCal link) built, Unverified; next in P5: item 4, system resources badge.
 > **2026-11-29:** note editor moved to Tiptap 3; dependency audit clean (Rust and frontend). Links in notes are no longer lost on save. Needs a Windows check of notes (open, edit, tick, links) in the next build.
 > **0.6.1 (2026-11-27):** version bumped on the owner's word; the release workflow builds a **draft**. Owner: test on Windows (first open should add 1 install on the server), publish, then switch `DL_WINDOWS`/`DL_MAC` in Cloudflare to the direct links.

@@ -15,7 +15,7 @@
   "silhouette": "A square cat head with two stepped ears, a small block body, a stepped tail going up.",
   "body": "A sitting cat made of large cubes; every step in the outline is at least 1/20 of its height.",
   "material": "Dark satin plastic cubes with rounded edges.",
-  "face": "Two arc-shaped eyes of light, the left cyan and the right magenta, no mouth, a small light-blue blush pixel on each cheek.",
+  "face": "Two rounded eyes of light, the left cyan and the right magenta, that close into arcs when happy; one tiny pink mouth, pink inner ears.",
   "palette": [
     {
       "name": "night",

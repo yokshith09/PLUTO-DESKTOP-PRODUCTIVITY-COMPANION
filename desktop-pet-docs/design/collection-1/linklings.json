@@ -10,9 +10,9 @@
   "recognise": [
     "two round bodies, one cream and one indigo",
     "the gold ring that joins them",
-    "one bobble antenna each"
+    "two bobble antennae each"
   ],
-  "silhouette": "Two equal balls side by side, overlapping a little, a ring in front where they meet, two bobbles on top.",
+  "silhouette": "Two equal balls side by side, overlapping a little, a ring in front where they meet, two bobbles on top of each.",
   "body": "Two equal round bodies with tiny feet, the cream one on the left and the indigo one on the right, always touching and moving as one shape.",
   "material": "Smooth matte vinyl; the ring is solid golden jelly lit from inside, with no outer glow.",
   "face": "Each has two large dark eyes, a tiny smile and blush; both look the same way.",
@@ -30,12 +30,12 @@
     {
       "name": "gold",
       "hex": "#F2B33D",
-      "where": "ring and left bobble"
+      "where": "ring and the cream one's bobbles"
     },
     {
       "name": "violet",
-      "hex": "#9A7BE0",
-      "where": "right bobble"
+      "hex": "#8C7BF0",
+      "where": "the indigo one's bobbles"
     }
   ],
   "one_sided": "cream is on the left and indigo on the right as the viewer sees them",
