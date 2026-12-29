@@ -4,9 +4,9 @@ import { DatabaseSync } from "node:sqlite";
 import type { D1Like, D1Statement } from "../src/api";
 
 /** Cloudflare D1's API over node:sqlite, so the real SQL runs in the tests. */
-export function d1(): D1Like {
+export function d1(migrations = ["0001_init.sql", "0002_waitlist_referrals.sql"]): D1Like {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(resolve(import.meta.dirname, "../migrations/0001_init.sql"), "utf8"));
+  for (const m of migrations) db.exec(readFileSync(resolve(import.meta.dirname, "../migrations", m), "utf8"));
   type SqlValue = null | number | bigint | string;
   const statement = (sql: string, values: SqlValue[] = []): D1Statement => ({
     bind: (...v) => statement(sql, v as SqlValue[]),

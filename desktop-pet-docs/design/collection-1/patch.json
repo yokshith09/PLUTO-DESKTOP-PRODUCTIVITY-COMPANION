@@ -1,0 +1,79 @@
+{
+  "id": "patch",
+  "name": "Patch",
+  "kind": "a raccoon who mends things",
+  "personality": [
+    "handy",
+    "curious",
+    "warm"
+  ],
+  "recognise": [
+    "brass goggles pushed up on the forehead",
+    "terracotta scarf",
+    "ringed tail"
+  ],
+  "silhouette": "A wide-eared head, a small body with a satchel, a thick ringed tail curling up on one side.",
+  "body": "Raccoon standing on two short legs, tail thick and held close to the body.",
+  "material": "Matte short-pile plush with brass and leather details.",
+  "face": "A dark mask patch around large dark eyes, cream muzzle, small black nose, blush.",
+  "palette": [
+    {
+      "name": "brown",
+      "hex": "#8A6A55",
+      "where": "fur"
+    },
+    {
+      "name": "cream",
+      "hex": "#F4E6D0",
+      "where": "muzzle, belly and ears"
+    },
+    {
+      "name": "terracotta",
+      "hex": "#C8553D",
+      "where": "scarf"
+    },
+    {
+      "name": "brass",
+      "hex": "#D9A441",
+      "where": "goggles and star on the bag"
+    }
+  ],
+  "one_sided": "the satchel hangs on the right side as the viewer sees it, and so does the tail",
+  "background": "green",
+  "never": [
+    "goggles over the eyes",
+    "more than one bag",
+    "tools as sharp as weapons"
+  ],
+  "rows": {
+    "idle": "Breathes, one ear flicks, blinks.",
+    "running-right": "A busy walk to the right, satchel bouncing.",
+    "running-left": "The same walk to the left, satchel still on the same side of the body.",
+    "waving": "Waves with the paw that has no satchel.",
+    "jumping": "Hops with both paws up, scarf lifting.",
+    "failed": "Ears down, holds the end of the scarf.",
+    "waiting": "Taps a foot and pats the satchel.",
+    "running": "Types on a small laptop, tongue out a little.",
+    "review": "Reads a plan sheet with a paw on the chin."
+  },
+  "reactions": {
+    "task-started": "work"
+  },
+  "special": {
+    "name": "Quick Fix",
+    "line": "There. Good as new.",
+    "pose": "work",
+    "trigger": "tasks",
+    "every": 5,
+    "frames": [
+      "calm",
+      "pulls the goggles down over the eyes",
+      "takes a small wrench from the bag",
+      "turns the wrench on a small gear held to the chest",
+      "turns it again, eyes narrowed",
+      "holds up the shining gear, goggles back up, big smile",
+      "puts the gear in the bag",
+      "calm"
+    ]
+  }
+}

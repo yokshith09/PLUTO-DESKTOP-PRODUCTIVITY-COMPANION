@@ -1,0 +1,79 @@
+{
+  "id": "linklings",
+  "name": "Linklings",
+  "kind": "two round friends joined by a glowing ring",
+  "personality": [
+    "close",
+    "cheerful",
+    "in step"
+  ],
+  "recognise": [
+    "two round bodies, one cream and one indigo",
+    "the gold ring that joins them",
+    "one bobble antenna each"
+  ],
+  "silhouette": "Two equal balls side by side, overlapping a little, a ring in front where they meet, two bobbles on top.",
+  "body": "Two equal round bodies with tiny feet, the cream one on the left and the indigo one on the right, always touching and moving as one shape.",
+  "material": "Smooth matte vinyl; the ring is solid golden jelly lit from inside, with no outer glow.",
+  "face": "Each has two large dark eyes, a tiny smile and blush; both look the same way.",
+  "palette": [
+    {
+      "name": "cream",
+      "hex": "#F6E7C8",
+      "where": "left body"
+    },
+    {
+      "name": "indigo",
+      "hex": "#4B4A9C",
+      "where": "right body"
+    },
+    {
+      "name": "gold",
+      "hex": "#F2B33D",
+      "where": "ring and left bobble"
+    },
+    {
+      "name": "violet",
+      "hex": "#9A7BE0",
+      "where": "right bobble"
+    }
+  ],
+  "one_sided": "cream is on the left and indigo on the right as the viewer sees them",
+  "background": "green",
+  "never": [
+    "a gap between the two bodies",
+    "different sizes",
+    "a chain or handcuffs"
+  ],
+  "rows": {
+    "idle": "They breathe one after the other and blink together.",
+    "running-right": "They waddle right in step, the indigo one leading.",
+    "running-left": "They waddle left in step, the cream one leading.",
+    "waving": "The outer arms wave together, one high and one low.",
+    "jumping": "They hop together and the ring stretches at the top.",
+    "failed": "They lean their heads together and look down, the ring a duller gold.",
+    "waiting": "They look at you, then at each other, then back.",
+    "running": "They share one small laptop and take turns typing.",
+    "review": "They hold one page between them and read it together."
+  },
+  "reactions": {
+    "all-done": "party"
+  },
+  "special": {
+    "name": "Link Pulse",
+    "line": "We felt that. Both of us.",
+    "pose": "cheer",
+    "trigger": "tasks",
+    "every": 5,
+    "frames": [
+      "calm, side by side",
+      "both look at the ring",
+      "the ring grows brighter inside",
+      "the light runs into the cream body",
+      "the light runs into the indigo body",
+      "both arms up, ring big and bright, eyes closed with joy",
+      "the ring settles",
+      "calm, side by side"
+    ]
+  }
+}

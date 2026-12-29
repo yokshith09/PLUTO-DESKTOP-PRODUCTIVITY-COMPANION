@@ -1,0 +1,80 @@
+{
+  "id": "glitchbit",
+  "name": "Glitchbit",
+  "kind": "a cat made of dark cubes",
+  "personality": [
+    "quick",
+    "playful",
+    "a little odd"
+  ],
+  "recognise": [
+    "a body of chunky cubes",
+    "glowing cyan and magenta eyes",
+    "stepped pixel ears and tail"
+  ],
+  "silhouette": "A square cat head with two stepped ears, a small block body, a stepped tail going up.",
+  "body": "A sitting cat made of large cubes; every step in the outline is at least 1/20 of its height.",
+  "material": "Dark satin plastic cubes with rounded edges.",
+  "face": "Two arc-shaped eyes of light, the left cyan and the right magenta, no mouth, a small light-blue blush pixel on each cheek.",
+  "palette": [
+    {
+      "name": "night",
+      "hex": "#1F2340",
+      "where": "body"
+    },
+    {
+      "name": "slate",
+      "hex": "#4A5078",
+      "where": "lighter edge cubes and rim, so it shows on a dark desktop"
+    },
+    {
+      "name": "cyan",
+      "hex": "#3FE0F0",
+      "where": "left eye and tail tip"
+    },
+    {
+      "name": "magenta",
+      "hex": "#F04FC0",
+      "where": "right eye and ear tip"
+    }
+  ],
+  "one_sided": "the cyan eye is on the left and the magenta eye on the right as the viewer sees them",
+  "background": "green",
+  "never": [
+    "loose floating pixels",
+    "thin pixel noise",
+    "a black outline that vanishes on a dark desktop",
+    "text on the body"
+  ],
+  "rows": {
+    "idle": "Breathes in small steps; the eyes blink by becoming flat lines.",
+    "running-right": "A four-step cube trot to the right.",
+    "running-left": "The same trot to the left.",
+    "waving": "Lifts one block paw and tilts it.",
+    "jumping": "Hops; the cubes spread a little at the top and close on landing.",
+    "failed": "Eyes become drooping arcs, ears fold down one step.",
+    "waiting": "The tail ticks like a clock hand.",
+    "running": "Paws tap a small keyboard, eye light on the keys.",
+    "review": "Follows a page line by line with the eyes."
+  },
+  "reactions": {
+    "task-added": "catch"
+  },
+  "special": {
+    "name": "Pixel Shift",
+    "line": "Bzt. Was I over there?",
+    "pose": "jump",
+    "trigger": "click",
+    "every": 5,
+    "frames": [
+      "calm",
+      "the eyes flicker",
+      "the top half of the cubes slides one step right",
+      "the lower half slides one step left",
+      "the cubes swap colours, cyan and magenta edges",
+      "the whole cat is a taller, stretched stack of cubes, eyes wide",
+      "the cubes click back",
+      "calm"
+    ]
+  }
+}

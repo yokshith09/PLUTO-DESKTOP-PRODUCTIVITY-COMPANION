@@ -1,0 +1,79 @@
+{
+  "id": "zip",
+  "name": "Zip",
+  "kind": "a small robot that delivers parcels",
+  "personality": [
+    "keen",
+    "fast",
+    "polite"
+  ],
+  "recognise": [
+    "dark visor with a cyan smile",
+    "orange parcel on its back",
+    "one round-tipped antenna"
+  ],
+  "silhouette": "A rounded box head with one antenna, a small body, a square parcel behind the shoulders.",
+  "body": "A small robot on two short thick legs with big round shoes.",
+  "material": "Satin white plastic with two seams, a matte cardboard parcel.",
+  "face": "A dark visor with two cyan eyes and a cyan smile, made only of simple shapes.",
+  "palette": [
+    {
+      "name": "shell",
+      "hex": "#F1EDE6",
+      "where": "head, body and legs"
+    },
+    {
+      "name": "steel",
+      "hex": "#8C97A8",
+      "where": "joints and darker edge, so it shows on a white desktop"
+    },
+    {
+      "name": "orange",
+      "hex": "#EE8434",
+      "where": "parcel, shoes and antenna tip"
+    },
+    {
+      "name": "cyan",
+      "hex": "#46D9E6",
+      "where": "face on the visor"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "green",
+  "never": [
+    "letters or labels on the parcel",
+    "wheels",
+    "a human face"
+  ],
+  "rows": {
+    "idle": "Stands, antenna sways, the cyan eyes blink.",
+    "running-right": "Runs right with big shoe steps, parcel bouncing.",
+    "running-left": "The same run to the left.",
+    "waving": "A crisp wave like a courier at the door.",
+    "jumping": "Jumps, the parcel lifts off the back a little and drops into place.",
+    "failed": "The visor shows two sloping eyes, antenna droops.",
+    "waiting": "Looks at an empty wrist, then at you.",
+    "running": "Types on a small laptop with stiff quick arms.",
+    "review": "Checks a delivery sheet, eyes moving down it."
+  },
+  "reactions": {
+    "task-added": "catch"
+  },
+  "special": {
+    "name": "Delivery Dash",
+    "line": "Special delivery. No signature needed.",
+    "pose": "turn",
+    "trigger": "daily",
+    "every": 3,
+    "frames": [
+      "calm",
+      "leans forward, eyes narrow",
+      "runs, leaning hard",
+      "runs, parcel now in both hands",
+      "skids to a stop, leaning back",
+      "holds the parcel out to you with a big cyan smile",
+      "tucks it on the back",
+      "calm"
+    ]
+  }
+}

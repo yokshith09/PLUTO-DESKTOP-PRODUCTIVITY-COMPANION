@@ -1,0 +1,79 @@
+{
+  "id": "mushi",
+  "name": "Mushi",
+  "kind": "a calm mushroom who likes walks",
+  "personality": [
+    "calm",
+    "curious",
+    "kind"
+  ],
+  "recognise": [
+    "a big red-orange cap with cream spots",
+    "a leaf sprig on the cap",
+    "an olive satchel"
+  ],
+  "silhouette": "A wide dome cap over a small stout body, a small leaf on top.",
+  "body": "The cap is half of the height; a stout stem body with short arms and round feet.",
+  "material": "Smooth matte vinyl cap, soft felt body.",
+  "face": "Large dark eyes just under the cap, a small smile, blush.",
+  "palette": [
+    {
+      "name": "cap red",
+      "hex": "#D9512C",
+      "where": "cap"
+    },
+    {
+      "name": "cream",
+      "hex": "#F7E8CF",
+      "where": "body and spots"
+    },
+    {
+      "name": "olive",
+      "hex": "#7C7A3E",
+      "where": "satchel"
+    },
+    {
+      "name": "leaf",
+      "hex": "#5E9B4A",
+      "where": "sprig"
+    }
+  ],
+  "one_sided": "the satchel hangs on the right side as the viewer sees it",
+  "background": "magenta",
+  "never": [
+    "a cap that hides the eyes",
+    "a thin stem",
+    "a red-and-white cap like a video game's"
+  ],
+  "rows": {
+    "idle": "Breathes, the cap rises and sinks a little.",
+    "running-right": "A slow stroll to the right, cap swaying.",
+    "running-left": "The same stroll to the left.",
+    "waving": "A small wave from under the cap.",
+    "jumping": "A small hop, the cap lifts and settles.",
+    "failed": "The cap tips forward over the brows.",
+    "waiting": "Looks around slowly and sniffs.",
+    "running": "Types on a small laptop, cap nodding.",
+    "review": "Studies a leaf-shaped page."
+  },
+  "reactions": {
+    "focus-done": "wave"
+  },
+  "special": {
+    "name": "Mushroom Bloom",
+    "line": "Give it time. Things grow.",
+    "pose": "cheer",
+    "trigger": "daily",
+    "every": 3,
+    "frames": [
+      "calm",
+      "crouches, cap low",
+      "the cap swells",
+      "two tiny mushrooms pop up on the cap",
+      "the leaf opens into a flower",
+      "arms wide, cap at its largest, flower open, a proud smile",
+      "the cap sinks, the tiny ones tuck in",
+      "calm"
+    ]
+  }
+}

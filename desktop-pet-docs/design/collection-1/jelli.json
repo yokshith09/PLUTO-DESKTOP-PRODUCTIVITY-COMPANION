@@ -1,0 +1,80 @@
+{
+  "id": "jelli",
+  "name": "Jelli",
+  "kind": "a jellyfish lit from inside",
+  "personality": [
+    "dreamy",
+    "calm",
+    "kind"
+  ],
+  "recognise": [
+    "a see-through-looking bell of blue and pink",
+    "light inside the bell",
+    "thick wavy tentacles"
+  ],
+  "silhouette": "A tall smooth bell on four thick wavy tentacles.",
+  "body": "The bell is over half of the height; four thick tentacles, two of them used as arms; the tips stay on the ground line.",
+  "material": "Firm jelly with a solid edge and light inside, no outer glow.",
+  "face": "Large navy eyes low on the bell, a tiny smile, blush.",
+  "palette": [
+    {
+      "name": "blue",
+      "hex": "#7FB8F2",
+      "where": "bell"
+    },
+    {
+      "name": "lilac",
+      "hex": "#B79AF0",
+      "where": "lower bell and tentacles"
+    },
+    {
+      "name": "pink",
+      "hex": "#F5A6D6",
+      "where": "rim and blush"
+    },
+    {
+      "name": "navy",
+      "hex": "#26305E",
+      "where": "eyes and darker edge"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "green",
+  "never": [
+    "hair-thin tentacles",
+    "a halo or glow around the body",
+    "loose bubbles",
+    "see-through holes to the background"
+  ],
+  "rows": {
+    "idle": "The bell squeezes and opens slowly.",
+    "running-right": "Leans and paddles to the right.",
+    "running-left": "Leans and paddles to the left.",
+    "waving": "One tentacle curls up and waves.",
+    "jumping": "The bell squeezes, the body rises, then sinks.",
+    "failed": "The light inside dims to violet, tentacles hang.",
+    "waiting": "Sways, eyes on you.",
+    "running": "Four tentacles take turns on a small keyboard.",
+    "review": "Holds a page with two tentacles, light on it."
+  },
+  "reactions": {
+    "focus-done": "wave"
+  },
+  "special": {
+    "name": "Aurora Flow",
+    "line": "Breathe in... and glow.",
+    "pose": "cheer",
+    "trigger": "daily",
+    "every": 3,
+    "frames": [
+      "calm",
+      "eyes close, the bell squeezes",
+      "a green band of light rises inside",
+      "blue and pink bands follow",
+      "the tentacles spread",
+      "the bell is wide open, full of moving colour bands, eyes half closed",
+      "the bands sink",
+      "calm"
+    ]
+  }
+}

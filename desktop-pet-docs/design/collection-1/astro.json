@@ -1,0 +1,79 @@
+{
+  "id": "astro",
+  "name": "Astro",
+  "kind": "a golden starfish with too much energy",
+  "personality": [
+    "playful",
+    "bold",
+    "sunny"
+  ],
+  "recognise": [
+    "a chunky five-point star",
+    "glossy orange-gold skin",
+    "small yellow star marks"
+  ],
+  "silhouette": "A fat five-point star with rounded tips, standing on two of them.",
+  "body": "Five thick rounded points: one is the head top, two are arms, two are legs.",
+  "material": "Glossy vinyl with raised dots.",
+  "face": "Large dark eyes and an open smile in the middle of the star, blush.",
+  "palette": [
+    {
+      "name": "gold",
+      "hex": "#F5A12C",
+      "where": "body"
+    },
+    {
+      "name": "deep orange",
+      "hex": "#D9691E",
+      "where": "edges and shade"
+    },
+    {
+      "name": "yellow",
+      "hex": "#FFD95A",
+      "where": "star marks and dots"
+    },
+    {
+      "name": "dark brown",
+      "hex": "#3B2218",
+      "where": "eyes"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "magenta",
+  "never": [
+    "thin sharp points",
+    "a sixth arm",
+    "pink skin or green shorts like a cartoon starfish"
+  ],
+  "rows": {
+    "idle": "Breathes, tips curl a little, blinks.",
+    "running-right": "A bouncing walk to the right on two points.",
+    "running-left": "The same walk to the left.",
+    "waving": "One side point waves.",
+    "jumping": "A star jump with all points spread.",
+    "failed": "All five tips droop.",
+    "waiting": "Rocks from point to point.",
+    "running": "Types with two points, very fast.",
+    "review": "Holds a page at arm's length, then close."
+  },
+  "reactions": {
+    "task-done": "party"
+  },
+  "special": {
+    "name": "Starburst",
+    "line": "Three, two, one... STAR!",
+    "pose": "party",
+    "trigger": "tasks",
+    "every": 5,
+    "frames": [
+      "calm",
+      "crouches and curls in all tips",
+      "spins a quarter turn",
+      "spins again, marks lighter",
+      "unrolls",
+      "all five points stretched wide, marks bright, huge smile",
+      "lands on two points",
+      "calm"
+    ]
+  }
+}

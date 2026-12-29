@@ -56,6 +56,20 @@
         <p>When you click a Download button on this website, our server adds one to that day's count for Windows or macOS and sends you on to the file. It doesn't set a cookie or store your address.</p>
       </div>
 
+      <div class="prose-block" id="waitlist" data-reveal>
+        <h2>The waitlist</h2>
+        <p>If you join the waitlist for the paid plan on this website, our server keeps the email address you typed, what you said you would want most, the page you joined from and the day. We use it only to email you about Pluto's paid plan. We don't sell it or pass it on, it isn't linked to the app or its daily count, and your IP address isn't stored.</p>
+        <p>The app never asks for your email address. To have yours deleted, type it here:</p>
+        <p class="wait-closed" data-wait-closed>This opens together with the waitlist.</p>
+        <form class="wait wait-leave" data-waitlist-leave="{{COUNTER}}/v1/waitlist" novalidate hidden>
+          <label>Email
+            <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
+          </label>
+          <button class="btn btn-quiet" type="submit">Delete my address</button>
+          <p class="wait-said" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
       <div class="prose-block" data-reveal>
         <h2>The internet</h2>
         <p>Pluto works offline. Its window is only allowed to talk to Pluto itself: the app's security policy blocks it from contacting any website. The app itself sends only the daily count above and, if you add one, downloads your calendar from the private link you gave it (from 0.7.0). Without a connection it simply waits. Links you save open in your own browser when you click them.</p>

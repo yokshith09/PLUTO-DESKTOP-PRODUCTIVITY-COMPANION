@@ -283,6 +283,29 @@
     root.append(grid);
   }
 
+  /* ---------- The paid-plan waitlist: how many, what they want, and the list as a file ---------- */
+  const WANT = { "resume-work": "Bring a project back as I left it", "client-report": "A report of hours for a client", "ask-my-day": "Ask about my day and notes", "memory-for-ai": "One memory for all my AI tools", "meetings-study": "Meetings and study quizzes", "do-tasks": "Do small tasks for me", characters: "More characters", unsaid: "Didn't say" };
+  /** One CSV cell. An address may start with = or +, which a spreadsheet would run as a formula. */
+  const cell = (v) => { const t = String(v); return `"${(/^[=+\-@\t]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
+  const csv = (people) => [["email", "wants", "page", "day"], ...people.map((p) => [p.email, WANT[p.want] || p.want, p.page, p.day])].map((r) => r.map(cell).join(",")).join("\r\n");
+  let wait = null; // kept, so a resize (which draws everything again) keeps the tile
+  function renderWaitlist(w, root) {
+    wait = w;
+    const grid = root.querySelector(".grid") || root;
+    const most = Math.max(1, ...w.wants.map((x) => x.people));
+    const save = el("button", { type: "button" }, "Save as CSV");
+    save.addEventListener("click", () => {
+      const a = el("a", { href: URL.createObjectURL(new Blob([csv(w.people)], { type: "text/csv" })), download: "pluto-waitlist.csv" });
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    grid.append(tile(12, "Paid-plan waitlist", "People who gave their email on the website, and what they would want most.",
+      el("p", { class: "big-stat" }, fmt(w.total)),
+      el("div", { class: "hbars" }, ...w.wants.map((x) => { const i = el("i"); i.style.width = `${(x.people / most) * 100}%`; return el("div", { class: "hbar" }, el("div", { class: "row" }, el("span", {}, WANT[x.want] || x.want), el("b", {}, `${fmt(x.people)} · ${pct(x.people, w.total)}`)), el("div", { class: "track" }, i)); })),
+      w.people.length ? asTable(["Email", "Wants", "Page", "Day"], w.people.map((p) => [p.email, WANT[p.want] || p.want, p.page, p.day])) : null,
+      w.people.length ? save : null));
+  }
+
   /** Made-up numbers, only for ?demo: to check the layout before there is real data. */
   function demo(days) {
     const to = new Date();
@@ -316,18 +339,21 @@
       const res = await fetch(`/api/v1/admin/stats?days=${days}`, { credentials: "same-origin" });
       if (!res.ok) throw new Error(res.status === 403 ? "The counting server didn't accept the admin password. Check that pluto-api has the newest code and the same ADMIN_KEY secret as pluto-admin." : `The server answered ${res.status}.`);
       render(await res.json(), root);
+      // Its own request: the numbers above still show while the server has no waitlist yet.
+      const list = await fetch("/api/v1/admin/waitlist", { credentials: "same-origin" }).catch(() => null);
+      if (list && list.ok) renderWaitlist(await list.json(), root);
     } catch (e) {
       root.textContent = "";
       root.append(el("p", { class: "error" }, `Couldn't load the numbers. ${e.message}`));
     }
   }
 
-  window.PlutoAdmin = { render, demo };
+  window.PlutoAdmin = { render, demo, renderWaitlist, csv };
   if (!window.PLUTO_ADMIN_NO_AUTOLOAD) {
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("days").addEventListener("change", load);
       let wide = window.innerWidth >= 720;
-      window.addEventListener("resize", () => { if ((window.innerWidth >= 720) !== wide && shown) { wide = !wide; render(shown.st, shown.root); } });
+      window.addEventListener("resize", () => { if ((window.innerWidth >= 720) !== wide && shown) { wide = !wide; render(shown.st, shown.root); if (wait) renderWaitlist(wait, shown.root); } });
       load();
     });
   }

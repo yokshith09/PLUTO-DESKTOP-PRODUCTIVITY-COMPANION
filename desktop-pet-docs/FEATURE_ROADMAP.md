@@ -47,7 +47,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-01 | Customisable floating pet (appearance, position) | Companion | Partial | FM-8 | M | U-none; M13 scope |
 | FR-02 | User photos / supported artwork as pets | Companion | Planned | FM-8 | L | Open: U-new-1 (art format, content rules) |
 | FR-03 | Character packs: install, project-aware behaviour | Companion | Planned | FM-8 | XL | Open: U-new-2 (pack format, executable content), M13 scope |
-| FR-04 | Referral codes and points (unlock after 3 qualifying referrals) | Companion | Blocked | FM-10 | XL | Blocked: backend (U-new-3) |
+| FR-04 | Referral codes and points (unlock after 3 qualifying referrals) | Companion | Server part built, not deployed (2026-12-29) as FR-122: one credit per friend instead of points and 3 friends | FM-10 | XL | App part; owner deploys |
 | FR-05 | Focus Sessions with Pomodoro | Productivity | Built, Unverified | FM-4 | M | ROADMAP M8; U-none |
 | FR-06 | Project Spaces (notes, tasks, files, resources, links, context, setup) | Productivity | Built (setup tab = FR-14 still planned), Unverified | FM-3 | XL | Open: U-new-4 (type taxonomy) |
 | FR-07 | Prompt Improvement | Productivity | Blocked | FM-5 | M | Blocked: U12 (AI provider) |
@@ -96,7 +96,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-119 | Credential rotation reminders from a rotate-by date per credential | Developer | Planned (P5e) | M-DEV2 | S | FR-13 |
 | FR-120 | OS keychain storage | Developer | Merged into FR-13 (2026-12-12) | — | — | — |
 | FR-121 | GitHub notifications | Developer | Removed by the owner (2026-12-12) | — | — | — |
-| FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | Blocked (P9) | M-ONLINE | M | Backend; FR-04; FR-33 |
+| FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | In progress: server built and tested, not deployed; app part not started | M-ONLINE | M | The nine new characters |
 | FR-124 | Ask Pluto: a typed sentence becomes a task, reminder or event ("remind me to submit lab Friday 5pm"); AI proposes, you confirm; a parser without AI stays as the fallback (AI_PLAN.md §5) | AI | Planned (P8, first AI feature) | M-AI3 | M | M-AI1 foundations |
 | FR-123 | Phone ↔ PC file transfer over the local Wi-Fi: QR pairing, page served by Pluto (no phone app, no cloud), one-time code, listens only while open (owner 2026-12-12; was "LAN mode" in P7) | Utilities | Planned (P5f) | M-SHARE | L | Test phones (Android, iPhone) |
 | FR-113 | Project templates: Developer, Student, Research, Freelance, Personal (owner list 2026-11-02, #31-33) | Productivity | Planned (U-7) | P4.5+ | M | Preview first |

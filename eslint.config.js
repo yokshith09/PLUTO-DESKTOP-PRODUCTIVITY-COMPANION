@@ -15,7 +15,7 @@ export default tseslint.config(
     files: ["admin/**/*.js"],
     languageOptions: {
       sourceType: "script",
-      globals: { document: "readonly", window: "readonly", fetch: "readonly", location: "readonly", URLSearchParams: "readonly" },
+      globals: { document: "readonly", window: "readonly", fetch: "readonly", location: "readonly", URLSearchParams: "readonly", URL: "readonly", Blob: "readonly" },
     },
   },
   {
