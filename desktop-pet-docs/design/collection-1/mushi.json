@@ -38,7 +38,7 @@
       "where": "sprig"
     }
   ],
-  "one_sided": "the satchel hangs on the right side as the viewer sees it",
+  "one_sided": "the satchel hangs on the left side as the viewer sees it",
   "background": "magenta",
   "never": [
     "a cap that hides the eyes",

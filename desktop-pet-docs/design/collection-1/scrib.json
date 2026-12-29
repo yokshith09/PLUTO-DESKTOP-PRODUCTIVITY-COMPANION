@@ -12,8 +12,8 @@
     "folded paper wings",
     "pencil-tip feet"
   ],
-  "silhouette": "A diamond body, a fan of short thick spikes on top, two triangular wings, two pointed feet.",
-  "body": "A small body of large folded planes, standing on two short legs that end in pencil tips.",
+  "silhouette": "A wide paper star: a compact diamond body, short thick spikes on top, two big triangular wings open to the sides, two pointed feet.",
+  "body": "Head and body are one diamond of large folded planes, with no neck, on two short legs that end in pencil tips.",
   "material": "Thick folded paper, one flat tone per plane, visible thickness at the edges.",
   "face": "Large dark eyes, a tiny smile, blush printed on the paper.",
   "palette": [
@@ -38,7 +38,7 @@
       "where": "pencil tips"
     }
   ],
-  "one_sided": "nothing",
+  "one_sided": "the curled golden strip on the crest is on the left side as the viewer sees it",
   "background": "green",
   "never": [
     "thin paper slivers",

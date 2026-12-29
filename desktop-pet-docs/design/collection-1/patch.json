@@ -38,7 +38,7 @@
       "where": "goggles and star on the bag"
     }
   ],
-  "one_sided": "the satchel hangs on the right side as the viewer sees it, and so does the tail",
+  "one_sided": "the satchel hangs on the left side as the viewer sees it, the tail curls out on the right",
   "background": "green",
   "never": [
     "goggles over the eyes",
