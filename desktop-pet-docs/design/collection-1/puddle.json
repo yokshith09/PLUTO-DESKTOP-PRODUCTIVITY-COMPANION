@@ -1,0 +1,79 @@
+{
+  "id": "puddle",
+  "name": "Puddle",
+  "kind": "a cloud in rain boots",
+  "personality": [
+    "gentle",
+    "silly",
+    "hopeful"
+  ],
+  "recognise": [
+    "a puffy cloud body",
+    "mustard rain boots",
+    "a small blue rain cloud on its head"
+  ],
+  "silhouette": "A wide puffy cloud on two chunky boots, a small dark puff on top.",
+  "body": "One round cloud body, short puff arms, two big boots taking the weight.",
+  "material": "Dense whipped puffs with a clean closed edge; rubber boots with one soft highlight.",
+  "face": "Large dark eyes, a small round mouth, strong pink blush.",
+  "palette": [
+    {
+      "name": "lavender white",
+      "hex": "#EDE9F7",
+      "where": "cloud"
+    },
+    {
+      "name": "lilac shade",
+      "hex": "#A79CCB",
+      "where": "underside and darker edge"
+    },
+    {
+      "name": "mustard",
+      "hex": "#E9B23C",
+      "where": "boots"
+    },
+    {
+      "name": "rain blue",
+      "hex": "#5E8FD6",
+      "where": "little cloud and drops"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "green",
+  "never": [
+    "mist or see-through edges",
+    "loose rain drops",
+    "lightning"
+  ],
+  "rows": {
+    "idle": "Puffs up and down slowly, blinks.",
+    "running-right": "Stomps right in the boots.",
+    "running-left": "Stomps left in the boots.",
+    "waving": "A puff arm waves.",
+    "jumping": "Jumps with both boots together and lands with a squash.",
+    "failed": "The little cloud sinks over the forehead, one drop touching the cheek.",
+    "waiting": "Rocks from heel to toe.",
+    "running": "Taps a small laptop with both puff arms.",
+    "review": "Holds a page close and squints at it."
+  },
+  "reactions": {
+    "task-done": "jump"
+  },
+  "special": {
+    "name": "Rain Dance",
+    "line": "Puddles are just happy floors.",
+    "pose": "party",
+    "trigger": "click",
+    "every": 5,
+    "frames": [
+      "calm",
+      "looks up at the little cloud",
+      "the little cloud grows and three drops hang from it",
+      "kicks the left boot out, arms up",
+      "kicks the right boot out, arms up",
+      "both boots off the ground, eyes closed with joy",
+      "lands with a squash",
+      "calm"
+    ]
+  }
+}

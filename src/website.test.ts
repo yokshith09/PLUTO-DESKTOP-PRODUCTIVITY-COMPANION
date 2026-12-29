@@ -210,6 +210,20 @@ describe("website", () => {
     expect(read("README.md")).toContain("Do not deploy");
   });
 
+  it("offers the paid-plan waitlist wherever the paid plan is mentioned, and says what is kept (owner, 2026-12-29)", () => {
+    const pricing = new DOMParser().parseFromString(pages.pricing ?? "", "text/html");
+    const form = pricing.querySelector<HTMLFormElement>("#waitlist form[data-waitlist]");
+    // Hidden until the server says it is open: the website can go live before the server does.
+    expect(form?.hidden).toBe(true);
+    expect(js).toContain("d.open !== true");
+    expect(form?.querySelector<HTMLInputElement>('input[name="agree"]')?.checked).toBe(false);
+    const wants = readFileSync(resolve(import.meta.dirname, "../server/src/waitlist.ts"), "utf8");
+    for (const o of form?.querySelectorAll<HTMLOptionElement>("option") ?? []) if (o.value) expect(wants).toContain(`"${o.value}"`);
+    for (const name of ["assistants", "features", "download"]) expect(pages[name], name).toMatch(/href="pricing\.html#waitlist"[^>]*>[Jj]oin the waitlist/);
+    for (const page of Object.values(pages)) expect(page).toContain("Paid plan waitlist</a>");
+    for (const s of ['id="waitlist"', "the email address you typed", "Delete my address", "The app never asks for your email address"]) expect(pages.privacy, s).toContain(s);
+  });
+
   it("shows the app's hover card when you hover the pet, with the light/dark switch (owner, 2026-11-24)", () => {
     const app = readFileSync(resolve(root, "src/pet/PetCard.tsx"), "utf8");
     for (const s of ["Today at a glance", "Add note", "Switch to light theme"]) expect(app, s).toContain(s);

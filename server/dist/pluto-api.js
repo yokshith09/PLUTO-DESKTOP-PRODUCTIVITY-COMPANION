@@ -1,5 +1,170 @@
 // Pluto counting server, bundled from server/src by `pnpm build:server`. Do not edit here.
 
+// server/src/http.ts
+var te = new TextEncoder();
+var hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function hmac(key, message) {
+  const k = await crypto.subtle.importKey("raw", te.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", k, te.encode(message)));
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+var json = (body, status2 = 200, headers = {}) => new Response(JSON.stringify(body), { status: status2, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
+var nothing = (status2 = 204, headers = {}) => new Response(null, { status: status2, headers: { "cache-control": "no-store", ...headers } });
+function textFields(raw, allowed, max = 512) {
+  if (raw.length > max) return null;
+  let v;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v;
+  if (Object.entries(o).some(([k, x]) => !allowed.includes(k) || typeof x !== "string")) return null;
+  return o;
+}
+
+// server/src/referral.ts
+var UNLOCKABLE = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro"];
+var ACTIVE_DAYS = 3;
+var NEW_FOR_DAYS = 14;
+var MAX_REWARDS = UNLOCKABLE.length;
+var REDEEMS_PER_CODE_PER_DAY = 10;
+var WRONG_CODES_PER_DAY = 10;
+var LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+var newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => LETTERS[b % 32]).join("");
+function cleanCode(raw) {
+  const c = (raw ?? "").toUpperCase().replace(/[\s-]/g, "");
+  return c.length === 8 && [...c].every((x) => LETTERS.includes(x)) ? c : null;
+}
+var daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
+var EARNED = "(SELECT MIN(?, COUNT(*)) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + (SELECT COUNT(*) FROM referrals WHERE friend_hash = ? AND activated_day IS NOT NULL)";
+async function codeOf(db, me, today) {
+  for (let i = 0; i < 5; i++) {
+    const row2 = await db.prepare("SELECT code FROM referral_codes WHERE id_hash = ?").bind(me).first();
+    if (row2) return row2.code;
+    await db.prepare("INSERT OR IGNORE INTO referral_codes (id_hash, code, day) VALUES (?, ?, ?)").bind(me, newCode(), today).run();
+  }
+  const row = await db.prepare("SELECT code FROM referral_codes WHERE id_hash = ?").bind(me).first();
+  if (!row) throw new Error("no free code");
+  return row.code;
+}
+async function status(db, me, today) {
+  const code = await codeOf(db, me, today);
+  const f = await db.prepare("SELECT COUNT(*) AS n, COUNT(activated_day) AS active FROM referrals WHERE referrer_hash = ?").bind(me).first();
+  const mine = await db.prepare("SELECT activated_day FROM referrals WHERE friend_hash = ?").bind(me).first();
+  const earned = await db.prepare(`SELECT ${EARNED} AS n`).bind(MAX_REWARDS, me, me).first();
+  const unlocked = (await db.prepare("SELECT item FROM unlocks WHERE id_hash = ? ORDER BY day, item").bind(me).all()).results.map((r) => String(r.item));
+  const active = Number(f?.active ?? 0);
+  return {
+    code,
+    friends: { waiting: Number(f?.n ?? 0) - active, active },
+    invited: mine ? mine.activated_day ? "active" : "waiting" : "no",
+    credits: Math.max(0, Number(earned?.n ?? 0) - unlocked.length),
+    unlocked
+  };
+}
+var no = (reason, error, http = 409) => json({ reason, error }, http);
+async function redeem(db, me, raw, today) {
+  const tries = await db.prepare("SELECT n FROM referral_tries WHERE id_hash = ? AND day = ?").bind(me, today).first();
+  if (Number(tries?.n ?? 0) >= WRONG_CODES_PER_DAY) return no("slow-down", "Too many tries today. Try again tomorrow.", 429);
+  const code = cleanCode(raw);
+  const owner = code && await db.prepare("SELECT id_hash FROM referral_codes WHERE code = ?").bind(code).first();
+  if (!owner) {
+    await db.prepare("INSERT INTO referral_tries (id_hash, day, n) VALUES (?, ?, 1) ON CONFLICT(id_hash, day) DO UPDATE SET n = n + 1").bind(me, today).run();
+    return no("unknown-code", "That code doesn't exist. Check it with your friend.", 404);
+  }
+  const friend = owner.id_hash;
+  if (friend === me) return no("own-code", "That is your own code.");
+  const already = await db.prepare("SELECT referrer_hash FROM referrals WHERE friend_hash = ?").bind(me).first();
+  if (already) {
+    return already.referrer_hash === friend ? json(await status(db, me, today)) : no("already-invited", "You already used a friend's code.");
+  }
+  const install = await db.prepare("SELECT first_seen FROM installs WHERE id_hash = ?").bind(me).first();
+  if (!install || daysBetween(install.first_seen, today) > NEW_FOR_DAYS) return no("not-new", `A code works in the first ${NEW_FOR_DAYS} days after installing Pluto.`);
+  const back = await db.prepare("SELECT 1 AS ok FROM referrals WHERE friend_hash = ? AND referrer_hash = ?").bind(friend, me).first();
+  if (back) return no("each-other", "You invited this friend, so their code can't invite you.");
+  const busy = await db.prepare("SELECT COUNT(*) AS n FROM referrals WHERE referrer_hash = ? AND redeemed_day = ?").bind(friend, today).first();
+  if (Number(busy?.n ?? 0) >= REDEEMS_PER_CODE_PER_DAY) return no("code-busy", "This code was used a lot today. Try again tomorrow.", 429);
+  await db.prepare("INSERT OR IGNORE INTO referrals (friend_hash, referrer_hash, redeemed_day) VALUES (?, ?, ?)").bind(me, friend, today).run();
+  return json(await status(db, me, today));
+}
+async function claim(db, me, item, today) {
+  if (!item || !UNLOCKABLE.includes(item)) return no("unknown-item", "That character can't be unlocked.", 404);
+  await db.prepare(
+    `INSERT OR IGNORE INTO unlocks (id_hash, item, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM unlocks WHERE id_hash = ?) < ${EARNED}`
+  ).bind(me, item, today, me, MAX_REWARDS, me, me).run();
+  const now = await status(db, me, today);
+  return now.unlocked.includes(item) ? json(now) : no("no-credit", "You have no credit left. Invite a friend to get one.");
+}
+async function referral(route, db, me, body, today) {
+  if (route === "redeem") return redeem(db, me, body.code, today);
+  if (route === "claim") return claim(db, me, body.item, today);
+  return json(await status(db, me, today));
+}
+var REFERRAL_FIELDS = { status: ["install_id", "token"], redeem: ["install_id", "token", "code"], claim: ["install_id", "token", "item"] };
+var referralBody = (route, raw) => textFields(raw, REFERRAL_FIELDS[route]);
+async function activate(db, me, today) {
+  await db.prepare(
+    "UPDATE referrals SET activated_day = ? WHERE friend_hash = ? AND activated_day IS NULL AND (SELECT COUNT(*) FROM daily_active WHERE id_hash = ? AND day >= redeemed_day) >= ?"
+  ).bind(today, me, me, ACTIVE_DAYS).run();
+}
+var forgetTries = (db, today) => db.prepare("DELETE FROM referral_tries WHERE day < ?").bind(today).run();
+
+// server/src/waitlist.ts
+var WANTS = ["resume-work", "client-report", "ask-my-day", "memory-for-ai", "meetings-study", "do-tasks", "characters"];
+var WAITLIST_PAGES = ["pricing", "assistants", "features", "download", "home"];
+var JOINS_PER_HOUR = 200;
+var EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+function cleanEmail(raw) {
+  const e = (raw ?? "").trim().toLowerCase();
+  return e.length >= 6 && e.length <= 254 && EMAIL.test(e) && !e.includes("..") ? e : null;
+}
+var CORS = { "access-control-allow-origin": "*" };
+var oneOf = (list, v, other) => v && list.includes(v) ? v : other;
+async function waitlist(req, db, now, leave) {
+  if (req.method === "OPTIONS") {
+    return nothing(204, { ...CORS, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" });
+  }
+  if (req.method === "GET" && !leave) {
+    await db.prepare("SELECT 1 FROM waitlist LIMIT 1").first();
+    return json({ open: true }, 200, CORS);
+  }
+  if (req.method !== "POST") return nothing(405, CORS);
+  const body = textFields(await req.text(), leave ? ["email"] : ["email", "want", "page", "agree", "website"], 1024);
+  if (!body) return json({ error: "Bad request." }, 400, CORS);
+  const email = cleanEmail(body.email);
+  if (!email) return json({ error: "That email address doesn't look right." }, 400, CORS);
+  if (leave) {
+    await db.prepare("DELETE FROM waitlist WHERE email = ?").bind(email).run();
+    return json({ ok: true }, 200, CORS);
+  }
+  if (body.agree !== "yes") return json({ error: "Tick the box so we may email you." }, 400, CORS);
+  if (body.website) return json({ ok: true }, 200, CORS);
+  const iso = now.toISOString();
+  const hour = iso.slice(0, 13);
+  const busy = await db.prepare("SELECT COUNT(*) AS n FROM waitlist WHERE hour = ?").bind(hour).first();
+  if ((busy?.n ?? 0) >= JOINS_PER_HOUR) return json({ error: "Too many people at once. Try again in an hour." }, 429, CORS);
+  await db.prepare(
+    "INSERT INTO waitlist (email, want, page, day, hour) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET want = CASE WHEN excluded.want = 'unsaid' THEN want ELSE excluded.want END"
+  ).bind(email, oneOf(WANTS, body.want, "unsaid"), oneOf(WAITLIST_PAGES, body.page, "home"), iso.slice(0, 10), hour).run();
+  return json({ ok: true }, 200, CORS);
+}
+async function waitlistReport(db) {
+  const people = (await db.prepare("SELECT email, want, page, day FROM waitlist ORDER BY day DESC, email LIMIT 5000").all()).results;
+  const wants = (await db.prepare("SELECT want, COUNT(*) AS people FROM waitlist GROUP BY want ORDER BY people DESC, want").all()).results;
+  return {
+    total: wants.reduce((n, w) => n + Number(w.people), 0),
+    wants: wants.map((w) => ({ want: String(w.want), people: Number(w.people) })),
+    people: people.map((p) => ({ email: String(p.email), want: String(p.want), page: String(p.page), day: String(p.day) }))
+  };
+}
+
 // server/src/api.ts
 var OS_VALUES = ["windows", "macos", "linux"];
 var KEEP_DAYS = 35;
@@ -19,24 +184,11 @@ function weekOf(day) {
   const d = /* @__PURE__ */ new Date(`${day}T00:00:00Z`);
   return addDays(day, -((d.getUTCDay() + 6) % 7));
 }
-var te = new TextEncoder();
-var hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-async function hmac(key, message) {
-  const k = await crypto.subtle.importKey("raw", te.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", k, te.encode(message)));
-}
+var te2 = new TextEncoder();
 function keyAllowed(req, env) {
   const key = env.ADMIN_KEY ?? "";
   return key.length >= 32 && same(req.headers.get("x-pluto-admin-key") ?? "", key);
 }
-function same(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-var nothing = (status = 204) => new Response(null, { status, headers: { "cache-control": "no-store" } });
 function parseBody(raw, withToken) {
   if (raw.length > MAX_BODY) return null;
   let v;
@@ -77,9 +229,16 @@ async function handle(req, env, opts = {}) {
         headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" }
       });
     }
-    if (path === "/v1/admin/stats") {
+    if (path === "/v1/waitlist" || path === "/v1/waitlist/leave") return await waitlist(req, env.DB, now, path.endsWith("/leave"));
+    const ref = /^\/v1\/referral\/(status|redeem|claim)$/.exec(path);
+    if (ref) {
+      if (req.method !== "POST") return nothing(405);
+      return await invites(req, env, now, ref[1]);
+    }
+    if (path === "/v1/admin/stats" || path === "/v1/admin/waitlist") {
       if (req.method !== "GET") return nothing(405);
       if (!keyAllowed(req, env) && !await accessAllowed(req, env, now, opts.fetch ?? fetch)) return json({ error: "Sign in first." }, 403);
+      if (path === "/v1/admin/waitlist") return json(await waitlistReport(env.DB));
       const days = Math.min(365, Math.max(7, Number(url.searchParams.get("days")) || 90));
       return json(await stats(env.DB, now, days));
     }
@@ -106,7 +265,18 @@ async function count(req, env, now, ping) {
     ).bind(id, today, hourOf(now), today, body.os, body.version),
     env.DB.prepare("INSERT OR IGNORE INTO daily_active (day, id_hash) VALUES (?, ?)").bind(today, id)
   ]);
+  await activate(env.DB, id, today).catch(() => void 0);
   return ping ? nothing() : json({ token });
+}
+async function invites(req, env, now, route) {
+  if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
+  const body = referralBody(route, await req.text());
+  if (!body || !UUID.test(body.install_id ?? "") || !/^[0-9a-f]{64}$/.test(body.token ?? "")) return json({ error: "Bad request." }, 400);
+  const id = await hmac(env.ID_KEY, body.install_id ?? "");
+  if (!same(await hmac(env.TOKEN_KEY, id), body.token ?? "")) return json({ error: "Bad token." }, 403);
+  const known = await env.DB.prepare("SELECT 1 AS ok FROM installs WHERE id_hash = ?").bind(id).first();
+  if (!known) return json({ error: "Say hello first." }, 409);
+  return referral(route, env.DB, id, body, dayOf(now));
 }
 async function download(req, env, now, os) {
   const target = (os === "macos" ? env.DL_MAC : env.DL_WINDOWS) || RELEASES;
@@ -138,7 +308,7 @@ async function accessAllowed(req, env, now, fetcher) {
     const jwk = certs.keys?.find((k) => k.kid === header.kid);
     if (!jwk) return false;
     const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(s), te.encode(`${h}.${p}`));
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(s), te2.encode(`${h}.${p}`));
   } catch {
     return false;
   }
@@ -223,6 +393,7 @@ async function rollUp(db, now) {
     ).bind(cutoff),
     db.prepare("DELETE FROM daily_active WHERE day < ?").bind(cutoff)
   ]);
+  await forgetTries(db, dayOf(now)).catch(() => void 0);
 }
 
 // server/src/index.ts

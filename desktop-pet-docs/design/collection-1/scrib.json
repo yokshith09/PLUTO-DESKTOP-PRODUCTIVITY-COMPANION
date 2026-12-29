@@ -1,0 +1,79 @@
+{
+  "id": "scrib",
+  "name": "Scrib",
+  "kind": "a folded-paper creature that draws",
+  "personality": [
+    "thoughtful",
+    "light",
+    "a bit dramatic"
+  ],
+  "recognise": [
+    "a crest of paper spikes",
+    "folded paper wings",
+    "pencil-tip feet"
+  ],
+  "silhouette": "A diamond body, a fan of short thick spikes on top, two triangular wings, two pointed feet.",
+  "body": "A small body of large folded planes, standing on two short legs that end in pencil tips.",
+  "material": "Thick folded paper, one flat tone per plane, visible thickness at the edges.",
+  "face": "Large dark eyes, a tiny smile, blush printed on the paper.",
+  "palette": [
+    {
+      "name": "cream",
+      "hex": "#FBEBD3",
+      "where": "face and body"
+    },
+    {
+      "name": "peach",
+      "hex": "#F4B183",
+      "where": "wings and side planes"
+    },
+    {
+      "name": "orange",
+      "hex": "#E8743B",
+      "where": "crest"
+    },
+    {
+      "name": "graphite",
+      "hex": "#4A4550",
+      "where": "pencil tips"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "green",
+  "never": [
+    "thin paper slivers",
+    "loose sheets in the air",
+    "writing on the paper"
+  ],
+  "rows": {
+    "idle": "Breathes; the crest opens and closes slightly.",
+    "running-right": "A tiptoe walk to the right on the pencil tips.",
+    "running-left": "The same walk to the left.",
+    "waving": "One wing unfolds and waves.",
+    "jumping": "Jumps with both wings open.",
+    "failed": "The crest folds down flat, wings wrap around the body.",
+    "waiting": "Taps one pencil tip on the ground.",
+    "running": "Writes on a small pad with a wing holding a pencil.",
+    "review": "Holds a page and tilts the head to read it."
+  },
+  "reactions": {
+    "focus-done": "cheer"
+  },
+  "special": {
+    "name": "Fold & Fly",
+    "line": "Wait for it... whoosh.",
+    "pose": "jump",
+    "trigger": "tasks",
+    "every": 5,
+    "frames": [
+      "calm",
+      "wraps the wings in",
+      "folds down into a flat shape",
+      "becomes a paper plane with eyes",
+      "the plane lifts its nose",
+      "the plane is up, tilted, eyes bright",
+      "unfolds",
+      "calm"
+    ]
+  }
+}

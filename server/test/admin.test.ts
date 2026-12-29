@@ -7,7 +7,7 @@ import { d1 } from "./d1";
 
 /** The admin site draws exactly what the server's stats route returns. */
 const code = readFileSync(resolve(import.meta.dirname, "../../admin/admin.js"), "utf8");
-type Admin = { render: (s: unknown, root: HTMLElement) => void; demo: (days: number) => unknown };
+type Admin = { renderWaitlist: (w: unknown, root: HTMLElement) => void; csv: (people: unknown[]) => string; render: (s: unknown, root: HTMLElement) => void; demo: (days: number) => unknown };
 function load(): Admin {
   (window as unknown as { PLUTO_ADMIN_NO_AUTOLOAD: boolean }).PLUTO_ADMIN_NO_AUTOLOAD = true;
   new Function(code)();
@@ -48,6 +48,18 @@ describe("admin site", () => {
     expect(root.querySelectorAll(".heat td[class^=l]").length).toBeGreaterThan(0);
     expect(root.textContent).toContain("+11%"); // weekly active 420 vs 380
     expect(code).not.toMatch(/innerHTML/);
+  });
+
+  it("shows the waitlist with what people want, and saves it as a safe CSV", () => {
+    const admin = load();
+    const root = document.createElement("main");
+    admin.render(admin.demo(30), root);
+    const people = [{ email: "=cmd@example.com", want: "memory-for-ai", page: "pricing", day: "2026-12-29" }];
+    admin.renderWaitlist({ total: 1, wants: [{ want: "memory-for-ai", people: 1 }], people }, root);
+    const tile = root.querySelector('[aria-label="Paid-plan waitlist"]');
+    expect(tile?.textContent).toContain("One memory for all my AI tools");
+    expect(tile?.querySelector("button")?.textContent).toBe("Save as CSV");
+    expect(admin.csv(people).split("\r\n")[1]).toBe('"\'=cmd@example.com","One memory for all my AI tools","pricing","2026-12-29"');
   });
 
   it("is kept out of search engines and only talks to its own server", () => {

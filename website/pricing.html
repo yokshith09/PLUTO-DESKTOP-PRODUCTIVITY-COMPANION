@@ -64,7 +64,7 @@
         </ul>
         <a class="btn" href="download.html">Download</a>
       </article>
-      <article class="price-card price-soon" data-reveal>
+      <article class="price-card price-soon" id="waitlist" data-reveal>
         <h2>Paid plan <span class="soon-tag">Coming soon</span></h2>
         <p class="price"><b>Price to come</b><span>Not decided yet</span></p>
         <p>Pluto's own AI, planned:</p>
@@ -75,7 +75,30 @@
           <li>Quizzes from your notes</li>
         </ul>
         <p class="fine">Not in 0.7.0. Details may change before it arrives.</p>
-        <span class="btn btn-quiet is-off" aria-disabled="true">Coming soon</span>
+        <p class="wait-closed" data-wait-closed>The waitlist opens here soon.</p>
+        <form class="wait" data-waitlist="https://pluto-api.desktop-productivty.workers.dev/v1/waitlist" data-page="pricing" novalidate hidden>
+          <h3>Join the waitlist</h3>
+          <p class="wait-why">One email when the paid plan opens, and your answer below helps decide what goes in it.</p>
+          <label>Email
+            <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
+          </label>
+          <label>What would you want most? <small>Optional</small>
+            <select name="want">
+              <option value="">Choose one</option>
+              <option value="resume-work">Bring a project back the way I left it</option>
+              <option value="client-report">Turn my tracked time into a client report</option>
+              <option value="ask-my-day">Ask Pluto about my own day and notes</option>
+              <option value="memory-for-ai">One memory that all my AI tools share</option>
+              <option value="meetings-study">Meeting summaries and study quizzes</option>
+              <option value="do-tasks">Pluto doing small tasks on my computer</option>
+              <option value="characters">More characters</option>
+            </select>
+          </label>
+          <label class="wait-trap" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+          <label class="wait-agree"><input type="checkbox" name="agree" value="yes" required> <span>Email me about Pluto's paid plan. Nothing else, and I can leave any time. <a href="privacy.html#waitlist">What we keep</a></span></label>
+          <button class="btn" type="submit">Join the waitlist</button>
+          <p class="wait-said" role="status" aria-live="polite"></p>
+        </form>
       </article>
     </section>
 
@@ -87,7 +110,7 @@
       </details>
       <details>
         <summary>When is the paid plan coming?</summary>
-        <p>When it's ready. It isn't in 0.7.0. Its price and details will be on this page first.</p>
+        <p>When it's ready. It isn't in 0.7.0. Its price and details will be on this page first, and people on <a href="#waitlist">the waitlist</a> get one email when it opens.</p>
       </details>
       <details>
         <summary>Can I use AI with Pluto today?</summary>
@@ -110,6 +133,7 @@
       <a href="characters.html">Pet library</a>
       <a href="assistants.html">Assistants</a>
       <a href="pricing.html">Pricing</a>
+      <a href="pricing.html#waitlist">Paid plan waitlist</a>
       <a href="privacy.html">Privacy</a>
       <a href="download.html">Download</a>
     </nav>

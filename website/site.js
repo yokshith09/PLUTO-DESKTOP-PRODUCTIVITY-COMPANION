@@ -595,7 +595,8 @@
       aim.x = e.clientX + (left ? -96 : 22);
       aim.y = Math.min(innerHeight - 84, e.clientY + 20);
       if (!inside) { pos.x = aim.x; pos.y = aim.y; inside = true; }
-      if (state.on) g.classList.add("show");
+      // Not over a form: it would sit on what you are typing.
+      if (state.on) g.classList.toggle("show", !e.target.closest?.("form.wait"));
     }, { passive: true });
     document.addEventListener("pointerleave", () => { inside = false; g.classList.remove("show"); });
     const TARGETS = 'a, button, summary, input, select, textarea, [role="tab"], [data-guide], label';
@@ -651,6 +652,46 @@
         el.hidden = false;
       })
       .catch(() => {});
+  }
+
+  /* ---------- The paid-plan waitlist (owner 2026-12-29), kept by the counting server ---------- */
+  // The form stays hidden until the server says the waitlist is open, so it never fails on people
+  // when the website is newer than the server.
+  function waitlist() {
+    const forms = $$("[data-waitlist], [data-waitlist-leave]");
+    if (!forms.length || !window.fetch) return;
+    const base = forms[0].dataset.waitlist || forms[0].dataset.waitlistLeave;
+    fetch(base, { credentials: "omit" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || d.open !== true) return;
+        $$("[data-wait-closed]").forEach((e) => { e.hidden = true; });
+        forms.forEach((f) => { f.hidden = false; f.addEventListener("submit", (e) => { e.preventDefault(); void send(f, base); }); });
+      })
+      .catch(() => {});
+    async function send(form, url) {
+      const leave = "waitlistLeave" in form.dataset;
+      const said = form.querySelector(".wait-said");
+      const button = form.querySelector("button");
+      const say = (text, bad) => { said.textContent = text; said.classList.toggle("bad", !!bad); };
+      const email = form.elements.email;
+      if (!email.value.trim() || !email.validity.valid) { say("Type your email address first.", true); email.focus(); return; }
+      if (!leave && !form.elements.agree.checked) { say("Tick the box so we may email you.", true); form.elements.agree.focus(); return; }
+      const body = leave ? { email: email.value } : { email: email.value, want: form.elements.want.value, page: form.dataset.page, agree: "yes", website: form.elements.website.value };
+      button.disabled = true;
+      say(leave ? "Deleting…" : "Joining…");
+      try {
+        const res = await fetch(leave ? `${url}/leave` : url, { method: "POST", credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const answer = await res.json().catch(() => ({}));
+        if (!res.ok) { say(answer.error || "That didn't work. Try again in a moment.", true); return; }
+        form.reset();
+        say(leave ? "Done. That address is no longer on the list." : "You're on the list. We'll email you once, when it opens.");
+      } catch {
+        say("Couldn't reach the server. Check your connection and try again.", true);
+      } finally {
+        button.disabled = false;
+      }
+    }
   }
 
   /* ---------- The hover card: hover the pet and today's glance appears, like in the app ---------- */
@@ -766,6 +807,7 @@
       extras();
       hoverCards();
       installCount();
+      waitlist();
       guide();
       onScroll();
     })

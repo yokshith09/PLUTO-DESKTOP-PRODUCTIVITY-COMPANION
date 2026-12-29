@@ -530,3 +530,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-12: owner's 24-idea list planned: `ROADMAP_2026-12.md` (P5c, P5d, P5e, additions to P8 and P9, P10).
 - 2026-12-12: plan revised by the owner: vault with values (FR-13), Time analytics only (FR-115), phone ↔ PC transfer (FR-123, P5f); FR-116/117/121 removed; FR-16 held; FR-17 parked.
 - 2026-12-12: AI researched and planned in `AI_PLAN.md` (P8): milestones M-AI0 spike → M-AI5; new FR-124 Ask Pluto. Waiting on the owner's answer on who pays first.
+- 2026-12-29: waitlist and server side of invites built, not deployed; Character Studio skill; nine character briefs; `FREEFALL_STUDY.md`; `REVENUE_PLAN.md`. Next: previews approved by the owner → rows and specials → packs, invite page and locked characters in the app.

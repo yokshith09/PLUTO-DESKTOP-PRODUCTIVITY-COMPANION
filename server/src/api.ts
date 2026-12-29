@@ -3,15 +3,25 @@
  * with one D1 (SQLite) database. It keeps only:
  *  - which installs were open on which day (a scrambled install number, never the IP address),
  *  - when each install first and last opened, with its OS and version,
- *  - how many website Download clicks there were per day and OS.
+ *  - how many website Download clicks there were per day and OS,
+ *  - who invited whom (scrambled install numbers) and which characters that unlocked (referral.ts),
+ *  - email addresses people typed into the website's waitlist form (waitlist.ts).
  * Nothing from inside the app (tasks, notes, diary, tracked time) ever comes here.
  *
  * Routes (the admin site reaches the same Worker under /api on its own host):
  *   POST /v1/hello        first open: registers the install, returns its token
  *   POST /v1/ping         once a day while open: "active today"
  *   GET  /d/windows|mac   website Download button: +1, then redirect to the installer
- *   GET  /v1/admin/stats  the dashboard's numbers (Cloudflare Access only)
+ *   GET  /v1/admin/stats  the dashboard's numbers (the owner only)
+ *   /v1/waitlist, /v1/admin/waitlist  see waitlist.ts
+ *   /v1/referral/*        see referral.ts
  */
+
+import { hmac, json, nothing, same } from "./http";
+import { activate, forgetTries, referral, referralBody } from "./referral";
+import { waitlist, waitlistReport } from "./waitlist";
+
+export { hmac };
 
 /** The subset of Cloudflare D1 the Worker uses (so tests can run it on node:sqlite). */
 export interface D1Statement {
@@ -79,30 +89,12 @@ export function weekOf(day: string): string {
 // ---- small helpers -------------------------------------------------------------------------
 
 const te = new TextEncoder();
-const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-export async function hmac(key: string, message: string): Promise<string> {
-  const k = await crypto.subtle.importKey("raw", te.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", k, te.encode(message)));
-}
-
-/** Compares without leaking where two strings differ. */
 /** The admin site's password, passed on by pluto-admin after it checked it (see admin-worker.ts). */
 export function keyAllowed(req: Request, env: Env): boolean {
   const key = env.ADMIN_KEY ?? "";
   return key.length >= 32 && same(req.headers.get("x-pluto-admin-key") ?? "", key);
 }
-
-function same(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-const nothing = (status = 204) => new Response(null, { status, headers: { "cache-control": "no-store" } });
 
 export interface CountBody { install_id: string; os: Os; version: string; token?: string }
 
@@ -147,9 +139,16 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
         headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" },
       });
     }
-    if (path === "/v1/admin/stats") {
+    if (path === "/v1/waitlist" || path === "/v1/waitlist/leave") return await waitlist(req, env.DB, now, path.endsWith("/leave"));
+    const ref = /^\/v1\/referral\/(status|redeem|claim)$/.exec(path);
+    if (ref) {
+      if (req.method !== "POST") return nothing(405);
+      return await invites(req, env, now, ref[1] as "status" | "redeem" | "claim");
+    }
+    if (path === "/v1/admin/stats" || path === "/v1/admin/waitlist") {
       if (req.method !== "GET") return nothing(405);
       if (!keyAllowed(req, env) && !(await accessAllowed(req, env, now, opts.fetch ?? fetch))) return json({ error: "Sign in first." }, 403);
+      if (path === "/v1/admin/waitlist") return json(await waitlistReport(env.DB));
       const days = Math.min(365, Math.max(7, Number(url.searchParams.get("days")) || 90));
       return json(await stats(env.DB, now, days));
     }
@@ -179,7 +178,21 @@ async function count(req: Request, env: Env, now: Date, ping: boolean): Promise<
     ).bind(id, today, hourOf(now), today, body.os, body.version),
     env.DB.prepare("INSERT OR IGNORE INTO daily_active (day, id_hash) VALUES (?, ?)").bind(today, id),
   ]);
+  // Counting must work even if this fails (for example before migration 0002 has been run).
+  await activate(env.DB, id, today).catch(() => undefined);
   return ping ? nothing() : json({ token });
+}
+
+/** Invite a friend: the same proof as a ping (the install number and its token). */
+async function invites(req: Request, env: Env, now: Date, route: "status" | "redeem" | "claim"): Promise<Response> {
+  if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
+  const body = referralBody(route, await req.text());
+  if (!body || !UUID.test(body.install_id ?? "") || !/^[0-9a-f]{64}$/.test(body.token ?? "")) return json({ error: "Bad request." }, 400);
+  const id = await hmac(env.ID_KEY, body.install_id ?? "");
+  if (!same(await hmac(env.TOKEN_KEY, id), body.token ?? "")) return json({ error: "Bad token." }, 403);
+  const known = await env.DB.prepare("SELECT 1 AS ok FROM installs WHERE id_hash = ?").bind(id).first();
+  if (!known) return json({ error: "Say hello first." }, 409);
+  return referral(route, env.DB, id, body, dayOf(now));
 }
 
 /** A website Download click: counted unless it is clearly not a person, then sent on to the file. */
@@ -335,4 +348,5 @@ export async function rollUp(db: D1Like, now: Date): Promise<void> {
     ).bind(cutoff),
     db.prepare("DELETE FROM daily_active WHERE day < ?").bind(cutoff),
   ]);
+  await forgetTries(db, dayOf(now)).catch(() => undefined);
 }

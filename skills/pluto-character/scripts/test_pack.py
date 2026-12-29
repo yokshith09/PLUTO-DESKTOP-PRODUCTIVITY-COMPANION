@@ -153,7 +153,7 @@ class BuildTests(unittest.TestCase):
             out, problems = self.build(t, extras=extras)
             self.assertTrue(any("bogus" in p for p in problems))              # told, not silent
             with zipfile.ZipFile(out / "fox.zip") as z:
-                self.assertEqual(sorted(z.namelist()), ["pluto.json", "pet.json", "spritesheet.webp"])
+                self.assertEqual(sorted(z.namelist()), ["pet.json", "pluto.json", "spritesheet.webp"])
                 kept = json.loads(z.read("pluto.json"))
             self.assertEqual(kept["reactions"], {"task-done": "jump"})
             self.assertEqual(kept["special"]["trigger"], "click")

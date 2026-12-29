@@ -9,14 +9,47 @@ PW "Revised plan". What visitors are told: `website/privacy.html` ("The one thin
 | `POST /v1/hello` | the app, first open | registers the install (scrambled number, OS, version, first day and hour), marks it active today, returns its token |
 | `POST /v1/ping` | the app, once a day while open | marks the install active today; refused without the token from hello |
 | `GET /d/windows`, `/d/mac` | website Download buttons | +1 download for that day and OS (not for crawlers, previews, prefetches), then redirect to the installer |
+| `GET /v1/waitlist` | the website's Pricing page | says whether the waitlist is open (the form stays hidden until it is) |
+| `POST /v1/waitlist` | the same form | saves an email address, only with the consent tick; at most 200 an hour in all |
+| `POST /v1/waitlist/leave` | the website's Privacy page | deletes that address |
+| `POST /v1/referral/status`, `/redeem`, `/claim` | the app (**not built in the app yet**) | your invite code and credits; enter a friend's code; spend a credit on a character |
+| `GET /v1/admin/waitlist` | the admin site | who joined and what they want most |
 | `GET /v1/admin/stats?days=N` | the admin site (`/api/v1/admin/stats`) | the dashboard's numbers; only through Cloudflare Access |
 
-Stored: see `migrations/0001_init.sql`. No IP addresses, no cookies, nothing from inside the app.
+Stored: see `migrations/0001_init.sql` (counting) and `0002_waitlist_referrals.sql` (waitlist,
+invites). No IP addresses, no cookies, nothing from inside the app. The waitlist table holds email
+addresses and is not linked to installs.
 Daily records are folded into per-day totals after 35 days by the daily cron.
+
+## Invites: the rules
+
+- Only **characters** unlock, only the nine new ones, and the first five stay free.
+- Entering a code gives nobody anything. The reward comes when the friend's install, 14 days old or
+  younger when the code was entered, has been open on **3 different days** since then. The server
+  counts those days itself, from the daily pings. Then both people get one credit; a credit unlocks
+  one character of your choice.
+- One code per install, one friend counted once (the database refuses a second row), no own code,
+  no swapping codes with each other, at most 9 rewards a person, 10 redeems a day per code and 10
+  wrong codes a day per install. Claiming twice costs one credit.
+- **What it can't stop:** a second install on one PC (delete `count.json`) looks like a new person.
+  Catching that needs addresses or device fingerprints, which the privacy page promises not to keep.
+  And packs are files on the user's PC, so a determined person can copy one. The prize is a cartoon;
+  that is the right level of protection.
+
+## Add the waitlist and invites to the live server (owner, about 5 minutes)
+
+1. Cloudflare → D1 → `pluto-counts` → Console: paste all of `migrations/0002_waitlist_referrals.sql`, run it.
+   Tables should now also list `waitlist`, `referral_codes`, `referrals`, `unlocks`, `referral_tries`.
+2. Workers & Pages → `pluto-api` → Edit code: replace everything with `dist/pluto-api.js` → Deploy.
+3. Redeploy `pluto-admin` (from Git, or upload `admin/`) for the "Paid-plan waitlist" tile.
+4. Check: the Pricing page now shows the form. Join with your own address, see it in the admin tile,
+   then delete it from the Privacy page.
+
+Do 1 before 2. In the other order counting still works, and the waitlist stays closed until 1 is done.
 
 ## Not built yet
 
-- **The app side** (send hello on first open and a ping once a day): next step.
+- **The app side of invites** (code field, invite page, locked characters): comes with the new characters.
 - **Website Download buttons** still point at GitHub; switch them to `/d/windows` and `/d/mac`
   when this server is live.
 

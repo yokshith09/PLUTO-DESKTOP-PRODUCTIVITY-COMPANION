@@ -1,0 +1,39 @@
+{
+  "id": "lowercase-id",
+  "name": "Name",
+  "kind": "what it is, in five words",
+  "personality": ["three", "different", "words"],
+  "recognise": ["the first thing you would tell a friend", "the second", "the third"],
+  "silhouette": "the outline in one sentence",
+  "body": "proportions, limbs, what stands on the ground",
+  "material": "what toy material it is made of, from visual-language.md",
+  "face": "eyes, mouth, cheeks, and anything unusual",
+  "palette": [
+    { "name": "main", "hex": "#000000", "where": "at least half of the body" },
+    { "name": "second", "hex": "#000000", "where": "" },
+    { "name": "accent", "hex": "#000000", "where": "one small place" }
+  ],
+  "one_sided": "what sits on one side, and which side as the viewer sees it, or 'nothing'",
+  "background": "green",
+  "never": ["what an image model will get wrong"],
+  "rows": {
+    "idle": "how THIS body does it",
+    "running-right": "",
+    "running-left": "",
+    "waving": "",
+    "jumping": "",
+    "failed": "",
+    "waiting": "",
+    "running": "",
+    "review": ""
+  },
+  "reactions": {},
+  "special": {
+    "name": "Max 30 characters",
+    "line": "Max 80 characters, in its own voice",
+    "pose": "the closest regular pose",
+    "trigger": "click",
+    "every": 5,
+    "frames": ["1", "2", "3", "4", "5", "6 the peak", "7", "8 same as 1"]
+  }
+}
