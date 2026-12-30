@@ -2,19 +2,22 @@ import type { D1Like } from "./api";
 import { json, textFields } from "./http";
 
 /**
- * Invite a friend (FR-04, FR-122): both people get a credit for one new character, and only once
- * the friend really uses Pluto. Everything is decided here; the app only shows it.
+ * Invite a friend (FR-04, FR-122): every FRIENDS_PER_REWARD friends who really use Pluto give the
+ * inviter a credit for one new character. The friend gets one credit of their own, once, for
+ * joining and really using it. Everything is decided here; the app only shows it.
  *
  *   POST /v1/referral/status  {install_id, token}         my code, my friends, my credits
  *   POST /v1/referral/redeem  {install_id, token, code}   "a friend invited me"
  *   POST /v1/referral/claim   {install_id, token, item}   spend a credit on a character
  *
- * Entering a code gives nothing. The credit comes when the friend's install has been open on
- * ACTIVE_DAYS different days (the server's days, from its own daily count) since the code was
- * entered. Cosmetic only: no feature is ever behind this.
+ * Entering a code gives nothing. A friend counts once their install has been open on ACTIVE_DAYS
+ * different days (the server's days, from its own daily count) since the code was entered.
+ * Cosmetic only: no feature is ever behind this.
  */
 export const UNLOCKABLE = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro"] as const;
 export const ACTIVE_DAYS = 3;
+/** Friends who really use Pluto, for one character (owner 2026-12-30). */
+export const FRIENDS_PER_REWARD = 2;
 /** Only a new install can be "invited": the code goes in within this many days of the first open. */
 export const NEW_FOR_DAYS = 14;
 /** Rewards from inviting stop here: one for each unlockable character. */
@@ -36,6 +39,8 @@ export function cleanCode(raw: string | undefined): string | null {
 export interface ReferralStatus {
   code: string;
   friends: { waiting: number; active: number };
+  /** How many active friends one character takes, so the app can say "1 of 2" without knowing the rule. */
+  friends_per_reward: number;
   /** Whether this install came through a friend's code, and whether that has paid out. */
   invited: "no" | "waiting" | "active";
   credits: number;
@@ -44,9 +49,9 @@ export interface ReferralStatus {
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
 
-/** Credits earned so far: activated friends (capped) plus one for having been invited. */
+/** Credits earned so far: one per FRIENDS_PER_REWARD activated friends (whole ones, capped) plus one for having been invited. */
 const EARNED =
-  "(SELECT MIN(?, COUNT(*)) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + " +
+  `(SELECT MIN(?, COUNT(*) / ${FRIENDS_PER_REWARD}) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + ` +
   "(SELECT COUNT(*) FROM referrals WHERE friend_hash = ? AND activated_day IS NOT NULL)";
 
 async function codeOf(db: D1Like, me: string, today: string): Promise<string> {
@@ -71,6 +76,7 @@ async function status(db: D1Like, me: string, today: string): Promise<ReferralSt
   return {
     code,
     friends: { waiting: Number(f?.n ?? 0) - active, active },
+    friends_per_reward: FRIENDS_PER_REWARD,
     invited: mine ? (mine.activated_day ? "active" : "waiting") : "no",
     credits: Math.max(0, Number(earned?.n ?? 0) - unlocked.length),
     unlocked,
@@ -113,7 +119,7 @@ async function claim(db: D1Like, me: string, item: string | undefined, today: st
     `INSERT OR IGNORE INTO unlocks (id_hash, item, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM unlocks WHERE id_hash = ?) < ${EARNED}`,
   ).bind(me, item, today, me, MAX_REWARDS, me, me).run();
   const now = await status(db, me, today);
-  return now.unlocked.includes(item) ? json(now) : no("no-credit", "You have no credit left. Invite a friend to get one.");
+  return now.unlocked.includes(item) ? json(now) : no("no-credit", `You have no credit left. ${FRIENDS_PER_REWARD} friends who use Pluto get you one.`);
 }
 
 /** `me` is the install's scrambled number, already checked against its token by the caller. */

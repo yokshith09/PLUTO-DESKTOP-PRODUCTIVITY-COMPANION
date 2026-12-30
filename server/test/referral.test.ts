@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { addDays, handle, rollUp, type Env } from "../src/api";
-import { ACTIVE_DAYS, MAX_REWARDS, NEW_FOR_DAYS, REDEEMS_PER_CODE_PER_DAY, UNLOCKABLE, WRONG_CODES_PER_DAY, cleanCode, newCode, type ReferralStatus } from "../src/referral";
+import { ACTIVE_DAYS, FRIENDS_PER_REWARD, MAX_REWARDS, NEW_FOR_DAYS, REDEEMS_PER_CODE_PER_DAY, UNLOCKABLE, WRONG_CODES_PER_DAY, cleanCode, newCode, type ReferralStatus } from "../src/referral";
 import { d1 } from "./d1";
 
 const D = "2026-12-01";
@@ -24,10 +24,14 @@ class Install {
   async use(days: number, from = D) { for (let i = 1; i <= days; i++) await this.ping(addDays(from, i)); }
 }
 const install = (e: Env, n: number, day = D) => new Install(e, n).hello(day);
+/** Friends numbered from `first` who enter the code and really use Pluto. */
+async function friends(e: Env, code: string, count: number, first = 50) {
+  for (let i = 0; i < count; i++) { const f = await install(e, first + i); await f.redeem(code); await f.use(ACTIVE_DAYS); }
+}
 const reason = async (r: Response) => ((await r.json()) as { reason?: string }).reason;
 
 describe("invite a friend", () => {
-  it("rewards both people, once, only after the friend used Pluto on enough different days", async () => {
+  it("counts a friend, once, only after they used Pluto on enough different days", async () => {
     const e = env();
     const ada = await install(e, 1), bo = await install(e, 2);
     const { code } = await ada.status();
@@ -40,11 +44,26 @@ describe("invite a friend", () => {
     await bo.use(ACTIVE_DAYS - 2);
     expect((await bo.status()).credits).toBe(0);
     await bo.ping(addDays(D, ACTIVE_DAYS - 1));
-    expect(await ada.status()).toMatchObject({ friends: { waiting: 0, active: 1 }, credits: 1 });
+    // One friend is half way for Ada; Bo gets the one credit for joining.
+    expect(await ada.status()).toMatchObject({ friends: { waiting: 0, active: 1 }, friends_per_reward: FRIENDS_PER_REWARD, credits: 0 });
     expect(await bo.status()).toMatchObject({ invited: "active", credits: 1 });
-    // More days never pay again.
+    // More days never count again.
     await bo.use(10);
-    expect((await ada.status()).credits).toBe(1);
+    expect(await ada.status()).toMatchObject({ friends: { active: 1 }, credits: 0 });
+    expect((await bo.status()).credits).toBe(1);
+  });
+
+  it("gives one character for every two friends who really use Pluto", async () => {
+    expect(FRIENDS_PER_REWARD).toBe(2);
+    const e = env();
+    const ada = await install(e, 1);
+    const { code } = await ada.status();
+    const credits = [];
+    for (let i = 0; i < 5; i++) { await friends(e, code, 1, 50 + i); credits.push((await ada.status()).credits); }
+    expect(credits).toEqual([0, 1, 1, 2, 2]);
+    // Two who only entered the code change nothing.
+    for (const n of [60, 61]) await (await install(e, n)).redeem(code);
+    expect(await ada.status()).toMatchObject({ friends: { waiting: 2, active: 5 }, credits: 2 });
   });
 
   it("the same code again changes nothing; a second code is refused", async () => {
@@ -87,8 +106,11 @@ describe("invite a friend", () => {
     const e = env();
     const ada = await install(e, 1), bo = await install(e, 2);
     expect(await reason(await ada.claim("patch"))).toBe("no-credit");
-    await bo.redeem((await ada.status()).code);
+    const { code } = await ada.status();
+    await bo.redeem(code);
     await bo.use(ACTIVE_DAYS);
+    expect(await reason(await ada.claim("patch")), "one friend is not enough").toBe("no-credit");
+    await friends(e, code, FRIENDS_PER_REWARD - 1);
     expect(await reason(await ada.claim("bear"))).toBe("unknown-item");
     const both = await Promise.all([ada.claim("patch"), ada.claim("zip")]);
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
@@ -103,7 +125,7 @@ describe("invite a friend", () => {
     const e = env();
     const ada = await install(e, 1);
     const me = (await e.DB.prepare("SELECT id_hash FROM installs").first<{ id_hash: string }>())?.id_hash;
-    for (let i = 0; i < MAX_REWARDS + 5; i++) await e.DB.prepare("INSERT INTO referrals VALUES (?, ?, ?, ?)").bind(`f${i}`, me, D, D).run();
+    for (let i = 0; i < MAX_REWARDS * FRIENDS_PER_REWARD + 5; i++) await e.DB.prepare("INSERT INTO referrals VALUES (?, ?, ?, ?)").bind(`f${i}`, me, D, D).run();
     expect((await ada.status()).credits).toBe(UNLOCKABLE.length);
   });
 

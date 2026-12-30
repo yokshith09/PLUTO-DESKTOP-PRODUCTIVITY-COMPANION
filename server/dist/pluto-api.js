@@ -32,6 +32,7 @@ function textFields(raw, allowed, max = 512) {
 // server/src/referral.ts
 var UNLOCKABLE = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro"];
 var ACTIVE_DAYS = 3;
+var FRIENDS_PER_REWARD = 2;
 var NEW_FOR_DAYS = 14;
 var MAX_REWARDS = UNLOCKABLE.length;
 var REDEEMS_PER_CODE_PER_DAY = 10;
@@ -43,7 +44,7 @@ function cleanCode(raw) {
   return c.length === 8 && [...c].every((x) => LETTERS.includes(x)) ? c : null;
 }
 var daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
-var EARNED = "(SELECT MIN(?, COUNT(*)) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + (SELECT COUNT(*) FROM referrals WHERE friend_hash = ? AND activated_day IS NOT NULL)";
+var EARNED = `(SELECT MIN(?, COUNT(*) / ${FRIENDS_PER_REWARD}) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + (SELECT COUNT(*) FROM referrals WHERE friend_hash = ? AND activated_day IS NOT NULL)`;
 async function codeOf(db, me, today) {
   for (let i = 0; i < 5; i++) {
     const row2 = await db.prepare("SELECT code FROM referral_codes WHERE id_hash = ?").bind(me).first();
@@ -64,6 +65,7 @@ async function status(db, me, today) {
   return {
     code,
     friends: { waiting: Number(f?.n ?? 0) - active, active },
+    friends_per_reward: FRIENDS_PER_REWARD,
     invited: mine ? mine.activated_day ? "active" : "waiting" : "no",
     credits: Math.max(0, Number(earned?.n ?? 0) - unlocked.length),
     unlocked
@@ -100,7 +102,7 @@ async function claim(db, me, item, today) {
     `INSERT OR IGNORE INTO unlocks (id_hash, item, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM unlocks WHERE id_hash = ?) < ${EARNED}`
   ).bind(me, item, today, me, MAX_REWARDS, me, me).run();
   const now = await status(db, me, today);
-  return now.unlocked.includes(item) ? json(now) : no("no-credit", "You have no credit left. Invite a friend to get one.");
+  return now.unlocked.includes(item) ? json(now) : no("no-credit", `You have no credit left. ${FRIENDS_PER_REWARD} friends who use Pluto get you one.`);
 }
 async function referral(route, db, me, body, today) {
   if (route === "redeem") return redeem(db, me, body.code, today);

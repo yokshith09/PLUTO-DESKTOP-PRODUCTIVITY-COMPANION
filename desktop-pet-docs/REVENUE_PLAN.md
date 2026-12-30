@@ -73,7 +73,7 @@ The waitlist form asks "What would you want most?" with these two choices first.
 
 ## Where the other ideas go
 
-- **Characters and invites:** growth, not income. A friend who uses Pluto for three days unlocks one for both.
+- **Characters and invites:** growth, not income. Every two friends who use Pluto for three days unlock one for you; each friend gets one for joining.
 - **Control tower for agents:** keep improving, free. It is what gets developers to talk about Pluto, and developers also freelance.
 - **Shared AI memory:** half exists already through MCP. Offer it inside Pro, don't lead with it.
 - **Pluto's own AI:** a second step, "write the summary for me" in Worklog. It is a clear use, a short text, and cheap.
