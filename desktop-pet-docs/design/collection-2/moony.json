@@ -1,0 +1,79 @@
+{
+  "id": "moony",
+  "name": "Moony",
+  "kind": "a sleepy crescent moon",
+  "personality": [
+    "dreamy",
+    "peaceful",
+    "imaginative"
+  ],
+  "recognise": [
+    "crescent body",
+    "lilac nightcap with a white pom-pom",
+    "small cloud to rest on"
+  ],
+  "silhouette": "A crescent open to the upper right, a drooping cap on the top horn, a flat cloud under it.",
+  "body": "The face sits in the thick lower part; two tiny hands rest on the cloud; the cloud always touches the body.",
+  "material": "Soft matte vinyl with a faint inner light, knitted cap, whipped cloud.",
+  "face": "Closed eyes with three lashes, tiny smile, blush.",
+  "palette": [
+    {
+      "name": "moon yellow",
+      "hex": "#FFE59A",
+      "where": "body"
+    },
+    {
+      "name": "lilac",
+      "hex": "#A894EA",
+      "where": "nightcap"
+    },
+    {
+      "name": "cloud white",
+      "hex": "#FFFFFF",
+      "where": "cloud and trim"
+    },
+    {
+      "name": "ink brown",
+      "hex": "#5A3A2C",
+      "where": "eyes and mouth"
+    }
+  ],
+  "one_sided": "the crescent opens to the right as the viewer sees it",
+  "background": "green",
+  "never": [
+    "loose stars in the air",
+    "an old man's nose",
+    "a halo outside the edge"
+  ],
+  "rows": {
+    "idle": "Rocks slowly, the cap sways.",
+    "running-right": "The cloud drifts to the right with Moony leaning on it.",
+    "running-left": "The cloud drifts to the left.",
+    "waving": "Opens one eye and lifts a tiny hand.",
+    "jumping": "The cloud bounces and Moony lifts off it for a frame.",
+    "failed": "The inner light dims, the cap slides over one eye.",
+    "waiting": "Yawns, eyes half open.",
+    "running": "Types with tiny hands, eyes nearly closed.",
+    "review": "Reads in bed, page on the cloud."
+  },
+  "reactions": {
+    "focus-done": "jump"
+  },
+  "special": {
+    "name": "Full Moon",
+    "line": "Mmm... just a moment longer.",
+    "pose": "cheer",
+    "trigger": "daily",
+    "every": 3,
+    "frames": [
+      "calm",
+      "stretches, eyes half open",
+      "the crescent begins to fill",
+      "three quarters full, the cap lifts",
+      "almost round, glowing inside",
+      "a full round moon with a big calm smile",
+      "slims back to a crescent, cap drops into place",
+      "calm"
+    ]
+  }
+}

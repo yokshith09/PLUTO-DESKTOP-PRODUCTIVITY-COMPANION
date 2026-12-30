@@ -1,0 +1,79 @@
+{
+  "id": "ember",
+  "name": "Ember",
+  "kind": "a small pastel dragon",
+  "personality": [
+    "brave",
+    "curious",
+    "energetic"
+  ],
+  "recognise": [
+    "a little flame at the end of the tail",
+    "lilac horns",
+    "small scalloped wings"
+  ],
+  "silhouette": "A big head with two horns and leaf ears, small wings, a tail curling up on the right with a flame tip.",
+  "body": "Two heads tall, sitting-round belly, thick short legs.",
+  "material": "Matte vinyl; the flame is solid and lit from inside.",
+  "face": "Large dark eyes high on a soft snout, wide smile, blush.",
+  "palette": [
+    {
+      "name": "mint teal",
+      "hex": "#74D3C2",
+      "where": "body"
+    },
+    {
+      "name": "lilac",
+      "hex": "#B49BEE",
+      "where": "horns and wings"
+    },
+    {
+      "name": "pale lilac",
+      "hex": "#D9C8FA",
+      "where": "belly"
+    },
+    {
+      "name": "flame",
+      "hex": "#FF8A3D",
+      "where": "tail tip"
+    }
+  ],
+  "one_sided": "the tail and flame are on the right as the viewer sees it",
+  "background": "magenta",
+  "never": [
+    "fangs or claws",
+    "smoke",
+    "fire aimed at anyone"
+  ],
+  "rows": {
+    "idle": "Breathes, the tail flame flickers, one blink.",
+    "running-right": "A bold run to the right, wings half open.",
+    "running-left": "The same run to the left.",
+    "waving": "Waves, the tail flame waves with it.",
+    "jumping": "Jumps with a flap, hangs for a frame, lands.",
+    "failed": "The flame shrinks to a small blue bud, ears drop.",
+    "waiting": "Swings its tail like a metronome.",
+    "running": "Types, tongue out, flame bright.",
+    "review": "Reads by the light of its own tail."
+  },
+  "reactions": {
+    "task-started": "cheer"
+  },
+  "special": {
+    "name": "Spark Breath",
+    "line": "Stand back. Tiny dragon.",
+    "pose": "cheer",
+    "trigger": "tasks",
+    "every": 5,
+    "frames": [
+      "calm",
+      "breathes in, cheeks and belly round",
+      "leans back, eyes shut",
+      "leans forward, first sparks at the mouth",
+      "a short burst of thick coloured sparks upward",
+      "wings and arms wide, sparks in pink, gold and mint around the head",
+      "a small round puff, looks proud",
+      "calm"
+    ]
+  }
+}

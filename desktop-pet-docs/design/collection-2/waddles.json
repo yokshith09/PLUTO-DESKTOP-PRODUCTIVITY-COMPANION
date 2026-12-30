@@ -1,0 +1,79 @@
+{
+  "id": "waddles",
+  "name": "Waddles",
+  "kind": "a round baby penguin",
+  "personality": [
+    "friendly",
+    "determined",
+    "slightly clumsy"
+  ],
+  "recognise": [
+    "striped scarf in teal, yellow and pink",
+    "orange feet",
+    "three tufts of hair"
+  ],
+  "silhouette": "An egg shape with two flippers out, three tufts on top.",
+  "body": "No neck: head and belly are one egg; big flat feet with three toes.",
+  "material": "Matte vinyl body, knitted scarf.",
+  "face": "White face in the shape of a heart, large dark eyes, small orange beak, blush.",
+  "palette": [
+    {
+      "name": "navy",
+      "hex": "#2F3854",
+      "where": "body"
+    },
+    {
+      "name": "white",
+      "hex": "#FBF6EE",
+      "where": "face and belly"
+    },
+    {
+      "name": "orange",
+      "hex": "#F79A2E",
+      "where": "beak and feet"
+    },
+    {
+      "name": "teal",
+      "hex": "#2BB3A3",
+      "where": "scarf, with #FFC845 and #F2607D"
+    }
+  ],
+  "one_sided": "the end of the scarf hangs on the left as the viewer sees it",
+  "background": "green",
+  "never": [
+    "a scarf in one colour",
+    "a thin neck",
+    "a real-penguin look"
+  ],
+  "rows": {
+    "idle": "Breathes, rocks from foot to foot, blinks.",
+    "running-right": "A fast waddle to the right, scarf flying.",
+    "running-left": "The same waddle to the left.",
+    "waving": "Waves one flipper so hard it nearly tips.",
+    "jumping": "Hops with both flippers out, lands with a wobble.",
+    "failed": "Sits down, flippers in its lap.",
+    "waiting": "Taps one big foot.",
+    "running": "Types with the flipper tips, very serious.",
+    "review": "Holds a page in both flippers, beak close to it."
+  },
+  "reactions": {
+    "focus-done": "cheer"
+  },
+  "special": {
+    "name": "Penguin Slide",
+    "line": "Meant to do that.",
+    "pose": "party",
+    "trigger": "tasks",
+    "every": 4,
+    "frames": [
+      "calm",
+      "bends the knees, eyes on the goal",
+      "drops onto its belly",
+      "slides, scarf straight back",
+      "spins once on its belly",
+      "stands on one foot, flippers wide, proud",
+      "wobbles back to two feet",
+      "calm"
+    ]
+  }
+}

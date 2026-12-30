@@ -1,0 +1,79 @@
+{
+  "id": "prickles",
+  "name": "Prickles",
+  "kind": "a small round cactus",
+  "personality": [
+    "quiet",
+    "independent",
+    "unexpectedly cheerful"
+  ],
+  "recognise": [
+    "pink flower on top",
+    "round body with soft cream nubs",
+    "one arm up, one arm down"
+  ],
+  "silhouette": "A tall ball with two bent cactus arms and a flower on top.",
+  "body": "The body is the head; two short feet; arms bend at the elbow like a cactus.",
+  "material": "Smooth vinyl with shallow ribs; spikes are blunt cream nubs.",
+  "face": "Large dark eyes, tiny smile, orange blush.",
+  "palette": [
+    {
+      "name": "green",
+      "hex": "#6CC06E",
+      "where": "body"
+    },
+    {
+      "name": "deep green",
+      "hex": "#3F9455",
+      "where": "lower body and feet"
+    },
+    {
+      "name": "pink",
+      "hex": "#F77FA8",
+      "where": "flower"
+    },
+    {
+      "name": "cream",
+      "hex": "#FFF3D0",
+      "where": "nubs"
+    }
+  ],
+  "one_sided": "the raised arm is on the left as the viewer sees it",
+  "background": "magenta",
+  "never": [
+    "sharp needles",
+    "a flower pot",
+    "an angry face"
+  ],
+  "rows": {
+    "idle": "Breathes, the flower opens and closes a little.",
+    "running-right": "A stiff, quick march to the right.",
+    "running-left": "The same march to the left.",
+    "waving": "The raised arm tips from side to side.",
+    "jumping": "A small, surprising hop, flower bouncing.",
+    "failed": "The flower closes and hangs.",
+    "waiting": "Stands still, only the eyes move.",
+    "running": "Types with two stiff arms.",
+    "review": "Reads, one arm under the chin."
+  },
+  "reactions": {
+    "task-added": "review"
+  },
+  "special": {
+    "name": "Desert Bloom",
+    "line": "Don't tell anyone I'm fun.",
+    "pose": "cheer",
+    "trigger": "daily",
+    "every": 3,
+    "frames": [
+      "calm",
+      "looks left and right, shy",
+      "the flower closes into a bud",
+      "the bud swells, body squeezes",
+      "the flower bursts open, bigger than before",
+      "small flowers in three colours open all over the body, wide smile",
+      "the small flowers fold back into nubs",
+      "calm"
+    ]
+  }
+}

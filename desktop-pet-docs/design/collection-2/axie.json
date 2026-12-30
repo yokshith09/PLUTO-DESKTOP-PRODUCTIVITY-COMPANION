@@ -1,0 +1,79 @@
+{
+  "id": "axie",
+  "name": "Axie",
+  "kind": "a tiny pastel axolotl",
+  "personality": [
+    "playful",
+    "affectionate",
+    "adventurous"
+  ],
+  "recognise": [
+    "three feathery gills on each side of the head",
+    "very wide head",
+    "one raised eyebrow"
+  ],
+  "silhouette": "A wide oval head with six plumes, a small body and a thick tail curling out on the right.",
+  "body": "The head is wider than the body; short arms and legs; a lilac fin runs along the tail.",
+  "material": "Soft vinyl with a light sheen.",
+  "face": "Wide-set dark eyes, small smile, one brow higher than the other, strong blush.",
+  "palette": [
+    {
+      "name": "pink",
+      "hex": "#F9BCC8",
+      "where": "body"
+    },
+    {
+      "name": "coral",
+      "hex": "#EE6A86",
+      "where": "gills and freckles"
+    },
+    {
+      "name": "cream",
+      "hex": "#FFE9E4",
+      "where": "belly"
+    },
+    {
+      "name": "lilac",
+      "hex": "#C9A3EC",
+      "where": "tail fin"
+    }
+  ],
+  "one_sided": "the tail and its fin are on the right as the viewer sees it",
+  "background": "green",
+  "never": [
+    "hair-thin gill strands",
+    "open sharp teeth",
+    "a grey or wild-animal look"
+  ],
+  "rows": {
+    "idle": "Gills sway like in slow water, one blink.",
+    "running-right": "A springy little run to the right, gills blown back.",
+    "running-left": "The same run to the left.",
+    "waving": "Waves with the right hand, head tilting.",
+    "jumping": "Hops, all six gills fanning out.",
+    "failed": "Gills droop flat, looks up from under the brows.",
+    "waiting": "Head tilts one way, then the other.",
+    "running": "Types on a small laptop, tail tip tapping.",
+    "review": "Holds a page close, one brow up."
+  },
+  "reactions": {
+    "task-added": "wave"
+  },
+  "special": {
+    "name": "Bubble Bloom",
+    "line": "Blub! Make a wish, quick.",
+    "pose": "cheer",
+    "trigger": "click",
+    "every": 6,
+    "frames": [
+      "calm",
+      "takes a deep breath, cheeks round",
+      "gills start to glow at the tips",
+      "blows one bubble that touches the mouth",
+      "three bubbles rest on the gills",
+      "all gills glow, coloured bubbles sit around the head, big smile",
+      "the bubbles pop into small dots on the gills",
+      "calm"
+    ]
+  }
+}

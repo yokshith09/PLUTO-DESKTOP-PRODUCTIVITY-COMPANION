@@ -1,0 +1,79 @@
+{
+  "id": "nib",
+  "name": "Nib",
+  "kind": "a small walking pencil",
+  "personality": [
+    "creative",
+    "curious",
+    "imaginative"
+  ],
+  "recognise": [
+    "pink eraser hair in a swoosh",
+    "graphite tip between the feet",
+    "golden ring"
+  ],
+  "silhouette": "A thick six-sided pencil, swoosh of hair on top, pointed tip between two short legs.",
+  "body": "The body is the head; bendy arms and legs in the body colour, yellow shoes; the tip never touches the ground.",
+  "material": "Glossy lacquer, brushed gold ring, soft rubber hair, matte wood.",
+  "face": "Large dark eyes close together on the front face, open smile, blush.",
+  "palette": [
+    {
+      "name": "sky blue",
+      "hex": "#45AEEF",
+      "where": "body, arms and legs"
+    },
+    {
+      "name": "eraser pink",
+      "hex": "#F77F98",
+      "where": "hair"
+    },
+    {
+      "name": "gold",
+      "hex": "#FFD257",
+      "where": "ring and shoes"
+    },
+    {
+      "name": "wood",
+      "hex": "#F3CDA0",
+      "where": "cone"
+    }
+  ],
+  "one_sided": "the hair sweeps to the right as the viewer sees it",
+  "background": "magenta",
+  "never": [
+    "a needle-sharp tip",
+    "writing on the side",
+    "a plain yellow office pencil"
+  ],
+  "rows": {
+    "idle": "Breathes, hair bobs, one blink.",
+    "running-right": "Runs to the right, leaning forward.",
+    "running-left": "Runs to the left, leaning forward.",
+    "waving": "Waves, hair swinging.",
+    "jumping": "Jumps, tip pointing straight down.",
+    "failed": "The hair flops over one eye.",
+    "waiting": "Draws small circles with one foot.",
+    "running": "Types, then checks its own tip.",
+    "review": "Reads, tapping its cheek."
+  },
+  "reactions": {
+    "task-added": "cheer"
+  },
+  "special": {
+    "name": "Doodle Dash",
+    "line": "Hang on, I have an idea.",
+    "pose": "work",
+    "trigger": "tasks",
+    "every": 6,
+    "frames": [
+      "calm",
+      "an idea: eyes wide, hair up",
+      "hops onto its tip",
+      "draws a thick glowing line along the ground",
+      "the line curls up into a small round creature",
+      "the doodle opens its eyes and waves, touching Nib's hand",
+      "the doodle winks and turns back into a line",
+      "calm"
+    ]
+  }
+}
