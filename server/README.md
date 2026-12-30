@@ -26,10 +26,11 @@ Daily records are folded into per-day totals after 35 days by the daily cron.
 - Only **characters** unlock, only the nine new ones, and the first five stay free.
 - Entering a code gives nobody anything. The reward comes when the friend's install, 14 days old or
   younger when the code was entered, has been open on **3 different days** since then. The server
-  counts those days itself, from the daily pings. Then both people get one credit; a credit unlocks
-  one character of your choice.
+  counts those days itself, from the daily pings. **Every 2 friends** who get that far give you one
+  credit (owner 2026-12-30), and a credit unlocks one character of your choice. The friend gets one
+  credit of their own for joining, once.
 - One code per install, one friend counted once (the database refuses a second row), no own code,
-  no swapping codes with each other, at most 9 rewards a person, 10 redeems a day per code and 10
+  no swapping codes with each other, at most 9 rewards a person (18 friends), 10 redeems a day per code and 10
   wrong codes a day per install. Claiming twice costs one credit.
 - **What it can't stop:** a second install on one PC (delete `count.json`) looks like a new person.
   Catching that needs addresses or device fingerprints, which the privacy page promises not to keep.
