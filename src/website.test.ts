@@ -89,8 +89,38 @@ describe("website", () => {
     // The landing page gets a pricing section later (owner: "this will be later").
     expect(html).not.toContain('class="prices"');
     expect(pages.features).toContain('id="next"');
-    expect(pages.features).toContain("New in 0.7.0");
-    expect(html).toContain("New in 0.7.0");
+  });
+
+  it("names the version people can download, not an old or an unreleased one", () => {
+    const released = readFileSync(resolve(root, "scripts/site-pages.py"), "utf8").match(/^VERSION = "(\d+)\.(\d+)\.(\d+)"$/m);
+    const app = (JSON.parse(readFileSync(resolve(root, "src-tauri/tauri.conf.json"), "utf8")) as { version: string }).version.split(".").map(Number);
+    const [, major, minor, patch] = (released ?? []).map(Number);
+    // The app may be one step ahead while its next release is still a draft, never further.
+    expect(major).toBe(app[0]);
+    expect((app[1] ?? 0) - (minor ?? 0)).toBeGreaterThanOrEqual(0);
+    expect((app[1] ?? 0) - (minor ?? 0)).toBeLessThanOrEqual(1);
+    const version = `${major}.${minor}.${patch}`;
+    const named = [...all.matchAll(/\b\d+\.\d+\.\d+\b/g)].map((m) => m[0]);
+    expect(named.length).toBeGreaterThan(3);
+    for (const v of named) expect(v).toBe(version);
+    expect(html).toContain(`Version ${version}.`);
+    // What the current download already has is not called upcoming.
+    expect(pages.features).toContain(`New in ${major}.${minor}<`);
+    expect(all).not.toMatch(/being tested now|arrive with the \d|coming with the \d/i);
+  });
+
+  it("shows the characters that are on the way as not in the app yet, each with its brief's name", () => {
+    const section = between(pages.characters ?? "", '<section class="coming"', "</section>");
+    expect(section).toContain("Not in the app yet");
+    const cards = [...section.matchAll(/coming\/([a-z]+)\.webp"[^>]*><b>([^<]+)<\/b>/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
+    expect(new Set(cards.map(([id]) => id)).size).toBe(20);
+    for (const [id, name] of cards) {
+      const brief = ["collection-1", "collection-2"].map((c) => resolve(root, `desktop-pet-docs/design/${c}/${id}.json`)).find((f) => existsSync(f));
+      expect(brief, id).toBeDefined();
+      expect((JSON.parse(readFileSync(brief ?? "", "utf8")) as { name: string }).name).toBe(name);
+      // The day one ships in packs/, it moves to the library above and leaves this list.
+      expect(existsSync(resolve(root, "packs", id)), id).toBe(false);
+    }
   });
 
   it("offers exactly the app's colours, with the app's default first (owner, 2026-11-20)", () => {

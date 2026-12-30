@@ -5,7 +5,8 @@
 // Access token itself (accessAllowed in api.ts), so the binding adds no way around the login.
 export interface AdminEnv {
   ASSETS: { fetch(req: Request): Promise<Response> };
-  API: { fetch(req: Request): Promise<Response> };
+  /** Missing on branch previews (admin/wrangler.toml), which must never read the real numbers. */
+  API?: { fetch(req: Request): Promise<Response> };
   /** Secret, the same on pluto-api: the admin password when Cloudflare Access isn't used. */
   ADMIN_KEY?: string;
 }
@@ -36,6 +37,7 @@ export default {
       // Only the admin route goes through; hello, ping and downloads have their own address.
       const path = url.pathname.slice(4);
       if (!path.startsWith("/v1/admin/")) return new Response("Not found.", { status: 404 });
+      if (!env.API) return new Response("Previews have no numbers.", { status: 503 });
       const forward = new Request(new URL(path + url.search, "https://pluto-api"), req);
       forward.headers.delete("x-pluto-admin-key");
       forward.headers.delete("authorization");

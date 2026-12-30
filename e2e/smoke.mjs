@@ -3,6 +3,10 @@
 // and writes "Pluto started" to its log, then stop it.
 //
 //   node e2e/smoke.mjs [path-to-binary]
+//
+// It usually starts in a few seconds. One Windows run (2026-12-30) passed
+// the old 30 s limit without saying why. The limit is now 90 s, so a slow machine and a real hang can
+// be told apart: a start over 30 s passes with a warning, a failed one says how far it got.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,14 +37,26 @@ const logText = () => {
   return readdirSync(dir).filter((f) => f.startsWith("pluto")).map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
 };
 
+const LIMIT = Number(process.env.SMOKE_LIMIT_MS) || 90_000;
+const began = Date.now();
+const seconds = () => ((Date.now() - began) / 1000).toFixed(1);
 let ok = false;
-for (let i = 0; i < 120 && exited === null; i++) {
+while (exited === null && Date.now() - began < LIMIT) {
   if (existsSync(join(dataDir, "pluto.db")) && logText().includes("Pluto started")) { ok = true; break; }
   await sleep(250);
 }
 // It must still be running a moment later (no crash right after start).
+const startedIn = seconds();
 if (ok) await sleep(3000);
 const alive = exited === null;
+const took = seconds();
+const reached = [
+  `after ${took} s`,
+  alive ? "still running" : `exited with code ${exited}`,
+  existsSync(join(dataDir, "logs")) ? "log folder made" : "no log folder (never got as far as setup)",
+  existsSync(join(dataDir, "pluto.db")) ? "database made" : "no database",
+].join(", ");
+const lastLog = logText().split("\n").slice(-40).join("\n");
 stopTree(app);
 // Wait for the whole process (and its WebView2 subprocess tree) to actually die before the next
 // CI step runs: a step that returns while Windows is still tearing it down can leave an orphan
@@ -50,12 +66,15 @@ const crashes = existsSync(join(dataDir, "logs")) ? readdirSync(join(dataDir, "l
 try { rmSync(dataDir, { recursive: true, force: true }); } catch { /* best effort */ }
 
 const problems = [
-  !ok && "the app never opened its database and logged 'Pluto started' within 30 s",
+  !ok && "the app never opened its database and logged 'Pluto started' in time",
   ok && !alive && `the app exited by itself (code ${exited})`,
   crashes.length > 0 && `crash reports were written: ${crashes.join(", ")}`,
 ].filter(Boolean);
 if (problems.length) {
   console.error(`Smoke test failed: ${problems.join("; ")}`);
+  console.error(`How far it got: ${reached}`);
+  if (lastLog.trim()) console.error(`Last log lines:\n${lastLog}`);
   process.exit(1);
 }
-console.log("Smoke test passed: Pluto started, opened its database, logged, and stayed up.");
+if (Number(startedIn) > 30) console.log(`::warning::Pluto took ${startedIn} s to start (usually a few seconds)`);
+console.log(`Smoke test passed: Pluto started in ${startedIn} s, opened its database, logged, and stayed up.`);

@@ -4,6 +4,9 @@ name = "pluto-admin"
 main = "../server/src/admin-worker.ts"
 compatibility_date = "2025-11-01"
 logpush = false
+# Branch builds run "npx wrangler preview", which refuses to start without this block. Left empty on
+# purpose: a branch preview must not reach pluto-api, whose numbers are the real ones.
+previews = {}
 [observability]
 enabled = false
 

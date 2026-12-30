@@ -8,5 +8,7 @@
     "not_found_handling": "404-page"
   },
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": true,
+  // Branch builds run "npx wrangler preview", which refuses to start without this block.
+  "previews": {}
 }

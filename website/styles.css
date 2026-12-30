@@ -796,6 +796,17 @@ code { font: 500 0.92em ui-monospace, "Cascadia Code", Menlo, monospace; padding
 .poses small { color: var(--ink-soft); font-size: 0.85rem; }
 .sheet-actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Characters that are approved but not in the app yet (standing pictures only) */
+.coming { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter) clamp(56px, 8vw, 96px); scroll-margin-top: 96px; }
+.coming .section-head p { max-width: 56ch; }
+.coming-grid, .coming-row { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 172px), 1fr)); gap: 32px 16px; }
+.coming-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.coming li { text-align: center; }
+.coming li img { display: block; width: 100%; max-width: 168px; height: auto; margin: 0 auto 12px; }
+.coming li b { display: block; font: 600 1rem var(--display); }
+.coming li span, .coming li i { display: block; margin-top: 4px; font-style: normal; font-size: 0.95rem; color: var(--ink-soft); text-wrap: balance; }
+@media (max-width: 900px) { .coming-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .coming-grid, .coming-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bring { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter) clamp(56px, 8vw, 96px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 48px; align-items: center; }
 .bring h2 { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); }
 .bring p { margin-top: 12px; color: var(--ink-soft); max-width: 52ch; }
