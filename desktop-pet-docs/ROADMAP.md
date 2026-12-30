@@ -530,6 +530,7 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2026-12-12: owner's 24-idea list planned: `ROADMAP_2026-12.md` (P5c, P5d, P5e, additions to P8 and P9, P10).
 - 2026-12-12: plan revised by the owner: vault with values (FR-13), Time analytics only (FR-115), phone ↔ PC transfer (FR-123, P5f); FR-116/117/121 removed; FR-16 held; FR-17 parked.
 - 2026-12-12: AI researched and planned in `AI_PLAN.md` (P8): milestones M-AI0 spike → M-AI5; new FR-124 Ask Pluto. Waiting on the owner's answer on who pays first.
+- 2026-12-30: new end goal from the owner (private memory for AI tools, sold as a subscription). Proposal `BUSINESS_MODEL.md`; phase PM with M-PROOF, M-MEM1, M-PRO, M-WORKLOG, M-RESUME, M-CHECK, M-MEM2 (FR-125 to FR-137); one-page status in `FEATURE_STATUS.md`. Nothing built.
 - 2026-12-30: collection 1 (nine characters) approved by the owner; collection 2 (eleven more) modelled in 3D and in preview; invites: 2 friends = 1 character (server).
 - 2026-12-30: collection 2 approved by the owner; website brought to 0.7.4 with the twenty new characters shown as not in the app yet; Cloudflare preview build fixed for `pluto-admin`, still failing for `pluto` (needs its build log); the Windows start check says why it fails.
 - 2026-12-30: dependency audit clean again (`serde_json`, `zbus`, `zvariant`, Vite; patch updates only).
