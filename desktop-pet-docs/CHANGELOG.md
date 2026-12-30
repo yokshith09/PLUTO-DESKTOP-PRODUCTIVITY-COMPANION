@@ -4,6 +4,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Security: `serde_json` 1.0.157, `zbus` 5.19.2 and `zvariant` 5.15.2 (six known vulnerabilities; `zbus` and `zvariant` are used on Linux only) and Vite 7.3.8 (one critical, in the development server, which is not in the app). Smallest possible lock file change; `cargo audit` and `pnpm audit --prod` report no vulnerabilities.
 - Website: **waitlist for the paid plan** on Pricing, with links from Assistants, Features, Download and every footer. Asks for an email, one optional "what would you want most", and a consent tick; deleting yourself is one form on the Privacy page. Hidden behind "opens here soon" until the owner deploys the server part. The guide pet stays off the form.
 - Server: waitlist and **invites** (`migrations/0002_waitlist_referrals.sql`, `src/waitlist.ts`, `src/referral.ts`). An invite pays both people one character credit after the friend's new install has been open on 3 different days, counted by the server. Built and tested; **not deployed**, and the app has no invite page yet. Admin site: waitlist tile with a CSV export.
 - New skill `.claude/skills/pluto-character-studio/`: the look, briefs, poses, image steps and checks for any new character, with a tool that checks a brief, writes the prompts and shows a picture at real desktop size. Works on top of `skills/pluto-character`.
