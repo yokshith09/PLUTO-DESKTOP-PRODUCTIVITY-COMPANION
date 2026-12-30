@@ -1,0 +1,79 @@
+{
+  "id": "echo",
+  "name": "Echo",
+  "kind": "a retro cassette tape",
+  "personality": [
+    "nostalgic",
+    "musical",
+    "playful"
+  ],
+  "recognise": [
+    "two white reels as eyes",
+    "a loop of violet tape on top",
+    "coral shell with two stripes"
+  ],
+  "silhouette": "A wide rounded box on two thin legs, a loop of tape on top like a cowlick.",
+  "body": "The cassette is the head and the body; bendy arms and legs, white mitts, yellow shoes.",
+  "material": "Satin plastic with two tones; the tape is a glossy ribbon.",
+  "face": "Reels are the eyes, with dark glossy pupils; small open mouth under the window; blush on the label.",
+  "palette": [
+    {
+      "name": "coral",
+      "hex": "#F26D5B",
+      "where": "shell"
+    },
+    {
+      "name": "cream",
+      "hex": "#FFF1D6",
+      "where": "label"
+    },
+    {
+      "name": "teal",
+      "hex": "#2FB5AC",
+      "where": "limbs and top stripe"
+    },
+    {
+      "name": "violet",
+      "hex": "#7D5BE0",
+      "where": "tape"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "green",
+  "never": [
+    "words or numbers on the label",
+    "a real brand's cassette",
+    "white gloves with lines, as in old cartoons"
+  ],
+  "rows": {
+    "idle": "The reels turn slowly, one blink.",
+    "running-right": "Struts to the right to a beat.",
+    "running-left": "Struts to the left.",
+    "waving": "Waves a mitt, the tape loop bounces.",
+    "jumping": "Jumps, the tape flies up.",
+    "failed": "The tape hangs down in a tangle.",
+    "waiting": "Taps a foot in time.",
+    "running": "Types to a rhythm, nodding.",
+    "review": "Reels turn slowly while it reads."
+  },
+  "reactions": {
+    "task-done": "party"
+  },
+  "special": {
+    "name": "Rewind",
+    "line": "Hold on, best part again!",
+    "pose": "party",
+    "trigger": "click",
+    "every": 5,
+    "frames": [
+      "calm",
+      "one finger up, eyes wide",
+      "the reels start to spin backwards",
+      "leans back, tape pulled in",
+      "spins once, reels a blur, tape almost gone",
+      "springs up on its toes, tape shoots out in a big loop, arms wide",
+      "the loop drops into place",
+      "calm"
+    ]
+  }
+}

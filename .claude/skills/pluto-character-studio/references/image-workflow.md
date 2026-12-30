@@ -1,5 +1,19 @@
 # Making the pictures
 
+## Two ways
+| Way | Good for | Cost |
+|---|---|---|
+| **Model it** (`scripts/model/`) | Toy-like characters made of simple shapes. Every frame is the same character by construction, with a real transparent edge | Free, runs anywhere, no account |
+| **Generate it** (an image tool) | Fur, folded paper and other looks that are hard to model | The owner's credits; strips drift |
+
+One set uses one way where it can; if it mixes them, compare the two side by side at 96 px for light, eyes and strength of colour.
+
+### Modelling
+1. Python 3.13 with `pip install bpy==5.2.6 pillow` in its own environment.
+2. One function per character in `<collection>/cast.py`, built from `toy.py`: `ball`, `tube`, `box`, `lathe`, `petal`, `plate`; `melt` joins shapes into one soft body; `Skin` finds the surface; `eye`, `smile`, `grin` and `line` sit on it. Colours and blush are painted with `spots`.
+3. `python scripts/model/render.py <collection> <out> <id> --samples 24 --scale .7` for a look in ten seconds, without the options for the final picture.
+4. The studio light in `shoot` is the same for everyone. Change it for the whole set or not at all.
+
 ## Before the first picture
 - Which tool? It must accept a **reference picture** and give back the **full-size** file. A tool that only returns a small preview is good for choosing a look, not for production.
 - Whose money? Say what a run costs before using anything that charges, and ask.

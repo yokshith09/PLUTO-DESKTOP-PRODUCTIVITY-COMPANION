@@ -4,6 +4,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- Eleven more characters designed (collection 2: Axie, Lumi, Waddles, Prickles, Ember, Sunny, Moony, Echo, Mallow, Nib, Wobble): a brief and one standing picture each in `design/collection-2/`, for the owner to approve. Modelled in 3D in this repository (`cast.py`), not made with an image generator. Not animated; none is in the app.
+- Character Studio skill: a small 3D modelling kit (`scripts/model/`, Blender as a Python package, free) beside the image-tool route, and a test that every character in `design/collection-*` has a full brief and a transparent picture.
 - Invites (server): **two friends** who really use Pluto now unlock one character, instead of one friend (owner). The friend still gets one for joining. The answer also says how many friends one character takes (`friends_per_reward`). Not deployed; the app has no invite page yet.
 - Security: `serde_json` 1.0.157, `zbus` 5.19.2 and `zvariant` 5.15.2 (six known vulnerabilities; `zbus` and `zvariant` are used on Linux only) and Vite 7.3.8 (one critical, in the development server, which is not in the app). Smallest possible lock file change; `cargo audit` and `pnpm audit --prod` report no vulnerabilities.
 - Website: **waitlist for the paid plan** on Pricing, with links from Assistants, Features, Download and every footer. Asks for an email, one optional "what would you want most", and a consent tick; deleting yourself is one form on the Privacy page. Hidden behind "opens here soon" until the owner deploys the server part. The guide pet stays off the form.

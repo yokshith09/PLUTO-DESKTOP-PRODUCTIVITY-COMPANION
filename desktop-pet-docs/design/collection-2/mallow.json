@@ -1,0 +1,74 @@
+{
+  "id": "mallow",
+  "name": "Mallow",
+  "kind": "a soft marshmallow",
+  "personality": [
+    "sweet",
+    "sleepy",
+    "expressive"
+  ],
+  "recognise": [
+    "toasted top",
+    "half-closed eyes",
+    "soft square body"
+  ],
+  "silhouette": "A tall rounded block with two stubby arms and two round feet.",
+  "body": "One soft block, no neck; it squashes and stretches more than anyone else.",
+  "material": "Powdery, soft marshmallow with a toasted gradient on top.",
+  "face": "Large dark eyes under heavy lids, small smile, strong blush.",
+  "palette": [
+    {
+      "name": "cream",
+      "hex": "#FFF3E0",
+      "where": "body"
+    },
+    {
+      "name": "toast",
+      "hex": "#D98E45",
+      "where": "top"
+    },
+    {
+      "name": "warm beige",
+      "hex": "#F7E2C4",
+      "where": "eyelids"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "green",
+  "never": [
+    "burnt black parts",
+    "a stick or fire",
+    "a melted, dripping look"
+  ],
+  "rows": {
+    "idle": "Sinks and rises slowly, eyelids almost close.",
+    "running-right": "Bounces softly to the right.",
+    "running-left": "Bounces softly to the left.",
+    "waving": "Waves a stubby arm, body wobbling.",
+    "jumping": "Squashes flat, stretches tall, lands with a jiggle.",
+    "failed": "Sinks into a low, sad square.",
+    "waiting": "Nods off and catches itself.",
+    "running": "Types slowly, one key at a time.",
+    "review": "Reads with one eye open."
+  },
+  "reactions": {
+    "reminder": "wave"
+  },
+  "special": {
+    "name": "Toast Mode",
+    "line": "Golden. Just like that.",
+    "pose": "cheer",
+    "trigger": "daily",
+    "every": 4,
+    "frames": [
+      "calm",
+      "notices something warm, eyes open",
+      "puffs up a little",
+      "the toast colour spreads down from the top",
+      "puffed to its widest, golden all over",
+      "holds the pose, one bright sparkle on the top corner, very proud",
+      "breathes out, colour fades up",
+      "calm"
+    ]
+  }
+}

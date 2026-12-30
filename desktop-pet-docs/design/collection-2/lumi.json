@@ -1,0 +1,79 @@
+{
+  "id": "lumi",
+  "name": "Lumi",
+  "kind": "a small golden firefly",
+  "personality": [
+    "cheerful",
+    "helpful",
+    "energetic"
+  ],
+  "recognise": [
+    "a glowing golden lamp for a belly",
+    "two pairs of pale wings",
+    "two lit antenna tips"
+  ],
+  "silhouette": "A big round head with two knobbed antennae over a round lamp body, wings spread behind.",
+  "body": "The head and the lamp are the same width; two short arms, two small shoes.",
+  "material": "Smooth vinyl; the lamp is lit from inside, no halo outside the edge.",
+  "face": "Very large dark eyes, small open smile, gold face in a night-violet cap.",
+  "palette": [
+    {
+      "name": "gold",
+      "hex": "#FFC61E",
+      "where": "lamp"
+    },
+    {
+      "name": "light gold",
+      "hex": "#FFCF6B",
+      "where": "face"
+    },
+    {
+      "name": "night violet",
+      "hex": "#4B3A63",
+      "where": "cap, arms, shoes"
+    },
+    {
+      "name": "ice blue",
+      "hex": "#D9F3FF",
+      "where": "wings"
+    }
+  ],
+  "one_sided": "the right arm is raised in the base picture only",
+  "background": "green",
+  "never": [
+    "black and yellow stripes, which make a bee",
+    "a sting",
+    "a soft halo around the body"
+  ],
+  "rows": {
+    "idle": "The lamp brightens and dims slowly, wings flick once.",
+    "running-right": "Leans and flies to the right, wings blurred as two shapes.",
+    "running-left": "The same to the left.",
+    "waving": "Waves with the right hand, antenna tips blink.",
+    "jumping": "Rises with wings wide, lands softly.",
+    "failed": "The lamp goes dim, antennae hang.",
+    "waiting": "Hovers, tapping two fingers together.",
+    "running": "Types fast, lamp flickering with every key.",
+    "review": "Uses its own lamp to read a page."
+  },
+  "reactions": {
+    "task-done": "party"
+  },
+  "special": {
+    "name": "Light Trail",
+    "line": "Follow the light!",
+    "pose": "party",
+    "trigger": "tasks",
+    "every": 5,
+    "frames": [
+      "calm",
+      "crouches, lamp brightens",
+      "lifts off to the left",
+      "flies the top of a small circle, a thick gold ribbon behind it",
+      "comes down on the right, the ribbon nearly closes",
+      "stands inside a closed ring of gold sparkles, arms up",
+      "the ring breaks into dots that touch the wings",
+      "calm"
+    ]
+  }
+}

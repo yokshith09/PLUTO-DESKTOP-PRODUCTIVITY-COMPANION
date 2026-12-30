@@ -9,7 +9,7 @@ Every claim is tagged with how it was checked. **Fact** = seen in code, tests, G
 
 ## 00. Checkpoint 2026-11-19 (progress card: phases, milestones, features, release)
 
-> **2026-12-30 (later):** Owner approved the nine characters of collection 1; eleven more asked for, preview first. Invites: 2 friends who really use Pluto = 1 character (server, tested, not deployed). Waitlist: goes on the website with this merge and opens once the owner has run the two server steps.
+> **2026-12-30 (later):** Owner approved the nine characters of collection 1; eleven more asked for: briefs and standing pictures made (`design/collection-2/`), waiting for the owner's yes. Invites: 2 friends who really use Pluto = 1 character (server, tested, not deployed). Waitlist: merged to `main` on 2026-12-30 (PR 8), on the website from then and opens once the owner has run the two server steps.
 >
 > **2026-12-30:** Dependency audit clean again: six Rust vulnerabilities and one in Vite fixed by patch updates. Warnings without a fix stay (unmaintained or unsound crates such as `chrono`, `glib`, `proc-macro-error`); they do not fail the audit.
 >

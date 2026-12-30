@@ -1,0 +1,79 @@
+{
+  "id": "sunny",
+  "name": "Sunny",
+  "kind": "a little sunflower",
+  "personality": [
+    "optimistic",
+    "lively",
+    "affectionate"
+  ],
+  "recognise": [
+    "two rings of golden petals",
+    "brown seed ring around the face",
+    "leaf hands"
+  ],
+  "silhouette": "A big flower head on a small leafy body with two leaf arms.",
+  "body": "The flower is over half of the height; a skirt of leaves; two short green legs.",
+  "material": "Soft felt-like petals, matte vinyl face, grainy seed ring.",
+  "face": "Pale gold face, large dark eyes, open smile, blush.",
+  "palette": [
+    {
+      "name": "gold",
+      "hex": "#FFB81C",
+      "where": "petals"
+    },
+    {
+      "name": "pale gold",
+      "hex": "#FFE08C",
+      "where": "face"
+    },
+    {
+      "name": "leaf green",
+      "hex": "#6DB84C",
+      "where": "body and leaves"
+    },
+    {
+      "name": "seed brown",
+      "hex": "#8A5327",
+      "where": "ring around the face"
+    }
+  ],
+  "one_sided": "nothing",
+  "background": "magenta",
+  "never": [
+    "thin paper petals",
+    "a flower pot",
+    "a lion look"
+  ],
+  "rows": {
+    "idle": "Petals breathe open and closed, one blink.",
+    "running-right": "Skips to the right, petals trailing.",
+    "running-left": "Skips to the left.",
+    "waving": "Waves a leaf, petals ripple.",
+    "jumping": "Jumps with all petals wide open.",
+    "failed": "The petals fold down around the face.",
+    "waiting": "Slowly turns to look for the light.",
+    "running": "Types with leaf tips, humming.",
+    "review": "Reads, head tilted, petals half closed."
+  },
+  "reactions": {
+    "all-done": "cheer"
+  },
+  "special": {
+    "name": "Sunshine Bloom",
+    "line": "There you are, sun!",
+    "pose": "party",
+    "trigger": "daily",
+    "every": 2,
+    "frames": [
+      "calm",
+      "eyes close, petals fold in",
+      "turns to the left",
+      "turns its back, petals tight",
+      "comes round to the front, petals opening",
+      "petals wide, a warm glow in the face and seed ring, arms up",
+      "petals settle",
+      "calm"
+    ]
+  }
+}

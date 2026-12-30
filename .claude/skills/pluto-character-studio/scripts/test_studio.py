@@ -49,6 +49,25 @@ class Brief(unittest.TestCase):
             self.assertIn(f"| {i} | `{r}` | {f} |", doc)
 
 
+class Collections(unittest.TestCase):
+    """The characters in the repository: a full brief, a picture that reads on any desktop, a model where there is a cast."""
+    def test_every_character_has_a_complete_brief_and_a_transparent_picture(self):
+        folders = sorted((studio.REPO / "desktop-pet-docs/design").glob("collection-*"))
+        briefs = {f: json.loads(f.read_text(encoding="utf-8")) for d in folders for f in d.glob("*.json")}
+        self.assertEqual(len(briefs), 20)
+        self.assertEqual(studio.check_set(list(briefs.values())), [])
+        for f, b in briefs.items():
+            with self.subTest(b["id"]):
+                self.assertEqual(studio.check(b), [])
+                self.assertEqual(f.stem, b["id"])
+                img = Image.open(f.parent / "base" / f"{b['id']}.webp").convert("RGBA")
+                self.assertGreaterEqual(img.height, 500)
+                self.assertEqual(img.getpixel((0, 0))[3], 0)
+                cast = f.parent / "cast.py"
+                if cast.exists():
+                    self.assertIn(f"\ndef {b['id']}():", cast.read_text(encoding="utf-8"))
+
+
 class Size(unittest.TestCase):
     def test_a_white_character_is_reported_as_hard_to_see_on_a_light_desktop(self):
         with tempfile.TemporaryDirectory() as d:

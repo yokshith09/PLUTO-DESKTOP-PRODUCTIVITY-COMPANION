@@ -1,0 +1,79 @@
+{
+  "id": "wobble",
+  "name": "Wobble",
+  "kind": "a lopsided, squishy oddball",
+  "personality": [
+    "weird-cute",
+    "unpredictable",
+    "funny"
+  ],
+  "recognise": [
+    "one huge eye and one small eye",
+    "a single oversized tooth",
+    "two feelers of different length"
+  ],
+  "silhouette": "A leaning blob with one long and one short feeler, one arm up and one down, two different feet.",
+  "body": "Nothing matches: arms, feet and feelers all differ in size; the body leans to the right.",
+  "material": "Wet-look squishy gel with a solid edge.",
+  "face": "A big white eye with a green iris, a small dark eye with a raised brow, a wide grin with one square tooth.",
+  "palette": [
+    {
+      "name": "raspberry",
+      "hex": "#E0529C",
+      "where": "body"
+    },
+    {
+      "name": "pale pink",
+      "hex": "#F7A8D0",
+      "where": "spots"
+    },
+    {
+      "name": "lime",
+      "hex": "#D6F25A",
+      "where": "feeler tips"
+    },
+    {
+      "name": "white",
+      "hex": "#FFFFFF",
+      "where": "big eye and tooth"
+    }
+  ],
+  "one_sided": "the big eye and the long feeler are on the left as the viewer sees it",
+  "background": "green",
+  "never": [
+    "slime dripping off",
+    "a scary mouth full of teeth",
+    "making the two sides match"
+  ],
+  "rows": {
+    "idle": "Wobbles, the two eyes blink one after the other.",
+    "running-right": "A rolling, uneven run to the right.",
+    "running-left": "The same uneven run to the left.",
+    "waving": "Waves the long arm in a circle.",
+    "jumping": "Stretches tall before it leaves the ground.",
+    "failed": "Sags into a puddle shape, tooth on its lip.",
+    "waiting": "Leans further and further, then snaps back.",
+    "running": "Types with one hand and one foot.",
+    "review": "The big eye reads, the small one looks at you."
+  },
+  "reactions": {
+    "task-deleted": "jump"
+  },
+  "special": {
+    "name": "Wobble Flip",
+    "line": "Which way is up again?",
+    "pose": "party",
+    "trigger": "click",
+    "every": 4,
+    "frames": [
+      "calm",
+      "sinks low, grinning",
+      "stretches twice as tall",
+      "bends over like a hoop",
+      "upside down on its feelers, feet in the air",
+      "holds it upside down, tongue out, eyes going different ways",
+      "snaps back, body jiggling",
+      "calm"
+    ]
+  }
+}
