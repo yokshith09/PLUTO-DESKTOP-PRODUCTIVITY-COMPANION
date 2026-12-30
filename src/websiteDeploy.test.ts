@@ -15,7 +15,7 @@ describe("website deploy on Cloudflare (owner 2026-12-03)", () => {
   });
 });
 
-describe("Cloudflare previews of a branch (failed on every pull request until 2026-12-30)", () => {
+describe("Cloudflare previews of a branch (2026-12-30)", () => {
   it("both projects have the previews block that `wrangler preview` insists on", () => {
     const site = JSON.parse(readFileSync(resolve(__dirname, "../website/wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, ""));
     expect(site.previews).toEqual({});
