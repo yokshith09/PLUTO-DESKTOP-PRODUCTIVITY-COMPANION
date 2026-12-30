@@ -9,7 +9,7 @@
           <a class="btn btn-glow" href="{{DL_WINDOWS}}" data-os="windows">Download for Windows</a>
           <a class="btn btn-ghost" href="{{DL_MAC}}" data-os="mac">Download for macOS</a>
         </div>
-        <p class="fine">Free. Version 0.6.2. No account.<span data-installs="{{COUNTER}}/v1/public/installs" hidden></span></p>
+        <p class="fine">Free. Version {{VERSION}}. No account.<span data-installs="{{COUNTER}}/v1/public/installs" hidden></span></p>
       </div>
       <button class="on-planet" type="button" aria-label="Pluto the bear. Click to say hello." data-guide="Hover me: today at a glance, like in the app"><span class="sprite-lg" aria-hidden="true"></span><span class="hello" role="status" aria-live="polite"></span></button>
       <a class="scroll-cue" href="#scatter">See how it helps</a>
@@ -175,9 +175,21 @@
 
     <!-- 8. What's next -->
     <section class="soon-strip" aria-labelledby="soon-h">
-      <h2 id="soon-h">New in 0.7.0</h2>
-      <p>Your calendar on the Today page, Quick Actions, Launch Buddy, quick controls for volume, Wi-Fi and brightness, a mute key, clipboard history, keep-awake, game and call modes. Being tested now; coming with the 0.7.0 download.</p>
-      <p class="more"><a href="features.html#next">See the plans</a></p>
+      <h2 id="soon-h">New in 0.7</h2>
+      <p>Your calendar on the Today page, Quick Actions, Launch Buddy, quick controls for volume, Wi-Fi and brightness, a mute key, clipboard history, keep-awake, game and call modes. All in the current download.</p>
+      <p class="more"><a href="features.html#next">See what's new</a></p>
+    </section>
+
+    <!-- 8b. New characters, not in the app yet -->
+    <section class="coming" aria-labelledby="coming-h">
+      <div class="section-head">
+        <h2 id="coming-h">Twenty new friends are on the way</h2>
+        <p>They are designed; learning to move comes next. They arrive in a later version.</p>
+      </div>
+      <ul class="coming-row">
+{{COMING_FEW}}
+      </ul>
+      <p class="more"><a href="characters.html#coming">Meet all twenty</a></p>
     </section>
 
     <!-- 9. Finale -->

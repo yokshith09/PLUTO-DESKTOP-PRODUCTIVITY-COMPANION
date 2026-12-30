@@ -4,11 +4,21 @@ Run from the repository root: python3 scripts/site-pages.py
 Each page's own content lives in scripts/site-pages/<name>.html (not deployed); the finished pages
 are written to website/<name>.html and committed, so the site itself needs no build step.
 """
+import html
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BODIES = ROOT / "scripts" / "site-pages"
 OUT = ROOT / "website"
+# The version people can download now (the newest GitHub release that isn't a draft). Change it when a
+# release is published, then run this script; src/website.test.ts fails if a page names another version.
+VERSION = "0.7.4"
+# Approved characters that are not in the app yet, in the order the page shows them. Their words come
+# from the briefs; the pictures are made by scripts/site-coming.py.
+COMING = [("collection-2", i) for i in ("waddles", "ember", "moony", "axie", "nib", "sunny", "lumi", "echo", "mallow", "prickles", "wobble")] + [
+    ("collection-1", i) for i in ("patch", "jelli", "mushi", "linklings", "zip", "puddle", "glitchbit", "scrib", "astro")]
+FEW = ("waddles", "patch", "ember", "jelli", "moony", "mushi")
 
 # name: (title, description, body class, nav key)
 PAGES = {
@@ -96,10 +106,25 @@ FOOTER = '''  <footer class="foot">
   </footer>'''
 
 
+def coming(ids: tuple[str, ...] | None = None) -> str:
+    items = []
+    for folder, i in COMING:
+        if ids and i not in ids:
+            continue
+        b = json.loads((ROOT / "desktop-pet-docs/design" / folder / f"{i}.json").read_text(encoding="utf-8"))
+        kind = html.escape(b["kind"][0].upper() + b["kind"][1:])
+        special = "" if ids else f"<i>Special: {html.escape(b['special']['name'])}</i>"
+        items.append((i, f'        <li><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"><b>{html.escape(b["name"])}</b><span>{kind}</span>{special}</li>'))
+    if ids:
+        items.sort(key=lambda x: ids.index(x[0]))
+    return "\n".join(x[1] for x in items)
+
+
 def page(name: str) -> str:
     title, desc, body_class, current = PAGES[name]
     body = (BODIES / f"{name}.html").read_text().rstrip() + "\n"
     body = body.replace("{{COUNTER}}", COUNTER).replace("{{RELEASES}}", RELEASES).replace("{{DL_WINDOWS}}", DL_WINDOWS).replace("{{DL_MAC}}", DL_MAC)
+    body = body.replace("{{VERSION}}", VERSION).replace("{{COMING}}", coming()).replace("{{COMING_FEW}}", coming(FEW))
     planet = '\n  <script src="planet.js" type="module"></script>' if "<canvas" in body else ""
     return f'''<!doctype html>
 <html lang="en">

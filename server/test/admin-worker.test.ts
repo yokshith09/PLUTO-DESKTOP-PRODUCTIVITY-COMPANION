@@ -28,6 +28,12 @@ describe("admin Worker", () => {
     expect(seen).toHaveLength(0);
   });
 
+  it("a branch preview has no way to the numbers and says so instead of crashing", async () => {
+    const { env: e } = env();
+    const res = await worker.fetch(new Request("https://p.workers.dev/api/v1/admin/stats"), { ASSETS: e.ASSETS });
+    expect(res.status).toBe(503);
+  });
+
   it("password mode: asks every visitor to sign in, then passes the key on to the counting server (owner 2026-12-03)", async () => {
     const { seen, env: base } = env();
     const key = "k".repeat(40);
