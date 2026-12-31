@@ -7,15 +7,15 @@ import type { TaskRow } from "@/ipc";
 
 export interface SpaceLink { label: string; target: string }
 /** The views a project can show (U-7). Overview is always there. */
-export type TabId = "overview" | "tasks" | "notes" | "links" | "activity";
-export const ALL_TABS: readonly TabId[] = ["overview", "tasks", "notes", "links", "activity"];
+export type TabId = "overview" | "tasks" | "notes" | "links" | "setup" | "activity";
+export const ALL_TABS: readonly TabId[] = ["overview", "tasks", "notes", "links", "setup", "activity"];
 export interface Space { name: string; folder: string | null; links: SpaceLink[]; template?: TemplateId; tabs?: TabId[] }
 
 /** Project templates (FR-113, owner 2026-11-02, approved 2026-11-04): a template only chooses which
  *  tabs a project starts with, in which order, and what the links tab is called. Tabs can be changed later. */
 export type TemplateId = "developer" | "student" | "research" | "freelance" | "personal";
 export const TEMPLATES: Record<TemplateId, { name: string; about: string; tabs: TabId[]; links: string }> = {
-  developer: { name: "Developer", about: "Tasks, notes, links and files, and Activity from commits", tabs: ["overview", "tasks", "notes", "links", "activity"], links: "Links & files" },
+  developer: { name: "Developer", about: "Tasks, notes, links, setup steps, and Activity from commits", tabs: ["overview", "tasks", "notes", "links", "setup", "activity"], links: "Links & files" },
   student: { name: "Student", about: "Tasks, notes and sources", tabs: ["overview", "tasks", "notes", "links"], links: "Sources" },
   research: { name: "Research", about: "Notes first, then sources and tasks", tabs: ["overview", "notes", "links", "tasks"], links: "Sources" },
   freelance: { name: "Freelance", about: "Tasks, notes and client links", tabs: ["overview", "tasks", "notes", "links"], links: "Client links" },
@@ -24,7 +24,7 @@ export const TEMPLATES: Record<TemplateId, { name: string; about: string; tabs: 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[];
 export const isTemplate = (v: unknown): v is TemplateId => typeof v === "string" && v in TEMPLATES;
 
-/** The tabs a space shows: its own choice, else its template's, else all five (projects made before templates). */
+/** The tabs a space shows: its own choice, else its template's, else all of them (projects made before templates). */
 export function tabsOf(space: Pick<Space, "template" | "tabs">): TabId[] {
   const own = space.tabs?.length ? space.tabs : space.template ? TEMPLATES[space.template].tabs : [...ALL_TABS];
   return ["overview", ...own.filter((t) => t !== "overview")];

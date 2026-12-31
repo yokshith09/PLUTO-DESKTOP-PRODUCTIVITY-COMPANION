@@ -36,6 +36,7 @@ mod tray;
 mod typing;
 mod volume;
 mod window_policy;
+mod workspace;
 mod xlsx;
 
 use std::sync::Arc;
@@ -223,6 +224,18 @@ pub fn run() {
             devwatch::project_path_pick,
             devwatch::project_path_open,
             launch::launch_set_run,
+            workspace::setup_get,
+            workspace::setup_add,
+            workspace::setup_step_update,
+            workspace::setup_step_done,
+            workspace::setup_step_move,
+            workspace::setup_step_delete,
+            workspace::setup_tool_remove,
+            workspace::setup_tool_choices,
+            workspace::setup_suggest,
+            workspace::setup_check,
+            workspace::setup_project_rename,
+            workspace::setup_project_forget,
             calendar::calendar_events,
             calendar::calendar_check,
             resources::system_resources,

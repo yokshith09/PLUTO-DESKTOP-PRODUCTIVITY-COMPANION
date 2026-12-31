@@ -85,7 +85,7 @@ describe("project templates (FR-113, U-7)", () => {
     expect(TEMPLATES.research.tabs).toEqual(["overview", "notes", "links", "tasks"]);
   });
 
-  it("a project made before templates keeps all five tabs; a template picks its own and renames the links tab", () => {
+  it("a project made before templates keeps all the tabs; a template picks its own and renames the links tab", () => {
     expect(tabsOf({})).toEqual([...ALL_TABS]);
     expect(linksLabel({})).toBe("Links & files");
     const s = withTemplate(EMPTY_SPACES, "Thesis", "student");
@@ -98,13 +98,13 @@ describe("project templates (FR-113, U-7)", () => {
   it("tabs can be hidden and shown again later; Overview stays; the choice survives a reload", () => {
     let s = withTemplate(EMPTY_SPACES, "App", "developer");
     s = toggleTab(s, "App", "activity");
-    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links"]);
+    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "setup"]);
     expect(toggleTab(s, "App", "overview")).toBe(s);
     s = toggleTab(s, "App", "activity");
-    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "activity"]);
+    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "setup", "activity"]);
     s = toggleTab(s, "App", "notes");
     const again = cleanSpaces(JSON.parse(JSON.stringify(s)));
-    expect(tabsOf(spaceOf(again, "App"))).toEqual(["overview", "tasks", "links", "activity"]);
+    expect(tabsOf(spaceOf(again, "App"))).toEqual(["overview", "tasks", "links", "setup", "activity"]);
     expect(spaceOf(again, "App").template).toBe("developer");
   });
 
