@@ -5,6 +5,7 @@
 //   node e2e/shutdown.mjs [path-to-binary]
 //
 // Windows only: other systems skip it (macOS has no way to send a power-off to one app).
+import { Buffer } from "node:buffer";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
