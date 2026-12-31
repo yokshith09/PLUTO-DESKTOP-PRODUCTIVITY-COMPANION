@@ -23,7 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use pluto_core::shutdown::{self, Closed, Shutdown};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_window_state::AppHandleExt;
 
 use crate::{logs, sites, tracking, window_state_flags, Core};
@@ -37,7 +37,7 @@ pub fn begun() -> bool {
 
 /// Save everything and close the database, once. Call on the main thread (reading the windows'
 /// places needs it); from any other thread use [`run_from_anywhere`].
-pub fn run(app: &AppHandle) {
+pub fn run<R: Runtime>(app: &AppHandle<R>) {
     SHUTDOWN.run(|| {
         let began = std::time::Instant::now();
         let _ = app.save_window_state(window_state_flags());
@@ -71,8 +71,7 @@ pub fn run(app: &AppHandle) {
 }
 
 /// [`run`] on the main thread, waiting for it a little longer than it may take.
-#[cfg_attr(not(windows), allow(dead_code))]
-pub fn run_from_anywhere(app: &AppHandle) {
+pub fn run_from_anywhere<R: Runtime>(app: &AppHandle<R>) {
     let (done, wait) = std::sync::mpsc::channel();
     let on_main = app.clone();
     let queued = app.run_on_main_thread(move || {

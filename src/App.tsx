@@ -38,8 +38,11 @@ import { QuickActions, type QuickAction } from "@/features/quick/QuickActions";
 import { notify } from "@/lib/notify";
 import { runSet } from "@/features/launch/useLaunchSets";
 import { useEventReminders } from "@/features/calendar/useEventReminders";
+import { useUpdate } from "@/features/updates/useUpdate";
+import { wantsYou } from "@/features/updates/updates";
+import { WhatsNewPage } from "@/features/whatsnew/WhatsNewPage";
 
-const PAGES: readonly Page[] = ["today", "tasks", "time", "notes", "projects", "study", "diary", "meetings", "archive", "bin", "character", "mcp", "settings"];
+const PAGES: readonly Page[] = ["today", "tasks", "time", "notes", "projects", "study", "diary", "meetings", "archive", "bin", "character", "mcp", "settings", "whatsnew"];
 
 function Screen() {
   const [page, setPageState] = useState<Page>("today");
@@ -76,6 +79,7 @@ function Screen() {
   const actions = useNoteActions();
   const { data: allNotes = [] } = useNotes(false, null, "last_edited");
   const { data: labels = [] } = useLabels();
+  const update = useUpdate();
   const agenda = useAgenda();
   const { data: bin = [] } = useBin();
 
@@ -87,7 +91,8 @@ function Screen() {
   const setPage = (p: Page) => {
     setPageState(p);
     setTaskFocus(null);
-    void ipc.prefsSet("ui.last_view", p);
+    // What's new is a page to read once, not a place to come back to.
+    if (p !== "whatsnew") void ipc.prefsSet("ui.last_view", p);
   };
   const setLayout = (l: NotesLayout) => {
     setLayoutState(l);
@@ -209,6 +214,7 @@ function Screen() {
         page={page}
         counts={{ today: agenda.open, notes: allNotes.length, bin: bin.length }}
         onPage={setPage} isDark={theme.isDark} onToggleTheme={() => void theme.toggle()}
+        update={!update.later && wantsYou(update.status) ? (update.status.phase === "ready" ? "Update ready" : "Update available") : null}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="min-h-0 flex-1 overflow-y-auto">
@@ -226,7 +232,8 @@ function Screen() {
             )}
             {page === "bin" && <BinPage />}
             {page === "character" && <CharacterPage />}
-            {page === "settings" && <SettingsPage />}
+            {page === "settings" && <SettingsPage onWhatsNew={() => setPage("whatsnew")} />}
+            {page === "whatsnew" && <WhatsNewPage />}
             {page === "tasks" && <TasksPage focus={taskFocus} onClearFocus={() => setTaskFocus(null)} />}
             {page === "meetings" && <MeetingsPage newTick={newMeeting} />}
             {page === "projects" && <ProjectsPage />}

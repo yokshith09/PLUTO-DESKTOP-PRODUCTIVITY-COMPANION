@@ -35,6 +35,7 @@ mod tantrum;
 mod tracking;
 mod tray;
 mod typing;
+mod updates;
 mod volume;
 mod window_policy;
 mod xlsx;
@@ -368,6 +369,10 @@ pub fn run() {
             ipc::app_paths,
             ipc::folder_open,
             ipc::settings_reset,
+            updates::update_status,
+            updates::update_check,
+            updates::update_download,
+            updates::update_install,
             notify::notification_settings_open,
         ]);
             move |invoke| {
@@ -527,6 +532,13 @@ pub fn run() {
             if own_folder {
                 count::start(data_dir.clone());
             }
+            updates::start(
+                app.handle(),
+                settings.clone(),
+                clock.clone(),
+                &data_dir,
+                own_folder,
+            )?;
             shortcuts::start(app.handle().clone(), settings.clone(), &bus);
             typing::start(app.handle().clone(), settings.clone(), &bus);
             tantrum::start(app.handle().clone(), settings.clone());

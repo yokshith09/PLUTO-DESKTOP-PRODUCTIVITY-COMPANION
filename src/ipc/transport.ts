@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import type { AppError, PlutoEvent } from "./types";
+import type { AppError, PlutoEvent, UpdateStatus } from "./types";
 
 type Handler = (cmd: string, args: Record<string, unknown> | undefined) => Promise<unknown>;
 type Subscribe = (cb: (e: PlutoEvent) => void) => () => void;
@@ -132,6 +132,20 @@ export function onPetCall(cb: (inCall: boolean) => void): () => void {
   const handler = (e: Event) => cb(Boolean((e as CustomEvent<boolean>).detail));
   window.addEventListener("pluto-pet-call", handler);
   return () => window.removeEventListener("pluto-pet-call", handler);
+}
+
+/**
+ * What Pluto knows about a newer version changed (FR-36). Outside the app a `pluto-update` window
+ * event stands in for it, for tests and the browser preview.
+ */
+export function onUpdate(cb: (status: UpdateStatus) => void): () => void {
+  if (isTauri()) {
+    const pending = listen<UpdateStatus>("pluto://update", (e) => cb(e.payload));
+    return () => void pending.then((off) => off());
+  }
+  const handler = (e: Event) => cb((e as CustomEvent<UpdateStatus>).detail);
+  window.addEventListener("pluto-update", handler);
+  return () => window.removeEventListener("pluto-update", handler);
 }
 
 /**

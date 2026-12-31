@@ -4,6 +4,7 @@ import { repeatDays, taskOccurs } from "../lib/repeat";
 import { remainingMs } from "../lib/focus";
 import { makeSyllabus } from "./mockSyllabus";
 import { makeClasses } from "./mockClasses";
+import type { UpdateStatus } from "./types";
 import type {
   AppUsage, DomainUsage, TimeRange, UsageSummary, PetPack,
   AppError, BinNote, DailyLog, LogEntry, Meeting, MeetingInput, MeetingSummary, Reminder, Label, PlutoEvent, Note, NoteColor, NoteSummary, Task, TaskEvent, TaskRow, TaskStatus, WorkUpdate, FocusSession,
@@ -180,9 +181,11 @@ export function createMock() {
     "pet.visible": true, "pet.size": "M", "pet.opacity": 100, "pet.always_on_top": true, "pet.typing": false, "pet.hover_card": true, "pet.hide_fullscreen": true, "pet.media": false, "pet.follow_pointer": false, "pet.pack": null, "mcp.enabled": false, "mcp.focus_guard": false,
     "shortcuts.global_open": null, "shortcuts.global_new_note": null, "shortcuts.global_new_task": null, "shortcuts.global_pet": null, "shortcuts.global_quick": null, "shortcuts.global_mic": null,
     "tracking.apps": true, "tracking.exclude_apps": [], "tracking.sites": false, "tracking.safari": false,
+    "updates.check": true, "updates.auto_download": false,
     "advanced.log_level": "info",
   });
   const settings = defaultSettings();
+  const update: UpdateStatus = { phase: "off", current: __APP_VERSION__, version: null, notes: null, percent: null, checked_at: null, error: null };
 
   // Open tabs: a small fixed demo set, so the panel has something to show and close in the
   // mock shell. Real tabs are never stored; this is the design-preview stand-in only.
@@ -879,6 +882,11 @@ export function createMock() {
     pet_menu: () => null,
     notification_test: () => null,
     app_paths: () => ({ data_dir: "C:\\Users\\you\\AppData\\Roaming\\app.pluto.desktop", database: "C:\\Users\\you\\AppData\\Roaming\\app.pluto.desktop\\pluto.db", logs: "C:\\Users\\you\\AppData\\Local\\app.pluto.desktop\\logs" }),
+    // No update key in this build yet; tests and design previews send a `pluto-update` event.
+    update_status: () => update,
+    update_check: () => update,
+    update_download: () => update,
+    update_install: () => update,
     folder_open: () => null,
     settings_reset: () => {
       const defaults = defaultSettings();

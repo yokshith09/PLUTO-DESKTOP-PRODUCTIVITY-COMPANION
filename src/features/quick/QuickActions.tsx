@@ -34,7 +34,7 @@ export interface QuickItem {
 
 export const PAGE_NAMES: Record<Page, string> = {
   today: "Today overview", tasks: "Tasks", time: "Time", notes: "Notes", projects: "Projects", study: "Study",
-  diary: "Diary", meetings: "Meetings", archive: "Archive", bin: "Bin", character: "Character", mcp: "Assistants", settings: "Settings",
+  diary: "Diary", meetings: "Meetings", archive: "Archive", bin: "Bin", character: "Character", mcp: "Assistants", settings: "Settings", whatsnew: "What's new",
 };
 
 const norm = (s: string) => s.toLocaleLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");

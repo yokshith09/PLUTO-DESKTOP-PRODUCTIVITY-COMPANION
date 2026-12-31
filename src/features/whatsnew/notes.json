@@ -1,0 +1,57 @@
+[
+  {
+    "version": "0.7.4",
+    "title": "Pluto no longer freezes after its window was closed",
+    "lines": [
+      "Closing Pluto's window and opening it again later works every time.",
+      "The pet, its buttons and its right-click menu keep answering, however long the window has been away.",
+      "Opening a note in its own window had the same problem. That is fixed too."
+    ]
+  },
+  {
+    "version": "0.7.3",
+    "title": "Quick controls show the real values",
+    "lines": [
+      "Volume, brightness, Wi-Fi and Bluetooth say \"Reading\" until the real value is known, instead of showing 0 or off.",
+      "The System tile lists the three apps using the most processor and memory.",
+      "Click a waiting assistant chat and Pluto tries to bring its window to the front. If it can't, the pet tells you."
+    ]
+  },
+  {
+    "version": "0.7.2",
+    "title": "The card on the pet has buttons for Today, Launch and Controls",
+    "lines": [
+      "Point at the pet to see your day. The three buttons switch the card without it moving away.",
+      "Open tabs counts only real browser tabs, and its Close button closes the right one."
+    ]
+  },
+  {
+    "version": "0.7.1",
+    "title": "The pet always answers clicks",
+    "lines": [
+      "The pet could stop taking clicks after a while. It keeps answering now.",
+      "Settings has two tabs: Main settings and Profile.",
+      "Quick controls have their own tile on Today and react at once."
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "title": "Your calendar, quick controls and Quick Actions",
+    "lines": [
+      "Paste your calendar's private link and your events show up in Pluto, with Join for online meetings.",
+      "Press Ctrl+K (Cmd+K on a Mac) for Quick Actions: new task, new note, or jump to any page.",
+      "Save a set of apps, files and links with Launch Buddy and open them all with one click.",
+      "Change the volume, brightness, Wi-Fi and Bluetooth, or mute your microphone, from Pluto.",
+      "Allow or refuse what Claude Code asks for, right on the pet."
+    ]
+  },
+  {
+    "version": "0.6.2",
+    "title": "Lighter while you don't look at it",
+    "lines": [
+      "Closing Pluto's window gives its memory back to your computer.",
+      "The pet uses less power while it rests.",
+      "The privacy radar has a full report of the sites you visited, which you can save as a spreadsheet."
+    ]
+  }
+]

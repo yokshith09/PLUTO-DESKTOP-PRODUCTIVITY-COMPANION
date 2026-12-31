@@ -40,6 +40,10 @@ export interface Settings {
   "tracking.sites": boolean;
   /** macOS: also read Safari (can't tell private windows apart). */
   "tracking.safari": boolean;
+  /** Ask GitHub once a day for a newer Pluto (does nothing in a build without an update key). */
+  "updates.check": boolean;
+  /** Download a newer version without asking first. Never restarts by itself. */
+  "updates.auto_download": boolean;
   "advanced.log_level": "trace" | "debug" | "info" | "warn" | "error";
 }
 

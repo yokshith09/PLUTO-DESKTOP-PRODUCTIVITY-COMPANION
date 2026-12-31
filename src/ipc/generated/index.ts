@@ -87,6 +87,8 @@ export type { TaskView } from "./TaskView";
 export type { TimeRange } from "./TimeRange";
 export type { Topic } from "./Topic";
 export type { TrackingStatus } from "./TrackingStatus";
+export type { UpdatePhase } from "./UpdatePhase";
+export type { UpdateStatus } from "./UpdateStatus";
 export type { UsageSummary } from "./UsageSummary";
 export type { WeeklyReport } from "./WeeklyReport";
 export type { WorkUpdate } from "./WorkUpdate";

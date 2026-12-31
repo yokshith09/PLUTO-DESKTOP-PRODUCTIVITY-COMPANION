@@ -21,6 +21,7 @@ import { parseReactionSettings, reactionWithSettings } from "./reactionSettings"
 import { SOUNDS_PREF, parseSounds, play, soundFor } from "./sounds";
 import { NO_COUNTS, advance, reactionForSpecial, type SpecialSignal } from "./special";
 import { useTypingAlong } from "./typing";
+import { usePetNews } from "./usePetNews";
 import { WaitingBadge, WaitingList } from "./WaitingBadge";
 import { stillWaiting } from "./waiting";
 
@@ -119,6 +120,8 @@ export function PetApp() {
   inCallRef.current = inCall;
   useEffect(() => onPetCall(setInCall), []);
   const opacity = callOpacity((settings?.["pet.opacity"] ?? 100) / 100, inCall);
+  // What is new after an update, and that a newer Pluto is out or ready.
+  usePetNews(settings?.["pet.visible"] ?? true);
   const hoverCard = settings?.["pet.hover_card"] ?? true;
   const hoverCardRef = useRef(hoverCard);
   hoverCardRef.current = hoverCard;

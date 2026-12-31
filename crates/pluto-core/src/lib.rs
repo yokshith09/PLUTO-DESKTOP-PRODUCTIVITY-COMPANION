@@ -43,6 +43,7 @@ pub mod syllabus;
 pub mod tantrum;
 pub mod task_plans;
 pub mod tasks;
+pub mod updates;
 pub mod usage;
 pub mod usage_collector;
 
