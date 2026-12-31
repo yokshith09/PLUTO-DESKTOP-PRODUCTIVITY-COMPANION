@@ -16,6 +16,8 @@ Event-driven (no polling) · Idle CPU <1% · RAM <100 MB · Local-first SQLite �
 ```
 desktop-pet-docs/
 ├── MASTER_PLAN.md            ← START HERE: phases, milestones, every feature with "done when"
+├── FEATURE_STATUS.md         ← every feature: built, partly, not started, on hold (newest)
+├── BUSINESS_MODEL.md         ← memory and Pro: free, paid, prices, tests (proposal)
 ├── MCP_PLAN.md               ← P4 in full: MCP server, tools, safeguards, hooks, tests, open questions
 ├── PROJECT_STATUS.md         ← what is built, tested, unverified (evidence)
 ├── DECISIONS.md              ← every owner decision, dated

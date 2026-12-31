@@ -40,6 +40,8 @@ Audit findings (each tagged):
 
 ## 3. Feature inventory
 
+> **2026-12-30:** the status words in this table are partly out of date (many "Planned" rows are built). For what is built today read [`FEATURE_STATUS.md`](FEATURE_STATUS.md). This table stays the list of FR numbers.
+
 Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = derived from repo evidence, *proposed*, not requested; **Decision** = unresolved. All FR rows below are *requested*.
 
 | ID | Feature | Group | Status | Milestone | Effort | Decision state |
@@ -98,6 +100,19 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-121 | GitHub notifications | Developer | Removed by the owner (2026-12-12) | — | — | — |
 | FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | In progress: server built and tested, not deployed; app part not started | M-ONLINE | M | The nine approved characters (collection 1), later collection 2; 2 friends = 1 character |
 | FR-124 | Ask Pluto: a typed sentence becomes a task, reminder or event ("remind me to submit lab Friday 5pm"); AI proposes, you confirm; a parser without AI stays as the fallback (AI_PLAN.md §5) | AI | Planned (P8, first AI feature) | M-AI3 | M | M-AI1 foundations |
+| FR-125 | Chat reader: reads Claude Code and Codex logs already on the computer, off until switched on per app (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM1 | L | Extends `spend.rs`, which reads the same files for token counts |
+| FR-126 | Search AI chats, per project, on the computer, unlimited and free (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM1 | M | FR-125 |
+| FR-127 | Hides keys and passwords before anything is saved; canary test (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM1 | M | FR-125 |
+| FR-128 | MCP tools so an assistant can look up an old chat, each with its own switch (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM1 | S | FR-126 |
+| FR-129 | Background monitoring (Pro): keeps each chat before the tool deletes it; pause, leave out a folder, delete; own file, apart from `pluto.db` (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-PRO | L | FR-125, FR-127 |
+| FR-130 | Pro licence: signed key, checked offline, renewed once a month, 14 days' grace; when it ends monitoring stops and the past stays readable and exportable (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-PRO | L | Private repository for the Pro part |
+| FR-131 | Payments through a seller of record (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-PRO | M | Owner's account |
+| FR-132 | Resume: open a project where you left it, with "where did you stop?" (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-RESUME | M | Project Spaces, Launch Buddy |
+| FR-133 | Worklog: a client page from hours, commits, tasks and chats, corrected by hand, as PDF or CSV (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-WORKLOG | M | Time tracking, Project Spaces |
+| FR-134 | Said and done: a chat that says finished, checked against the commits that followed (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-CHECK | M | FR-129, git watcher |
+| FR-135 | More apps: Cursor, OpenCode, Antigravity; ChatGPT and Claude through their export files (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM2 | M | Where each keeps its chats is still to be checked |
+| FR-136 | Sync between your own computers, encrypted (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | Later | XL | Server; only when paying people ask |
+| FR-137 | Team plan (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | Later | XL | Accounts, server, roles |
 | FR-123 | Phone ↔ PC file transfer over the local Wi-Fi: QR pairing, page served by Pluto (no phone app, no cloud), one-time code, listens only while open (owner 2026-12-12; was "LAN mode" in P7) | Utilities | Planned (P5f) | M-SHARE | L | Test phones (Android, iPhone) |
 | FR-113 | Project templates: Developer, Student, Research, Freelance, Personal (owner list 2026-11-02, #31-33) | Productivity | Planned (U-7) | P4.5+ | M | Preview first |
 | FR-45 | Purpose-built date/time picker with presets | UI | Planned | FM-V2 | M | — |

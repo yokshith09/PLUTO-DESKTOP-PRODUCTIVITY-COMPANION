@@ -2,6 +2,8 @@
 
 *Written 2026-12-29 at the owner's request ("I need revenue from Pluto, help me achieve it", and an idea around context other than the ones already proposed). A proposal; nothing here is decided or built. Tags: [Certain], [Likely], [Guessing]. Prices of others were read that day from search results, not from their checkout pages.*
 
+> **2026-12-30:** the prices and the order of work here are replaced by [`BUSINESS_MODEL.md`](BUSINESS_MODEL.md), after the owner made a private memory for AI tools the end goal. Two corrections: Rize's plan *with client reports* costs $28.99 a month, not $13 (that is the plan without them); and the website does not promise that nothing free becomes paid (it says Pluto today is free). It is still advised.
+
 ## Uncomfortable part first
 
 1. **Pluto's problem is not a missing paid feature. It is that too few people use it.** [Likely] No plan turns a few dozen installs into an income. A rule of thumb for desktop software is 2-3 paying people per 100 active ones [Guessing], so $1,000 a month at about $4 each needs around 10,000 active people. The other way is a smaller group that pays more.
@@ -52,7 +54,7 @@ It also joins the parts Pluto already has into one sentence: **"Pluto remembers 
 | **Founding offer** | **$39 once**, first 200 people, Pro for good (without AI) | Cash now, and 200 people who will tell you what is wrong. At most $7,800 before fees and tax |
 
 - Half of Rize's price: you have no name yet. All prices are [Guessing] until someone pays.
-- Nothing free today becomes paid. The website promises it.
+- Nothing free today becomes paid.
 - A licence key that works offline, no account. Someone will copy it; ignore that until it matters.
 - **Taking payments:** a seller of record, which handles tax in each country. [Dodo Payments](https://dodopayments.com/compare/dodopayments-vs-paddle) aims at Indian sellers and [Paddle](https://dodopayments.com/blogs/paddle-vs-lemon-squeezy/) charges about 5% + 50 cents. Lemon Squeezy is reported to be closing (one source, a competitor; check). You need to open that account yourself, and an accountant should look at the tax.
 
