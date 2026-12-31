@@ -59,6 +59,28 @@ pub struct FocusSession {
     pub local_date: String,
 }
 
+/// A focus session (never a break) with the task and project it was for, for the Hours tab and the
+/// Time tab.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct FocusSpan {
+    pub id: String,
+    pub task_id: Option<String>,
+    /// The task's title now, or the one it had when the session started if it was deleted for good.
+    pub title: String,
+    /// The project the task is in now (also while the task is in the Bin).
+    pub project: Option<String>,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub started_at: i64,
+    /// Its end, or the present for the one that is running.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub ended_at: i64,
+    /// Time counted: the span without its pauses.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub worked_ms: i64,
+    pub running: bool,
+}
+
 /// What the dashboard sends to start one.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields = nullable))]
@@ -315,6 +337,53 @@ pub async fn on_day(db: &Database, day: chrono::NaiveDate) -> Result<Vec<FocusSe
     .await
 }
 
+/// Focus sessions (not breaks) that touch `[from, to)`, whole, oldest first, the running one
+/// included up to now.
+pub async fn between(
+    db: &Database,
+    clock: &dyn Clock,
+    from: i64,
+    to: i64,
+) -> Result<Vec<FocusSpan>> {
+    if from >= to {
+        return Err(AppError::validation(
+            "to",
+            "The end must be after the start.",
+        ));
+    }
+    let now = clock.now_ms();
+    db.read(move |conn| {
+        // `s.` columns first, in the order `from_row` reads them.
+        let columns = COLUMNS.split(", ").map(|c| format!("s.{c}")).collect::<Vec<_>>().join(", ");
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {columns}, t.title, t.project FROM focus_sessions s LEFT JOIN tasks t ON t.id = s.task_id
+              WHERE s.kind = 'FOCUS' AND s.started_at < ?2 AND COALESCE(s.ended_at, ?3) > ?1
+              ORDER BY s.started_at"
+        ))?;
+        let rows = stmt
+            .query_map(params![from, to, now], |r| {
+                Ok((from_row(r)?, r.get::<_, Option<String>>(11)?, r.get::<_, Option<String>>(12)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows
+            .into_iter()
+            .map(|(s, title, project)| FocusSpan {
+                worked_ms: worked_ms(&s, now),
+                ended_at: s.ended_at.or(s.paused_at).unwrap_or_else(|| now.min(ran_out_at(&s))),
+                running: s.ended_at.is_none(),
+                title: title.unwrap_or(s.label),
+                id: s.id,
+                task_id: s.task_id,
+                project,
+                started_at: s.started_at,
+            })
+            // One that ran out before the range began while Pluto was closed.
+            .filter(|s| s.ended_at > from)
+            .collect())
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use chrono::NaiveDate;
@@ -517,6 +586,70 @@ mod tests {
         // A running session and a break on the same task are not counted.
         start(&f.db, &f.clock, with_task(25)).await.unwrap();
         assert_eq!(task_total_ms(&f.db, &t.id).await.unwrap(), 17 * MIN);
+    }
+
+    #[tokio::test]
+    async fn between_gives_each_session_its_task_and_project_and_leaves_breaks_out() {
+        let f = setup();
+        let t = crate::tasks::create(
+            &f.db,
+            &f.clock,
+            TaskInput {
+                title: "Essay".into(),
+                project: Some("Thesis".into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        let t0 = f.clock.now_ms();
+        let on = |kind, minutes| FocusStart {
+            kind,
+            minutes,
+            task_id: Some(t.id.clone()),
+        };
+        // 25 minutes with a 5 minute pause in it.
+        start(&f.db, &f.clock, on(FocusKind::Focus, 25))
+            .await
+            .unwrap();
+        f.clock.advance_ms(10 * MIN);
+        set_paused(&f.db, &f.clock, true).await.unwrap();
+        f.clock.advance_ms(5 * MIN);
+        set_paused(&f.db, &f.clock, false).await.unwrap();
+        f.clock.advance_ms(10 * MIN);
+        stop(&f.db, &f.clock).await.unwrap();
+        start(&f.db, &f.clock, on(FocusKind::Break, 5))
+            .await
+            .unwrap();
+        f.clock.advance_ms(2 * MIN);
+        stop(&f.db, &f.clock).await.unwrap();
+        // One without a task, still running.
+        start(&f.db, &f.clock, focus(50)).await.unwrap();
+        f.clock.advance_ms(3 * MIN);
+
+        let now = f.clock.now_ms();
+        let list = between(&f.db, &f.clock, t0, now + 1).await.unwrap();
+        assert_eq!(list.len(), 2, "the break is not work");
+        let first = &list[0];
+        assert_eq!(
+            (first.title.as_str(), first.project.as_deref()),
+            ("Essay", Some("Thesis"))
+        );
+        assert_eq!(first.ended_at - first.started_at, 25 * MIN);
+        assert_eq!(first.worked_ms, 20 * MIN, "the pause does not count");
+        assert!(!first.running);
+        assert_eq!((list[1].project.as_deref(), list[1].running), (None, true));
+        assert_eq!((list[1].worked_ms, list[1].ended_at), (3 * MIN, now));
+
+        // Only what touches the range, and never an empty range.
+        assert_eq!(
+            between(&f.db, &f.clock, t0 + 25 * MIN, now + 1)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(between(&f.db, &f.clock, now, now).await.is_err());
     }
 
     #[tokio::test]

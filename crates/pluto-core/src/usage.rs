@@ -31,7 +31,10 @@ use crate::error::{AppError, Result};
 use crate::events::Event;
 use crate::ids::new_id;
 
+mod days;
 mod journal;
+
+pub use days::{UsageDay, UsagePart, UsageSpan, UsageStretch, APP_CATEGORIES_PREF};
 
 /// Sessions shorter than this are noise (alt-tab flicker) and are dropped.
 pub const MIN_SESSION_MS: i64 = 2_000;
@@ -752,6 +755,9 @@ pub struct UsageSummary {
     /// summed over the range, in the clock's time zone.
     #[cfg_attr(feature = "ts", ts(type = "number[]"))]
     pub hourly_seconds: Vec<i64>,
+    /// The total split by app and category, a browser's time by the category of the sites seen in
+    /// it. Longest first.
+    pub parts: Vec<UsagePart>,
 }
 
 /// A website the person has seen, with their choices for it.
@@ -1005,11 +1011,27 @@ impl UsageService {
         check_range(from, to)?;
         let tz = self.clock.tz();
         let _gate = self.gate.lock().await;
-        let mut summary = self.db.read(move |c| read_summary(c, tz, from, to)).await?;
+        let (mut summary, mut recorded, chosen) = self
+            .db
+            .read(move |c| {
+                Ok((
+                    read_summary(c, tz, from, to)?,
+                    days::read_recorded(c, from, to)?,
+                    days::app_categories(c)?,
+                ))
+            })
+            .await?;
         let (live, waiting) = self.unsaved_now();
         for session in waiting.iter().chain(live.iter()) {
             add_live(&mut summary, tz, session, from, to);
         }
+        for app in &mut summary.apps {
+            if let Some(category) = chosen.get(&app.app) {
+                app.category.clone_from(category);
+            }
+        }
+        recorded.add_unsaved(waiting.iter().chain(live.iter()), &chosen, from, to);
+        summary.parts = days::parts(&days::cut(&recorded));
         Ok(summary)
     }
 
@@ -1109,6 +1131,11 @@ impl UsageService {
                 removed += tx.execute("DELETE FROM domain_sessions", [])?;
                 tx.execute("DELETE FROM usage_open", [])?;
                 tx.execute("DELETE FROM domains WHERE tracked = 1", [])?;
+                // The categories chosen for apps name those apps, so they go too.
+                tx.execute(
+                    "DELETE FROM user_preferences WHERE key = ?1",
+                    [APP_CATEGORIES_PREF],
+                )?;
                 Ok((removed as u64, vec![Event::UsageUpdated { at: now }]))
             })
             .await
@@ -1364,6 +1391,7 @@ fn read_summary(conn: &Connection, tz: Tz, from: i64, to: i64) -> Result<UsageSu
         apps,
         domains,
         hourly_seconds: hours.iter().map(|ms| ms / 1000).collect(),
+        parts: vec![],
     })
 }
 
