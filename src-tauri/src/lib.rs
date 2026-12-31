@@ -27,6 +27,7 @@ mod pets;
 mod pipe_acl;
 mod resources;
 mod shortcuts;
+mod shutdown;
 mod sites;
 mod spend;
 mod tabs;
@@ -50,7 +51,7 @@ use pluto_core::scheduler::{DbLastSeen, Scheduler};
 use pluto_core::settings_service::SettingsService;
 use pluto_core::usage::{self, UsageService};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+use tauri_plugin_window_state::StateFlags;
 
 /// What the dashboard window remembers between runs: size and place. Not whether it was showing
 /// (Pluto decides that at startup: hidden for `--hidden`, shown otherwise), and not maximized: the
@@ -102,20 +103,10 @@ pub(crate) fn register_own_windows<R: tauri::Runtime>(app: &AppHandle<R>) {
     let _ = app;
 }
 
-/// Quit path (R0-03): announce, let the writer flush, then exit every process.
+/// Quit path (R0-03): save everything (the one shared way out, `shutdown.rs`), then exit every
+/// process.
 pub(crate) fn quit(app: &AppHandle) {
-    let _ = app.save_window_state(window_state_flags());
-    if let Some(core) = app.try_state::<Core>() {
-        core.bus.publish(Event::AppShuttingDown {
-            at: core.clock.now_ms(),
-        });
-        // The collector closes the open session and writes it; that must land before the
-        // database writer stops.
-        if let Some(tracking) = app.try_state::<tracking::Tracking>() {
-            tauri::async_runtime::block_on(tracking.finish());
-        }
-        tauri::async_runtime::block_on(core.db.shutdown());
-    }
+    shutdown::run(app);
     app.exit(0);
 }
 
@@ -435,6 +426,9 @@ pub fn run() {
             };
             // Logs first, so everything after (including a failed start) is recorded.
             let logs = logs::init(&log_dir).map(Arc::new);
+            if let Some(logs) = &logs {
+                app.manage(logs.clone());
+            }
             #[cfg(windows)]
             tracking::win::trace::set_folder(&data_dir);
             register_own_windows(app.handle());
@@ -503,14 +497,15 @@ pub fn run() {
                 });
                 // App tracking is opt-in: this only starts the OS source if `tracking.apps` is on.
                 // Website time from the address bar: only while `tracking.apps` and `tracking.sites` are on.
-                sites::start(usage_service.clone(), settings.clone(), dyn_clock.clone(), &bus);
+                let sites = sites::start(usage_service.clone(), settings.clone(), dyn_clock.clone(), &bus);
                 let tracking = tracking::start(usage_service, settings.clone(), dyn_clock.clone(), &bus)
                     .unwrap_or_else(|_unsupported| tracking::Tracking::unsupported());
                 let day = Scheduler::spawn(dyn_clock, DbLastSeen(db.clone()), bus.clone());
-                (Background { day, reminders }, tracking)
+                (Background { day, reminders }, tracking, sites)
             });
-            let (background, tracking) = background;
+            let (background, tracking, sites) = background;
             app.manage(background);
+            app.manage(sites);
             app.manage(tracking);
 
             tray::setup_tray(app.handle(), &tray::MenuRegistry::base(), quit)?;
@@ -560,13 +555,13 @@ pub fn run() {
         .build(context)
         .expect("failed to build Pluto");
 
-    app.run(|_app, event| {
+    app.run(|app, event| match event {
         // The last window closing must not end the process; only `quit` does (code is Some).
-        if let RunEvent::ExitRequested {
+        RunEvent::ExitRequested {
             api, code: None, ..
-        } = event
-        {
-            api.prevent_exit();
-        }
+        } => api.prevent_exit(),
+        // The computer is shutting down, or Pluto is quitting or restarting (FR-27).
+        RunEvent::Exit => shutdown::run(app),
+        _ => {}
     });
 }

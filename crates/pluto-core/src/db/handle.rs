@@ -66,6 +66,9 @@ impl Database {
                 while let Ok(Message::Run(job)) = rx.recv() {
                     job(&mut conn, &bus, &thread_commits);
                 }
+                // Fold the write-ahead log into the main file on the way out. Nothing is lost if
+                // this fails (a reader still busy): the next start does it.
+                let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
             })
             .map_err(|_| AppError::internal("Pluto couldn't start its database thread."))?;
 
@@ -164,7 +167,9 @@ impl Database {
         self.commits.load(Ordering::Relaxed)
     }
 
-    /// Finish every queued write, then stop the writer. Later writes fail with `INTERNAL`.
+    /// Close the database: finish every queued write, fold the write-ahead log into the main file,
+    /// stop the writer and drop the read connections, so nothing holds the file any more. Later
+    /// writes and reads fail with `INTERNAL`. Safe to call twice.
     pub async fn shutdown(&self) {
         if let Some(tx) = lock(&self.writer).take() {
             let _ = tx.send(Message::Stop);
@@ -172,6 +177,12 @@ impl Database {
         let thread = lock(&self.thread).take();
         if let Some(handle) = thread {
             let _ = tokio::task::spawn_blocking(move || handle.join()).await;
+        }
+        // Reads already running finish first; new ones are refused from here on.
+        if let Ok(all) = self.permits.acquire_many(READERS as u32).await {
+            lock(&self.readers).clear();
+            all.forget();
+            self.permits.close();
         }
     }
 
@@ -351,6 +362,22 @@ mod tests {
         let err = db.write(insert_setting("late")).await.unwrap_err();
         assert_eq!(err.code, ErrorCode::Internal);
         assert!(err.message.contains("shutting down"));
+    }
+
+    #[tokio::test]
+    async fn shutdown_leaves_one_clean_file_and_refuses_later_reads() {
+        let (dir, _bus, db) = open();
+        db.write(insert_setting("kept")).await.unwrap();
+        db.shutdown().await;
+        db.shutdown().await; // a second call is harmless
+        for left in ["pluto.db-wal", "pluto.db-shm"] {
+            assert!(!dir.path().join(left).exists(), "{left} is still there");
+        }
+        let err = db.read(|_| Ok(())).await.unwrap_err();
+        assert!(err.message.contains("shutting down"));
+        // Opened with no write-ahead log to help, the row is in the main file.
+        let bytes = std::fs::read(dir.path().join("pluto.db")).unwrap();
+        assert!(bytes.windows(4).any(|w| w == b"kept"));
     }
 
     #[tokio::test]

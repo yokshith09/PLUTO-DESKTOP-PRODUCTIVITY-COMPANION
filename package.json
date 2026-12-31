@@ -21,6 +21,7 @@
     "gen:types": "node scripts/gen-ts-index.mjs clean && cargo test -p pluto-core export_bindings && node scripts/gen-ts-index.mjs",
     "e2e": "node e2e/run.mjs",
     "e2e:smoke": "node e2e/smoke.mjs",
+    "e2e:shutdown": "node e2e/shutdown.mjs",
     "build:server": "node server/build.mjs",
     "site:3d": "esbuild scripts/site-3d/hero.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=website/hero-3d.js"
   },

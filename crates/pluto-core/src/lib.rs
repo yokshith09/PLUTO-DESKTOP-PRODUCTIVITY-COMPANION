@@ -36,6 +36,7 @@ pub mod retention;
 pub mod scheduler;
 pub mod settings;
 pub mod settings_service;
+pub mod shutdown;
 pub mod sites;
 pub mod spaces;
 pub mod syllabus;
