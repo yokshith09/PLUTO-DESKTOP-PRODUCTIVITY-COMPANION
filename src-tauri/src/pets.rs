@@ -128,21 +128,15 @@ pub async fn pets_remove(id: String, paths: State<'_, AppPaths>) -> Result<()> {
     Ok(())
 }
 
-/// The pack's spritesheet as a data URL, for the pet window and the preview.
-#[tauri::command]
-pub async fn pets_sheet(id: String, app: AppHandle, paths: State<'_, AppPaths>) -> Result<String> {
-    let paths = paths.inner().clone();
+async fn picture(
+    app: AppHandle,
+    paths: AppPaths,
+    pick: impl FnOnce(Vec<(PetPack, PathBuf)>) -> Option<(PathBuf, &'static str)> + Send + 'static,
+) -> Result<String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let (pack, sheet) = all(&app, &paths)
-            .into_iter()
-            .find(|(p, _)| p.id == id)
+        let (file, mime) = pick(all(&app, &paths))
             .ok_or_else(|| AppError::not_found("That pet is not installed."))?;
-        let bytes = std::fs::read(sheet).map_err(|e| AppError::io(e.to_string()))?;
-        let mime = if pack.format == "svg" {
-            "image/svg+xml"
-        } else {
-            "image/webp"
-        };
+        let bytes = std::fs::read(file).map_err(|e| AppError::io(e.to_string()))?;
         Ok(format!(
             "data:{mime};base64,{}",
             base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -150,4 +144,33 @@ pub async fn pets_sheet(id: String, app: AppHandle, paths: State<'_, AppPaths>) 
     })
     .await
     .map_err(|_| AppError::internal("Reading the pet stopped unexpectedly."))?
+}
+
+/// The pack's spritesheet as a data URL, for the pet window and the preview.
+#[tauri::command]
+pub async fn pets_sheet(id: String, app: AppHandle, paths: State<'_, AppPaths>) -> Result<String> {
+    picture(app, paths.inner().clone(), move |found| {
+        let (pack, sheet) = found.into_iter().find(|(p, _)| p.id == id)?;
+        let mime = if pack.format == "svg" {
+            "image/svg+xml"
+        } else {
+            "image/webp"
+        };
+        Some((sheet, mime))
+    })
+    .await
+}
+
+/// The frames of the pack's own special move as a data URL (`special.webp`).
+#[tauri::command]
+pub async fn pets_special(
+    id: String,
+    app: AppHandle,
+    paths: State<'_, AppPaths>,
+) -> Result<String> {
+    picture(app, paths.inner().clone(), move |found| {
+        let (_, sheet) = found.into_iter().find(|(p, _)| p.id == id)?;
+        Some((pets::special_strip(sheet.parent()?)?, "image/webp"))
+    })
+    .await
 }

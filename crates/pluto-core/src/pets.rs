@@ -65,9 +65,9 @@ pub enum SpecialTrigger {
     Daily,
 }
 
-/// One signature move per character: a pose from the shared nine rows plus its own line.
-/// (The sheet stays at nine rows, so a special reuses a row; it is the pose, words and
-/// trigger that make it the character's own.)
+/// One signature move per character, with its own line. The sheet stays at nine rows, so other
+/// apps can still read the pack: the move's own eight frames are in a second file,
+/// [`SPECIAL_FILE`]. A pack without that file plays `pose` from the shared rows instead.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct PetSpecial {
@@ -77,6 +77,26 @@ pub struct PetSpecial {
     pub trigger: SpecialTrigger,
     /// For `click` and `tasks`: how many. 2 to 50.
     pub every: u32,
+    /// The pack brings its own frames for the move. Set from the file itself, never from
+    /// what `pluto.json` says.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<bool>"))]
+    pub strip: bool,
+}
+
+/// The signature move's own frames: one row of eight cells next to the spritesheet.
+pub const SPECIAL_FILE: &str = "special.webp";
+const SPECIAL_MAX_BYTES: u64 = 5 * 1024 * 1024;
+
+/// The pack's own frames for its special, if they are there, small enough and the right size.
+pub fn special_strip(dir: &Path) -> Option<PathBuf> {
+    let path = dir.join(SPECIAL_FILE);
+    let len = fs::metadata(&path).ok().filter(|m| m.is_file())?.len();
+    if len > SPECIAL_MAX_BYTES {
+        return None;
+    }
+    let size = webp_size(&fs::read(&path).ok()?)?;
+    (size == (COLUMNS * CELL_W, CELL_H)).then_some(path)
 }
 
 /// The moments a pack may give its own pose to (the same keys as the Character page's Reactions).
@@ -126,6 +146,7 @@ pub fn read_extras(
         sp.name = sp.name.trim().chars().take(30).collect();
         sp.line = sp.line.trim().chars().take(80).collect();
         sp.every = sp.every.clamp(2, 50);
+        sp.strip = special_strip(dir).is_some();
         (pose_ok(&sp.pose) && !sp.name.is_empty()).then_some(sp)
     });
     (reactions, special)
@@ -262,7 +283,7 @@ pub fn check(dir: &Path, source: PetSource) -> Result<(PetPack, PathBuf)> {
     Ok((pack, sheet))
 }
 
-/// Copy a checked pack into `<pets_dir>/<id>/` (pet.json and the spritesheet only).
+/// Copy a checked pack into `<pets_dir>/<id>/` (only the files a pack is made of).
 /// Replaces an earlier copy with the same id.
 pub fn install(src: &Path, pets_dir: &Path) -> Result<PetPack> {
     let (mut pack, sheet) = check(src, PetSource::Pluto)?;
@@ -279,6 +300,9 @@ pub fn install(src: &Path, pets_dir: &Path) -> Result<PetPack> {
         let extras = serde_json::json!({ "reactions": pack.reactions, "special": pack.special });
         fs::write(tmp.join("pluto.json"), extras.to_string()).map_err(io)?;
     }
+    if pack.special.as_ref().is_some_and(|s| s.strip) {
+        fs::copy(src.join(SPECIAL_FILE), tmp.join(SPECIAL_FILE)).map_err(io)?;
+    }
     let _ = fs::remove_dir_all(&dest);
     fs::rename(&tmp, &dest).map_err(io)?;
     Ok(pack)
@@ -289,8 +313,8 @@ pub const ZIP_MAX_BYTES: u64 = 25 * 1024 * 1024;
 const UNPACK_MAX_BYTES: u64 = 30 * 1024 * 1024;
 
 /// Install a pack from a ZIP file. The pack may sit at the top of the ZIP or inside one folder.
-/// Only `pet.json`, `pluto.json` and `spritesheet.webp|svg` are unpacked (to a temporary folder, then checked
-/// and copied by [`install`]); paths that escape the folder, links and oversized files are
+/// Only `pet.json`, `pluto.json`, `spritesheet.webp|svg` and `special.webp` are unpacked (to a temporary
+/// folder, then checked and copied by [`install`]); paths that escape the folder, links and oversized files are
 /// refused, and nothing in the ZIP is ever run.
 pub fn install_zip(zip_path: &Path, pets_dir: &Path) -> Result<PetPack> {
     let io = |e: std::io::Error| AppError::io(e.to_string());
@@ -333,7 +357,7 @@ pub fn install_zip(zip_path: &Path, pets_dir: &Path) -> Result<PetPack> {
         };
         if !matches!(
             file,
-            "pet.json" | "pluto.json" | "spritesheet.webp" | "spritesheet.svg"
+            "pet.json" | "pluto.json" | "spritesheet.webp" | "spritesheet.svg" | SPECIAL_FILE
         ) {
             continue;
         }
@@ -568,6 +592,49 @@ mod tests {
             (again.reactions, again.special),
             (got.reactions, got.special)
         );
+    }
+
+    const SPECIAL_JSON: &str = r#"{"special":{"name":"Pounce","pose":"toss","line":"Pounce!","trigger":"click","every":3,"strip":true}}"#;
+
+    #[test]
+    fn a_special_may_bring_its_own_frames_and_the_file_decides() {
+        let t = tempfile::tempdir().unwrap();
+        let src = t.path().join("fox");
+        pack(&src, "fox", &webp(1536, 1872));
+        fs::write(src.join("pluto.json"), SPECIAL_JSON).unwrap();
+        let strip = |dir: &Path| check(dir, PetSource::Pluto).unwrap().0.special.unwrap().strip;
+        // pluto.json claims frames that are not there, or are the wrong size: the pose is played.
+        assert!(!strip(&src));
+        fs::write(src.join(SPECIAL_FILE), webp(1536, 416)).unwrap();
+        assert!(!strip(&src));
+        fs::write(src.join(SPECIAL_FILE), webp(1536, 208)).unwrap();
+        assert!(strip(&src));
+        // Importing the pack brings the frames along.
+        let pets = t.path().join("pets");
+        install(&src, &pets).unwrap();
+        assert!(strip(&pets.join("fox")));
+        // A strip with no special to play it is not kept.
+        fs::remove_file(src.join("pluto.json")).unwrap();
+        install(&src, &pets).unwrap();
+        assert!(!pets.join("fox").join(SPECIAL_FILE).exists());
+    }
+
+    #[test]
+    fn a_zip_carries_the_specials_frames() {
+        let t = tempfile::tempdir().unwrap();
+        let z = t.path().join("pack.zip");
+        zip_of(
+            &z,
+            &[
+                ("pet.json", &pet_json("kayadu-lohar")),
+                ("spritesheet.webp", &webp(1536, 1872)),
+                ("pluto.json", SPECIAL_JSON.as_bytes()),
+                (SPECIAL_FILE, &webp(1536, 208)),
+            ],
+        );
+        let pets = t.path().join("pets");
+        assert!(install_zip(&z, &pets).unwrap().special.unwrap().strip);
+        assert!(pets.join("kayadu-lohar").join(SPECIAL_FILE).exists());
     }
 
     #[test]

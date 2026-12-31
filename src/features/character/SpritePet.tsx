@@ -37,11 +37,20 @@ export function frameAt(row: SpriteRow, elapsed: number): number {
   return Math.floor(((elapsed % ms) / ms) * frames);
 }
 
+/**
+ * A character's signature move: `special.webp`, one row of eight frames beside the sheet. It plays
+ * once and stops on the calm last frame; the sixth frame is the peak, so it is held.
+ */
+export const SPECIAL_MS = [160, 220, 260, 260, 280, 1100, 300, 200] as const;
+
 /** How long the idle pose rests between loops. */
 export const IDLE_HOLD_MS = 6000;
 
-export function SpritePet({ sheet, row = "idle", animated = true, rest = false, size = 128, className, label, wear = [] }: {
-  sheet: string; row?: SpriteRow; animated?: boolean; size?: number; className?: string; label: string;
+export function SpritePet({ sheet, special, row = "idle", animated = true, rest = false, size = 128, className, label, wear = [] }: {
+  sheet: string;
+  /** The frames of the special move. While given, they play instead of `row`. */
+  special?: string | undefined;
+  row?: SpriteRow; animated?: boolean; size?: number; className?: string; label: string;
   /** Asleep. A pack has no sleeping row, so the first idle frame is held, dimmed, with a "z". */
   rest?: boolean;
   /** Accessories on top (owner 2026-10-26: the wardrobe is for every character). */
@@ -54,12 +63,23 @@ export function SpritePet({ sheet, row = "idle", animated = true, rest = false, 
   useEffect(() => {
     if (!dressed) return;
     let live = true;
-    void loadAnchors(sheet).then((a) => live && setAnchors(a));
+    void loadAnchors(special ?? sheet).then((a) => live && setAnchors(a));
     return () => { live = false; };
-  }, [sheet, dressed]);
+  }, [sheet, special, dressed]);
   useEffect(() => {
     setFrame(0);
     if (!animated || rest) return;
+    if (special) {
+      let at = 0;
+      let timer = 0;
+      const next = () => {
+        at += 1;
+        setFrame(at);
+        if (at < SPECIAL_MS.length - 1) timer = window.setTimeout(next, SPECIAL_MS[at]);
+      };
+      timer = window.setTimeout(next, SPECIAL_MS[0]);
+      return () => window.clearTimeout(timer);
+    }
     const { frames, ms } = SPRITE_ROWS[row];
     // One timer per frame step, only while shown; no work between frames. Idle plays one loop,
     // then holds still for IDLE_HOLD_MS: a see-through always-on-top window is recomposited by
@@ -74,22 +94,22 @@ export function SpritePet({ sheet, row = "idle", animated = true, rest = false, 
     };
     id = window.setTimeout(step, ms / frames);
     return () => window.clearTimeout(id);
-  }, [row, animated, rest]);
-  const { row: r } = SPRITE_ROWS[row];
+  }, [row, special, animated, rest]);
+  const r = special ? 0 : SPRITE_ROWS[row].row;
   const scale = size / 208;
   const place = placement(anchors?.[r]?.[frame] ?? DEFAULT_ANCHOR);
   return (
     <div
       role="img"
       aria-label={label}
-      data-row={row}
+      data-row={special ? "special" : row}
       data-frame={frame}
       data-rest={rest || undefined}
       className={cn("relative shrink-0", className)}
       style={{
         width: 192 * scale,
         height: size,
-        backgroundImage: `url("${sheet}")`,
+        backgroundImage: `url("${special ?? sheet}")`,
         backgroundSize: `${1536 * scale}px auto`,
         backgroundPosition: `${-frame * 192 * scale}px ${-r * 208 * scale}px`,
         backgroundRepeat: "no-repeat",

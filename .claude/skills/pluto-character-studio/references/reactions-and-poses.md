@@ -37,7 +37,7 @@ Choose 1-3 to change in `pluto.json` where the personality asks for it. Leave th
 ## The special
 Exactly one, in `pluto.json`: `name` (≤ 30 characters), `line` (≤ 80, in the character's voice), `pose`, `trigger` (`click`, `tasks` or `daily`), `every` (2-50).
 
-**Today the app plays a special on one of the nine rows.** Its own animation needs an extra strip and a small addition to the renderer and the pack check. Until that ships, draw the strip if asked, keep it beside the pack, and set `pose` to the closest regular row. Never report a unique special animation as working because its picture exists.
+**The special has its own picture:** `special.webp` beside the sheet, eight frames of 192x208 in one row (since 2026-12-31). The app plays it once, holds frame 6 for about a second and ends on frame 8; the times are `SPECIAL_MS` in `SpritePet.tsx`. Still set `pose` to the closest regular row: older Pluto versions, and packs without the file, play that instead. A pack's `pluto.json` cannot claim frames that are not there; the app looks at the file.
 
 Plan a special as 8 frames: 1 calm - 2 anticipation - 3-5 the one idea - 6 the peak pose, which must work as a still - 7 settle - 8 equal to frame 1. One idea only, done with the body or the thing the character always carries.
 

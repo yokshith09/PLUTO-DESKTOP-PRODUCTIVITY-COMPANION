@@ -352,6 +352,7 @@ pub fn run() {
             pets::pets_import_zip,
             pets::pets_remove,
             pets::pets_sheet,
+            pets::pets_special,
             tabs::pet_close_tab,
             tabs::pet_tabs_report,
             ipc::data_export,

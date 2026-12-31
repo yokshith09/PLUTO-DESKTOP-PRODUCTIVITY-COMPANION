@@ -183,6 +183,7 @@ export const ipc = {
   petsImportZip: () => call<PetPack | null>("pets_import_zip"),
   petsRemove: (id: string) => call<unknown>("pets_remove", { id }),
   petsSheet: (id: string) => call<string>("pets_sheet", { id }),
+  petsSpecial: (id: string) => call<string>("pets_special", { id }),
   petCloseTab: (browser: string, windowIndex: number, tabIndex: number) =>
     call<boolean>("pet_close_tab", { browser, windowIndex, tabIndex }),
   /** What Pluto sees in the browser, as text for a bug report (no addresses). */
