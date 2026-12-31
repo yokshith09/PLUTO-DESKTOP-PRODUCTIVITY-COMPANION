@@ -43,7 +43,7 @@ describe("projectHours", () => {
   });
 
   it("says it in a sentence, also when this week is still empty", () => {
-    expect(hoursSentence(projectHours(spans, "Thesis", 14, NOW), "Thesis")).toBe("1h 45m on Thesis this week, in 3 focus sessions. Most of the last 14 days went to “Essay” (2h 50m).");
+    expect(hoursSentence(projectHours(spans, "Thesis", 14, NOW), "Thesis")).toBe("1h 45m on Thesis this week, in 3 focus sessions. Over the last 14 days the most time went to “Essay” (2h 50m).");
     expect(hoursSentence(projectHours([spans[4] as FocusSpan], "Thesis", 14, NOW), "Thesis")).toBe("Nothing on Thesis yet this week, 1h 30m in the last 14 days.");
   });
 

@@ -67,7 +67,7 @@ const times = (n: number) => `${n} focus ${n === 1 ? "session" : "sessions"}`;
 /** The one sentence the tab opens with. */
 export function hoursSentence(h: ProjectHours, project: string): string {
   const top = h.tasks[0];
-  const most = top && h.tasks.length > 1 ? ` Most of the last ${h.days.length} days went to “${top.title}” (${formatDuration(top.seconds)}).` : "";
+  const most = top && h.tasks.length > 1 ? ` Over the last ${h.days.length} days the most time went to “${top.title}” (${formatDuration(top.seconds)}).` : "";
   if (h.weekSeconds === 0) return `Nothing on ${project} yet this week, ${formatDuration(h.totalSeconds)} in the last ${h.days.length} days.${most}`;
   return `${formatDuration(h.weekSeconds)} on ${project} this week, in ${times(h.weekSessions)}.${most}`;
 }

@@ -254,10 +254,11 @@ export function createMock() {
 
   // ---- sample time tracking ------------------------------------------------------------------
   interface Sess { app: string; category: string; is_browser: boolean; domain?: string; start: number; end: number }
+  // Like the real recording, only one app is in front at a time, so no two of these overlap.
   const APPS: { app: string; category: string; is_browser: boolean; spans: [number, number][] }[] = [
-    { app: "VS Code", category: "Coding", is_browser: false, spans: [[9, 11.5], [13.5, 16.25]] },
-    { app: "Figma", category: "Design", is_browser: false, spans: [[11.5, 12.5], [16.25, 17]] },
-    { app: "Google Chrome", category: "Research", is_browser: true, spans: [[8.5, 9], [12.5, 13.5], [17, 18.25]] },
+    { app: "VS Code", category: "Coding", is_browser: false, spans: [[9, 9.9], [10.1, 11], [13.5, 14.2], [14.6, 15.1], [15.3, 16.25]] },
+    { app: "Figma", category: "Design", is_browser: false, spans: [[11.4, 12.4], [16.25, 16.4], [16.9, 17]] },
+    { app: "Google Chrome", category: "Research", is_browser: true, spans: [[8.5, 9], [12.9, 13.2], [17, 18.25]] },
     { app: "Slack", category: "Communication", is_browser: false, spans: [[9.9, 10.1], [13.2, 13.5], [15.1, 15.3]] },
     { app: "Notion", category: "Notes", is_browser: false, spans: [[16.4, 16.9]] },
     { app: "Windows Terminal", category: "Coding", is_browser: false, spans: [[11, 11.4], [14.2, 14.6]] },
@@ -286,7 +287,7 @@ export function createMock() {
           // Older days have some variety: short Saturdays, free Sundays, a day off now and then.
           const age = Math.round((now() - day) / 86_400_000);
           if (age > 8 && (d.getDay() === 0 || (d.getDay() === 6 && s > 12) || (d.getDate() * 31 + d.getMonth() * 17) % 13 === 0 || (k === 2 && s > 14))) return;
-          const trim = ((k + i) % 3) * 0.12;
+          const trim = Math.min(((k + i) % 3) * 0.12, (e - s) / 4);
           const start = day + s * squeeze * 3_600_000, end = Math.min(day + (e - trim) * squeeze * 3_600_000, now());
           if (end <= start) return;
           out.push({ app: a.app, category: a.category, is_browser: a.is_browser, start, end });
@@ -317,7 +318,11 @@ export function createMock() {
       } else {
         const cur = apps.get(x.app) ?? { app: x.app, category: x.category, is_browser: x.is_browser, total_seconds: 0, sessions: 0 };
         cur.total_seconds += sec; cur.sessions += 1; apps.set(x.app, cur);
-        hourly[new Date(x.start).getHours()] = (hourly[new Date(x.start).getHours()] ?? 0) + sec;
+        for (let at = Math.max(x.start, from); at < Math.min(x.end, to);) {
+          const h = new Date(at), next = Math.min(x.end, to, new Date(at).setMinutes(60, 0, 0));
+          hourly[h.getHours()] = (hourly[h.getHours()] ?? 0) + (next - at) / 1000;
+          at = next;
+        }
       }
     }
     const round = <T extends { total_seconds: number }>(v: T): T => ({ ...v, total_seconds: Math.round(v.total_seconds) });
