@@ -13,6 +13,7 @@ import { CATEGORIES, categoryStyle } from "./categories";
 import { DailyLogs } from "./DailyLogs";
 import { OpenTabsPanel } from "./OpenTabsPanel";
 import { ROW_HEIGHT, TileLayoutPicker, WIDTH_CLASS, useTileLayout } from "./tileLayout";
+import { appsIn, byCategory } from "./parts";
 import { PrivacyRadar } from "./PrivacyRadar";
 import { RANGES, rangeBounds, type RangeKey } from "./range";
 import { TimeAnalytics } from "./TimeAnalytics";
@@ -44,11 +45,9 @@ export function TimePage() {
   const logs = useRecentLogs(30);
 
   const cat = category === "all" ? null : category;
-  const apps = (usage?.apps ?? []).filter((a) => !cat || a.category === cat);
+  const apps = appsIn(usage, cat);
   const total = apps.reduce((n, a) => n + a.total_seconds, 0);
-  const byCategory = new Map<string, number>();
-  for (const a of usage?.apps ?? []) byCategory.set(a.category, (byCategory.get(a.category) ?? 0) + a.total_seconds);
-  const categories = [...byCategory.entries()].sort((a, b) => b[1] - a[1]);
+  const categories = byCategory(usage?.parts ?? []);
   const all = categories.reduce((n, [, v]) => n + v, 0) || 1;
 
   const inRange = logs.filter(({ date }) => date.getTime() >= from && date.getTime() < to);
