@@ -1,4 +1,5 @@
 import type { DomainUsage } from "@/ipc";
+import { toCsv } from "@/lib/csv";
 
 /**
  * Privacy radar report (P5 item 5, M11; owner 2026-11-30 chose DECISIONS U16 option d): one row
@@ -18,17 +19,11 @@ export function radarRows(sites: DomainUsage[]): RadarRow[] {
 }
 
 const mins = (s: number) => Math.round(s / 60);
-/** A spreadsheet cell: quoted, and never read as a formula (=, +, -, @ at the start). */
-const cell = (v: string | number) => {
-  let s = String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n]/.test(s) || s !== String(v) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 export function radarCsv(rows: RadarRow[]): string {
-  const head = ["Site", "Category", "Minutes", "Visits", "Known ad or tracking company"];
-  const body = rows.map((r) => [r.domain, r.category, mins(r.seconds), r.visits, r.tracker ? "yes" : "not on the list"].map(cell).join(","));
-  return [head.join(","), ...body].join("\n") + "\n";
+  return toCsv(
+    ["Site", "Category", "Minutes", "Visits", "Known ad or tracking company"],
+    rows.map((r) => [r.domain, r.category, mins(r.seconds), r.visits, r.tracker ? "yes" : "not on the list"]),
+  );
 }
 
 export function radarText(rows: RadarRow[], period: string): string {

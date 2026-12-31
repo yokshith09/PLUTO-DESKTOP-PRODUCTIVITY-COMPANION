@@ -1,12 +1,12 @@
 // In-memory stand-in for the Rust shell, used only by `vite dev` outside Tauri.
 import { daysAgo, ymd } from "../lib/dates";
 import { repeatDays, taskOccurs } from "../lib/repeat";
-import { remainingMs } from "../lib/focus";
+import { remainingMs, workedMs } from "../lib/focus";
 import { makeSyllabus } from "./mockSyllabus";
 import { makeClasses } from "./mockClasses";
 import type {
-  AppUsage, DomainUsage, TimeRange, UsageSummary, PetPack,
-  AppError, BinNote, DailyLog, LogEntry, Meeting, MeetingInput, MeetingSummary, Reminder, Label, PlutoEvent, Note, NoteColor, NoteSummary, Task, TaskEvent, TaskRow, TaskStatus, WorkUpdate, FocusSession,
+  AppUsage, DomainUsage, TimeRange, UsageDay, UsagePart, UsageSpan, UsageSummary, PetPack,
+  AppError, BinNote, DailyLog, LogEntry, Meeting, MeetingInput, MeetingSummary, Reminder, Label, PlutoEvent, Note, NoteColor, NoteSummary, Task, TaskEvent, TaskRow, TaskStatus, WorkUpdate, FocusSession, FocusSpan,
 } from "./types";
 
 type Args = Record<string, unknown> | undefined;
@@ -140,6 +140,16 @@ export function createMock() {
   const taskEvents = new Map<string, TaskEvent[]>();
   // Focus sessions (FR-05): like the core, one runs at a time.
   const focus: FocusSession[] = [];
+  // Sample history for the Hours tab and the Time tab: three weeks of sessions, none today, so the
+  // Focus tile starts empty as before.
+  for (let back = 1; back <= 24; back++) {
+    if (back % 7 === 3 || back % 5 === 0) continue;
+    (back % 3 === 0 ? [["t1", 9.25, 50], ["t7", 14, 25], ["t3", 16.5, 25]] as const : [["t1", 10, 50], [null, 15.25, 25]] as const).forEach(([task, hour, minutes], i) => {
+      const at = daysAgo(back).getTime() + hour * HOUR;
+      const paused = i === 0 && back % 4 === 0 ? 6 * 60_000 : 0;
+      focus.push({ id: `h${back}-${i}`, kind: "FOCUS", task_id: task, label: "", planned_ms: minutes * 60_000, started_at: at, paused_at: null, paused_ms: paused, ended_at: at + minutes * 60_000 + paused, outcome: "DONE", local_date: ymd(daysAgo(back)) });
+    });
+  }
   const running = () => focus.find((f) => f.ended_at === null) ?? null;
   const endFocus = (f: FocusSession, at: number, outcome: "DONE" | "STOPPED") => {
     if (f.paused_at !== null) { f.paused_ms += at - f.paused_at; f.paused_at = null; }
@@ -258,17 +268,24 @@ export function createMock() {
     { domain: "youtube.com", category: "Entertainment", share: 0.2 },
     { domain: "docs.google.com", category: "Notes", share: 0.15 },
   ];
+  // How far back the sample history goes. Browser preview only: `?demo=newtime` shows a Pluto that
+  // started recording two days ago.
+  const historyDays = typeof location !== "undefined" && location.search.includes("demo=newtime") ? 2 : 400;
+  const appCategory = new Map<string, string>();
   function sessionsFor(from: number, to: number): Sess[] {
     const out: Sess[] = [];
-    const first = new Date(from); first.setHours(0, 0, 0, 0);
-    for (let day = first.getTime(); day < to; day += 86_400_000) {
-      const d = new Date(day);
+    const first = new Date(Math.max(from, daysAgo(historyDays, new Date(now())).getTime())); first.setHours(0, 0, 0, 0);
+    for (let d = first; d.getTime() < to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const day = d.getTime();
       const k = (d.getDate() * 7 + d.getMonth() * 3) % 5;
       // Today's sample day is squeezed into the hours that have passed, so the demo data (and the
       // tests that read it) look the same at any time of day. Earlier days use the real hours.
       const squeeze = Math.min(1, ((now() - day) / 3_600_000) / 18.5);
       for (const a of APPS) {
         a.spans.forEach(([s, e], i) => {
+          // Older days have some variety: short Saturdays, free Sundays, a day off now and then.
+          const age = Math.round((now() - day) / 86_400_000);
+          if (age > 8 && (d.getDay() === 0 || (d.getDay() === 6 && s > 12) || (d.getDate() * 31 + d.getMonth() * 17) % 13 === 0 || (k === 2 && s > 14))) return;
           const trim = ((k + i) % 3) * 0.12;
           const start = day + s * squeeze * 3_600_000, end = Math.min(day + (e - trim) * squeeze * 3_600_000, now());
           if (end <= start) return;
@@ -284,7 +301,7 @@ export function createMock() {
         });
       }
     }
-    return out.filter((x) => x.end > from && x.start < to);
+    return out.filter((x) => x.end > from && x.start < to).map((x) => ({ ...x, category: appCategory.get(x.domain ?? x.app) ?? x.category }));
   }
   const clip = (x: Sess, from: number, to: number) => Math.max(0, Math.min(x.end, to) - Math.max(x.start, from));
   function summarize(from: number, to: number): UsageSummary {
@@ -305,7 +322,39 @@ export function createMock() {
     }
     const round = <T extends { total_seconds: number }>(v: T): T => ({ ...v, total_seconds: Math.round(v.total_seconds) });
     const a = [...apps.values()].map(round).sort((p, q) => q.total_seconds - p.total_seconds);
-    return { total_seconds: a.reduce((n, v) => n + v.total_seconds, 0), apps: a, domains: [...domains.values()].map(round).sort((p, q) => q.total_seconds - p.total_seconds), hourly_seconds: hourly.map(Math.round) };
+    return { parts: partsOf(spansFor(from, to)), total_seconds: a.reduce((n, v) => n + v.total_seconds, 0), apps: a, domains: [...domains.values()].map(round).sort((p, q) => q.total_seconds - p.total_seconds), hourly_seconds: hourly.map(Math.round) };
+  }
+  /** Like the core: app sessions in order, a browser's split by the sites seen in it. */
+  function spansFor(from: number, to: number): UsageSpan[] {
+    const list = sessionsFor(from, to).map((x) => ({ ...x, start: Math.max(x.start, from), end: Math.min(x.end, to) })).filter((x) => x.end - x.start >= 1000).sort((p, q) => p.start - q.start);
+    return list.flatMap((x): UsageSpan[] => {
+      if (x.domain) return [{ app: x.app, site: x.domain, category: x.category, started_at: x.start, ended_at: x.end }];
+      if (x.is_browser) return []; // the sample sites fill the browser's whole session
+      return [{ app: x.app, site: null, category: x.category, started_at: x.start, ended_at: x.end }];
+    });
+  }
+  function partsOf(spans: UsageSpan[]): UsagePart[] {
+    const by = new Map<string, UsagePart>();
+    for (const s of spans) {
+      const p = by.get(`${s.app}|${s.category}`) ?? { app: s.app, category: s.category, seconds: 0 };
+      p.seconds += (s.ended_at - s.started_at) / 1000; by.set(`${s.app}|${s.category}`, p);
+    }
+    return [...by.values()].map((p) => ({ ...p, seconds: Math.round(p.seconds) })).sort((p, q) => q.seconds - p.seconds);
+  }
+  function daysFor(from: number, to: number): UsageDay[] {
+    const out: UsageDay[] = [];
+    const f = new Date(Math.max(from, daysAgo(historyDays, new Date(now())).getTime()));
+    for (let d = new Date(f.getFullYear(), f.getMonth(), f.getDate()); d.getTime() < Math.min(to, now()); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const spans = spansFor(Math.max(from, d.getTime()), Math.min(to, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()));
+      if (spans.length === 0) continue;
+      const longest = spans.reduce((m, s) => (s.ended_at - s.started_at > m.ended_at - m.started_at ? s : m));
+      out.push({
+        date: ymd(d), total_seconds: Math.round(spans.reduce((n, s) => n + s.ended_at - s.started_at, 0) / 1000), parts: partsOf(spans),
+        switches: spans.filter((s, i) => i > 0 && s.app !== spans[i - 1]?.app).length,
+        longest: { app: longest.app, started_at: longest.started_at, ended_at: longest.ended_at },
+      });
+    }
+    return out;
   }
   function ranges(pred: (x: Sess) => boolean, from: number, to: number): TimeRange[] {
     return sessionsFor(from, to).filter(pred).map((x) => ({ started_at: Math.max(x.start, from), ended_at: Math.min(x.end, to) })).sort((p, q) => p.started_at - q.started_at);
@@ -500,6 +549,10 @@ export function createMock() {
     prefs_get: (a) => prefs.get(String(a.key)) ?? null,
     prefs_set: (a) => { prefs.set(String(a.key), a.value); return null; },
     usage_summary: (a) => summarize(Number(a.from), Number(a.to)),
+    usage_spans: (a) => spansFor(Number(a.from), Number(a.to)),
+    usage_days: (a) => daysFor(Number(a.from), Number(a.to)),
+    app_set_category: (a) => { appCategory.set(String(a.app), String(a.category)); emit("UsageUpdated"); return null; },
+    domain_set_category: (a) => { appCategory.set(String(a.domain), String(a.category)); emit("UsageUpdated"); return null; },
     usage_app_sessions: (a) => ranges((x) => x.app === a.app && !x.domain, Number(a.from), Number(a.to)),
     usage_domain_sessions: (a) => ranges((x) => x.domain === a.domain, Number(a.from), Number(a.to)),
     tracking_status: () => ({ supported: true, running: settings["tracking.apps"] === true, enabled: settings["tracking.apps"] === true }),
@@ -820,6 +873,13 @@ export function createMock() {
       focus.push(f); emit("FocusChanged", { session: { ...f } }); return { ...f };
     },
     focus_task_total: (a) => focus.filter((f) => f.task_id === a.taskId && f.kind === "FOCUS" && f.ended_at !== null).reduce((sum, f) => sum + Math.max(0, (f.ended_at ?? 0) - f.started_at - f.paused_ms), 0),
+    focus_between: (a): FocusSpan[] => focus
+      .filter((f) => f.kind === "FOCUS" && f.started_at < Number(a.to) && (f.ended_at ?? now()) > Number(a.from))
+      .sort((p, q) => p.started_at - q.started_at)
+      .map((f) => {
+        const task = tasks.find((x) => x.id === f.task_id);
+        return { id: f.id, task_id: f.task_id, title: task?.title ?? f.label, project: task?.project ?? null, started_at: f.started_at, ended_at: f.ended_at ?? f.paused_at ?? now(), worked_ms: workedMs(f, now()), running: f.ended_at === null };
+      }),
     focus_current: () => {
       const r = running();
       if (r && ranOut(r)) { endFocus(r, r.started_at + r.paused_ms + r.planned_ms, "DONE"); return null; }

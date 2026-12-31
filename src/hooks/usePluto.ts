@@ -91,6 +91,14 @@ export const useUsage = (from: number, to: number) =>
   useQuery({ queryKey: ["usage", from, to], queryFn: () => ipc.usageSummary(from, to),
     // The stretch in progress grows between saves, so look again now and then while the window is open.
     refetchInterval: 30_000 });
+/** Days with something recorded, up to a year and more: the Time tab's heatmap, categories and comparisons. */
+export const useUsageDays = (from: number, to: number, enabled = true) =>
+  useQuery({ queryKey: ["usage", "days", from, to], queryFn: () => ipc.usageDays(from, to), enabled, refetchInterval: 60_000 });
+export const useUsageSpans = (from: number, to: number, enabled = true) =>
+  useQuery({ queryKey: ["usage", "spans", from, to], queryFn: () => ipc.usageSpans(from, to), enabled, refetchInterval: 60_000 });
+/** Focus sessions in a range. Under ["focus"], so starting, stopping and pausing refresh it. */
+export const useFocusSpans = (from: number, to: number) =>
+  useQuery({ queryKey: ["focus", "between", from, to], queryFn: () => ipc.focusBetween(from, to), refetchInterval: 60_000 });
 export const useAllTasks = () => useQuery({ queryKey: ["tasks", "all"], queryFn: () => ipc.tasksQuery("all") });
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: ipc.settingsGetAll });
 

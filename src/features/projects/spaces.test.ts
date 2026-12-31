@@ -85,7 +85,7 @@ describe("project templates (FR-113, U-7)", () => {
     expect(TEMPLATES.research.tabs).toEqual(["overview", "notes", "links", "tasks"]);
   });
 
-  it("a project made before templates keeps all five tabs; a template picks its own and renames the links tab", () => {
+  it("a project made before templates keeps every tab; a template picks its own and renames the links tab", () => {
     expect(tabsOf({})).toEqual([...ALL_TABS]);
     expect(linksLabel({})).toBe("Links & files");
     const s = withTemplate(EMPTY_SPACES, "Thesis", "student");
@@ -98,14 +98,30 @@ describe("project templates (FR-113, U-7)", () => {
   it("tabs can be hidden and shown again later; Overview stays; the choice survives a reload", () => {
     let s = withTemplate(EMPTY_SPACES, "App", "developer");
     s = toggleTab(s, "App", "activity");
-    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links"]);
+    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "hours"]);
     expect(toggleTab(s, "App", "overview")).toBe(s);
     s = toggleTab(s, "App", "activity");
-    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "activity"]);
+    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "hours", "activity"]);
     s = toggleTab(s, "App", "notes");
     const again = cleanSpaces(JSON.parse(JSON.stringify(s)));
-    expect(tabsOf(spaceOf(again, "App"))).toEqual(["overview", "tasks", "links", "activity"]);
+    expect(tabsOf(spaceOf(again, "App"))).toEqual(["overview", "tasks", "links", "activity", "hours"]);
     expect(spaceOf(again, "App").template).toBe("developer");
+  });
+
+  it("Hours: in the Developer and Freelance templates, hideable, and old saved projects keep the tabs they chose", () => {
+    expect(TEMPLATE_IDS.filter((id) => TEMPLATES[id].tabs.includes("hours"))).toEqual(["developer", "freelance"]);
+    // Saved by a Pluto that had no Hours tab: a project with its own tabs is left as it was; one
+    // that follows a template, or has neither, gets the new tab.
+    const old = cleanSpaces({ projects: [
+      { name: "Chosen", template: "developer", tabs: ["overview", "tasks", "activity"] },
+      { name: "Client", template: "freelance" },
+      { name: "Oldest", folder: "E:/p", links: [] },
+    ] });
+    expect(tabsOf(spaceOf(old, "Chosen"))).toEqual(["overview", "tasks", "activity"]);
+    expect(tabsOf(spaceOf(old, "Client"))).toContain("hours");
+    expect(tabsOf(spaceOf(old, "Oldest"))).toContain("hours");
+    expect(tabsOf(spaceOf(toggleTab(old, "Client", "hours"), "Client"))).not.toContain("hours");
+    expect(tabsOf(spaceOf(toggleTab(old, "Chosen", "hours"), "Chosen"))).toContain("hours");
   });
 
   it("a template does not touch a project's folder or links, and junk in the stored file is dropped", () => {
