@@ -1,4 +1,5 @@
 // In-memory stand-in for the Rust shell, used only by `vite dev` outside Tauri.
+import { makeInvites } from "./mockInvites";
 import { daysAgo, ymd } from "../lib/dates";
 import { repeatDays, taskOccurs } from "../lib/repeat";
 import { remainingMs, workedMs } from "../lib/focus";
@@ -60,6 +61,7 @@ export function createMock() {
   const syllabus = makeSyllabus(courses, exams, fail, () => `s${++seq}`);
   const timetable = makeClasses(courses, fail, () => `k${++seq}`, (name) => { const c = { id: `c${++seq}`, name }; courses.push(c); return c; });
   const workspace = makeWorkspace(fail, () => `w${++seq}`);
+  const invites = makeInvites(fail);
   const taskCourse = new Map<string, string>();
   const noteCourse = new Map<string, string>();
   const L = (...ids: string[]) => labels.filter((l) => ids.includes(l.id));
@@ -205,7 +207,7 @@ export function createMock() {
 
   const defaultSettings = (): Record<string, unknown> => ({
     "general.autostart": false, "general.theme": "dark", "general.colour": "periwinkle", "general.font_size": "M",
-    "pet.visible": true, "pet.size": "M", "pet.opacity": 100, "pet.always_on_top": true, "pet.typing": false, "pet.hover_card": true, "pet.hide_fullscreen": true, "pet.media": false, "pet.follow_pointer": false, "pet.pack": null, "mcp.enabled": false, "mcp.focus_guard": false,
+    "pet.visible": true, "pet.size": "M", "pet.opacity": 100, "pet.always_on_top": true, "pet.typing": false, "pet.hover_card": true, "pet.hide_fullscreen": true, "pet.media": false, "pet.follow_pointer": false, "pet.throw": true, "pet.wander": false, "pet.pack": null, "mcp.enabled": false, "mcp.focus_guard": false,
     "shortcuts.global_open": null, "shortcuts.global_new_note": null, "shortcuts.global_new_task": null, "shortcuts.global_pet": null, "shortcuts.global_quick": null, "shortcuts.global_mic": null,
     "tracking.apps": true, "tracking.exclude_apps": [], "tracking.sites": false, "tracking.safari": false,
     "updates.check": true, "updates.auto_download": false,
@@ -474,6 +476,7 @@ export function createMock() {
   const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     settings_get_all: () => settings,
     pet_solid: () => null,
+    pet_grab: () => null, pet_drop: () => false, pet_still: () => null, pet_stroll: () => false,
     reminders_binned: () => [],
     reminder_restore: () => null,
     reminder_purge: () => null,
@@ -583,13 +586,14 @@ export function createMock() {
     tracking_status: () => ({ supported: true, running: settings["tracking.apps"] === true, enabled: settings["tracking.apps"] === true }),
     // The characters that ship with the app (packs/), so the preview's Character page shows them
     // as the installed app does (owner 2026-11-24: "where are the characters?").
-    pets_list: () => BUILTIN_PACKS,
+    pets_list: () => [...BUILTIN_PACKS, ...invites.unlocked()],
+    ...invites.commands,
     pets_import: () => null,
     pets_import_zip: () => null,
     pets_remove: () => null,
     pets_sheet: (a) => {
       const id = String((a as { id?: unknown } | undefined)?.id ?? "");
-      return BUILTIN_PACKS.some((p) => p.id === id) ? `/packs/${id}/spritesheet.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
+      return BUILTIN_PACKS.some((p) => p.id === id) || invites.has(id) ? `/packs/${id}/spritesheet.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
     },
     pets_special: (a) => {
       const id = String((a as { id?: unknown } | undefined)?.id ?? "");

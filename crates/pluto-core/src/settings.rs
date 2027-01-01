@@ -57,6 +57,13 @@ pub enum SettingsKey {
     /// 2026-11-24). Off by default.
     #[serde(rename = "pet.follow_pointer")]
     PetFollowPointer,
+    /// Let go of the pet while moving it fast and it slides on and bounces off the edges (FR-60).
+    /// On by default; off, it stays exactly where you let go.
+    #[serde(rename = "pet.throw")]
+    PetThrow,
+    /// Now and then the pet strolls a little to either side of its spot (FR-60). Off by default.
+    #[serde(rename = "pet.wander")]
+    PetWander,
     /// The installed pet pack shown instead of the built-in bear (FR-63); null = the bear.
     #[serde(rename = "pet.pack")]
     PetPack,
@@ -169,6 +176,8 @@ impl SettingsKey {
             Self::McpFocusGuard => "mcp.focus_guard",
             Self::PetMedia => "pet.media",
             Self::PetFollowPointer => "pet.follow_pointer",
+            Self::PetThrow => "pet.throw",
+            Self::PetWander => "pet.wander",
             Self::PetPack => "pet.pack",
             Self::ShortcutsGlobalOpen => "shortcuts.global_open",
             Self::ShortcutsGlobalNewNote => "shortcuts.global_new_note",
@@ -204,6 +213,8 @@ impl SettingsKey {
             "mcp.focus_guard" => Some(Self::McpFocusGuard),
             "pet.media" => Some(Self::PetMedia),
             "pet.follow_pointer" => Some(Self::PetFollowPointer),
+            "pet.throw" => Some(Self::PetThrow),
+            "pet.wander" => Some(Self::PetWander),
             "pet.pack" => Some(Self::PetPack),
             "shortcuts.global_open" => Some(Self::ShortcutsGlobalOpen),
             "shortcuts.global_new_note" => Some(Self::ShortcutsGlobalNewNote),
@@ -240,6 +251,8 @@ impl SettingsKey {
             Self::McpFocusGuard => json!(false),
             Self::PetMedia => json!(false),
             Self::PetFollowPointer => json!(false),
+            Self::PetThrow => json!(true),
+            Self::PetWander => json!(false),
             Self::PetPack => json!(null),
             Self::ShortcutsGlobalOpen => json!(null),
             Self::ShortcutsGlobalNewNote => json!(null),
@@ -270,6 +283,8 @@ impl SettingsKey {
             | Self::McpFocusGuard
             | Self::PetMedia
             | Self::PetFollowPointer
+            | Self::PetThrow
+            | Self::PetWander
             | Self::TrackingApps
             | Self::TrackingSites
             | Self::TrackingSafari
@@ -424,6 +439,8 @@ pub fn all_defaults() -> BTreeMap<String, Value> {
         SettingsKey::PetHideFullscreen,
         SettingsKey::PetMedia,
         SettingsKey::PetFollowPointer,
+        SettingsKey::PetThrow,
+        SettingsKey::PetWander,
         SettingsKey::PetPack,
         SettingsKey::McpEnabled,
         SettingsKey::McpFocusGuard,
@@ -490,7 +507,13 @@ mod tests {
     #[test]
     fn all_defaults_exist() {
         let defaults = all_defaults();
-        assert_eq!(defaults.len(), 29);
+        assert_eq!(defaults.len(), 31);
+        assert_eq!(defaults["pet.throw"], json!(true));
+        assert_eq!(
+            defaults["pet.wander"],
+            json!(false),
+            "the pet stays put unless you ask it to stroll"
+        );
         assert_eq!(defaults["updates.check"], json!(true));
         assert_eq!(
             defaults["updates.auto_download"],

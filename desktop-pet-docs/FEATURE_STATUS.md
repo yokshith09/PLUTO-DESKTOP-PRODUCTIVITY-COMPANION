@@ -6,9 +6,9 @@
 
 - **56 of 95 listed features are built, 4 partly, 21 not started, 14 on hold.** Ten more than on 2026-12-30. Two were dropped and one line was split in two. The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
-- **The local app (P0 to P5b, P5c, PT, P5e) is done apart from 5 extras.** Nothing that earns money is built.
-- **Now:** the owner's list of 2026-12-31 (`OWNER_LIST_2026-12-31.md`). After it: phase PM, Memory and Pro.
-- **Waiting on the owner:** watch the new parts on a real PC; make the update key (`UPDATES.md`); two server steps to open the waitlist (`server/README.md`, "Add the waitlist and invites").
+- **The local app (P0 to P5b, P5c, PT, P5e) is done apart from 4 extras.** Nothing that earns money is built.
+- **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
+- **Waiting on the owner:** watch the new parts on a real PC; make the update key (`pnpm update-key`, `UPDATES.md`); the server steps that open the waitlist and invites (`server/README.md`); a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`).
 
 ## Phases
 
@@ -17,7 +17,7 @@
 | **P0** Foundation | Notes, tasks, the pet and time tracking work | 7 | 0 | 1 | 0 |
 | **P1** Fix and polish | Everything reported in version 2 works | 5 | 0 | 0 | 0 |
 | **P2** Student | A student can plan and track a semester | 7 | 0 | 1 | 0 |
-| **P3** Characters | The pet looks alive and can be changed | 6 | 0 | 1 | 0 |
+| **P3** Characters | The pet looks alive and can be changed | 7 | 0 | 0 | 0 |
 | **P4** Developer and AI tools | Pluto works with a coding assistant | 7 | 0 | 2 | 0 |
 | **P4.5** Full screen and tabs | The pet behaves around full-screen apps | 2 | 0 | 0 | 0 |
 | **P5** Small features | Quick wins | 5 | 0 | 0 | 0 |
@@ -33,7 +33,7 @@
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
 | **P9** Online | Things that need other people | 0 | 1 | 3 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **56** | **4** | **21** | **14** |
+| **All** | | **57** | **4** | **20** | **14** |
 
 ## Milestones ahead, in the advised order
 
@@ -41,7 +41,7 @@ Sizes are relative: S, M, L, XL.
 
 | Order | Milestone | Phase | What comes out | Size | Done when | Needs from the owner |
 |---|---|---|---|---|---|---|
-| 1 | **M-PROOF** | PM | Do people want it enough to pay? No code. Two offers side by side: the plan, and a one-time "Limits" licence (`PAID_USE_CASE.md`) | M | 10 interviews, 5 hand-made client pages, 20 payments for one of the two | Talk to people; open the waitlist; a payment account |
+| 1 | **M-PROOF** | PM | Do people want it enough to pay? No code. Two offers side by side: the plan, and a one-time "Limits" licence (`PAID_USE_CASE.md`) | M | 10 interviews, 5 hand-made client pages, 20 payments for one of the two | Page built (`website/early.html`), closed. Owner: payment account, two links, a date; talk to people |
 | 2 | **M-UPD** | P5c | Automatic updates, clean restart, what's new. **Code done** | S left | An installed older version updates itself on Windows and Mac | The update key pair, then two releases |
 | 3 | **M-MEM1** | PM | Search your Claude Code and Codex chats; secrets hidden; your assistant can look one up. Free | L | A planted key never reaches the saved copy; a chat from last week is found | Yes to the privacy wording |
 | 4 | **M-PRO** | PM | Background monitoring, licence, payments, what happens when it ends | L | Pay, lapse and pay again all work with the internet off in between | Private repository; seller of record; price |
@@ -104,7 +104,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Follow my pointer | Built |
 | Twenty new characters, each with nine reactions (eleven in the installer, nine to unlock) | Built |
 | One special animation of its own per character | Built |
-| Drag, throw and wander | Not started |
+| Drag, throw and stroll (stroll off by default) | Built, Unverified |
 
 ### P4 Developer and AI tools
 
@@ -237,7 +237,7 @@ Updates come second because every later fix depends on them: turn them on before
 
 | Feature | Status |
 |---|---|
-| Invites: server built, not deployed; no page in the app | Partly |
+| Invites: server and page in the app built; the server part is not deployed, so the page says "not open yet" | Partly |
 | Sharing a character as a file (planned, `ONLINE_PLAN.md`) | Not started |
 | Friends and study groups (planned, needs sign-in) | Not started |
 | Group projects (planned, last) | Not started |

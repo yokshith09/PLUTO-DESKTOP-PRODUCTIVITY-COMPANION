@@ -104,6 +104,8 @@ Network code goes in `src-tauri/src/online.rs`, rules in `crates/pluto-core/src/
 
 ### ON-0 Invites page and honest words (M, no sign-in)
 
+**Built 2027-01-01** (`crates/pluto-core/src/invites.rs`, `src-tauri/src/invites.rs`, `InvitesPanel.tsx`, privacy page). Left: the owner's server steps, then the check in "Done when" on two real computers.
+
 | | |
 |---|---|
 | Done when | Two invited test installs, each open on 3 days, unlock one character for the inviter on a real PC; the privacy page describes it |

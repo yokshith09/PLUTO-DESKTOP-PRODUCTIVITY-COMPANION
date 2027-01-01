@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/features/shell/PageHeader";
 import { BEAR_POSES, Bear, type BearPose } from "@/features/shell/Bear";
 import { BACK_TURN_SHAKE, playEmote, type EmoteRun } from "@/pet/emotes";
+import { InvitesPanel } from "./InvitesPanel";
 import { PetLibrary } from "./PetLibrary";
 import { PackPreview } from "./PackPreview";
 import { useQuery } from "@tanstack/react-query";
@@ -64,6 +65,8 @@ export function CharacterPage() {
   const callMode = usePref(CALL_MODE_PREF, parseCallMode);
   const gameMode = usePref(GAME_MODE_PREF, parseCallMode);
   const [follow, setFollow] = useSetting("pet.follow_pointer");
+  const [throws, setThrows] = useSetting("pet.throw");
+  const [wander, setWander] = useSetting("pet.wander");
   const px = SIZES[size ?? "M"];
   const emote = useRef<EmoteRun | null>(null);
   useEffect(() => () => emote.current?.cancel(), []);
@@ -117,6 +120,7 @@ export function CharacterPage() {
         <div className="flex min-w-0 flex-col gap-4">
         <MiniMirror pack={shownPack} pose={pose} />
         <PetLibrary shown={shownPack ? shown : null} onShow={setPicked} />
+        <InvitesPanel />
         {/* One preview on this page: the big one (or the mirror) already wears whatever you put on here. */}
         <WardrobePanel />
         <Panel className="divide-y px-5">
@@ -125,6 +129,12 @@ export function CharacterPage() {
           </Row>
           <Row label="Follow my pointer" hint="The pet walks along beside your mouse pointer, small and never under it, so it doesn't cover what you click. Off by default.">
             <Switch checked={follow ?? false} onCheckedChange={(v) => void setFollow(v)} aria-label="Follow my pointer" />
+          </Row>
+          <Row label="Throw it" hint="Let go while you move the pet fast and it slides on and bounces off the edges. It always ends on a screen. Off: it stays exactly where you let go.">
+            <Switch checked={throws ?? true} onCheckedChange={(v) => void setThrows(v)} aria-label="Throw it" />
+          </Row>
+          <Row label="Stroll around now and then" hint={follow ? "Not while it follows your pointer." : "Every minute or so it takes a few steps to either side of its spot. It stands still while you focus, type, are on a call or point at it. Off by default."}>
+            <Switch checked={wander ?? false} disabled={follow === true} onCheckedChange={(v) => void setWander(v)} aria-label="Stroll around now and then" />
           </Row>
           <Row label="Size" hint={follow ? "Small while it follows your pointer" : `${px} px on screen`}>
             <ToggleGroup type="single" disabled={follow === true} value={follow ? "S" : size ?? "M"} onValueChange={(v) => v && void setSize(v as "S" | "M" | "L")} aria-label="Size">

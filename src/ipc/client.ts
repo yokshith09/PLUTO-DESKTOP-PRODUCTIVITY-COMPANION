@@ -15,7 +15,7 @@ import type {
   CalendarView,
   Resources,
   LaunchReport,
-  UpdateStatus, UsageSummary, UsageDay, UsageSpan, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
+  Invites, UpdateStatus, UsageSummary, UsageDay, UsageSpan, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
   TaskStatus, TaskView, WorkUpdate, LinkInput, TaskPlan, RepeatDay, FocusSession, FocusSpan, FocusStart, RetentionRules, RetentionCounts, Meeting, MeetingFilters, MeetingInput, MeetingSummary,
   TimetableClass, ClassInput, ClassPreview, Course, CourseCard, CourseDetail, CourseLinks, SyllabusEdit, DayInfo, DiaryEntry, DiaryHit, DiaryStatus, Exam, WeeklyReport, AssistantCall, BinMeeting,
 } from "./types";
@@ -185,6 +185,12 @@ export const ipc = {
   usageDomainSessions: (domain: string, from: number, to: number) => call<TimeRange[]>("usage_domain_sessions", { domain, from, to }),
   trackingStatus: () => call<TrackingStatus>("tracking_status"),
   petOpenTabs: () => call<OpenTab[]>("pet_open_tabs"),
+  /** The nine characters invites unlock, without asking the server anything. */
+  invitesLook: () => call<Invites>("invites_look"),
+  /** My code, my friends, my characters: asks Pluto's server. */
+  invitesStatus: () => call<Invites>("invites_status"),
+  invitesRedeem: (code: string) => call<Invites>("invites_redeem", { code }),
+  invitesClaim: (item: string) => call<Invites>("invites_claim", { item }),
   petsList: () => call<PetPack[]>("pets_list"),
   petsImport: () => call<PetPack | null>("pets_import"),
   petsImportZip: () => call<PetPack | null>("pets_import_zip"),
@@ -251,6 +257,14 @@ export const ipc = {
   petFocusChat: (assistant: string, folder?: string) => call<boolean>("pet_focus_chat", { assistant, folder: folder ?? null }),
   /** The drawn parts of the pet window (left, top, width, height); clicks go through the rest. */
   petSolid: (rects: number[][], holding: boolean) => call<null>("pet_solid", { rects, holding }),
+  /** A drag began. `throws`: letting go while it moves fast throws the pet (FR-60). */
+  petGrab: (throws: boolean) => call<null>("pet_grab", { throws }),
+  /** The page saw the drag end. True: the shell says how it ended (`onPetMotion`), so wait for that. */
+  petDrop: () => call<boolean>("pet_drop"),
+  /** Stop a throw or a stroll where it is. */
+  petStill: () => call<null>("pet_still"),
+  /** A short walk near the pet's own spot; `roll` (0 to 1) decides where to. False if it can't go now. */
+  petStroll: (roll: number) => call<boolean>("pet_stroll", { roll }),
   petClick: () => call<unknown>("pet_click"),
   /** Hover-card buttons: open the dashboard and start a new note or task (FR-111). */
   petCommand: (what: "new-note" | "new-task" | "focus" | "tasks" | "quick" | `page:${string}`) => call<unknown>("pet_command", { what }),
