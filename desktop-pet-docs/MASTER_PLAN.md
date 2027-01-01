@@ -1,5 +1,7 @@
 # Pluto — Master plan (phases, milestones, features)
 
+> **2027-01-01, second part (active: M-PROOF, the payment test).** Built: throw and stroll (FR-60), invites page (ON-0), the early offers page (closed until the owner fills in links and a date), `pnpm update-key`. Nothing of Memory or Pro is built before the test's result.
+>
 > **2027-01-01 (active: the owner's list of 2026-12-31, [`OWNER_LIST_2026-12-31.md`](OWNER_LIST_2026-12-31.md)).** In code, all Unverified on a real PC: P5c, Time analytics, P5e, the Hours tab, all twenty characters with their specials. Planned on paper: P9 (`ONLINE_PLAN.md`), Microsoft Store (`MICROSOFT_STORE.md`). **Next: PM Memory and Pro.** P6, P7 and P8 on hold; P8 belongs to the paid plan.
 
 > **2026-12-30 (owner's new end goal: a private memory for you and your AI tools, sold as a subscription).** Business model: [`BUSINESS_MODEL.md`](BUSINESS_MODEL.md). What is built and what isn't, on one page: [`FEATURE_STATUS.md`](FEATURE_STATUS.md). New phase **PM Memory and Pro** below; nothing in it starts before the owner answers its open decisions.
@@ -160,7 +162,7 @@ Tour of each tab on first run, skippable at any step; Guide page in Settings; cr
 | ID | Feature | Done when |
 |---|---|---|
 | FR-65 | Activities: emotes as one-shot animations, in the menu and in packs | All 8 emotes play and export |
-| FR-60 | Drag, throw with physics, wander (off by default), multi-monitor | Throw always lands on screen |
+| FR-60 | **Built 2027-01-01, Unverified.** Drag, throw with physics, wander (off by default), multi-monitor | Throw always lands on screen |
 | FR-68 | Size presets, Normal/Relaxed pace, "when X play Y" mapping | Applies without restart |
 | FR-67 | Up to 3 pets; a pet per Project Space | RAM stays <100 MB |
 | FR-71 | Care mode (productivity feeds the pet, no punishment), fortune cookie, magic 8-ball | Off by default |
@@ -471,7 +473,7 @@ Closed 2026-10-22: open source (MIT) · plugins = art packs only · MCP shape ap
 |---|---|---|
 | Sprite packs (V1) | FR-50 | P3 (built, Unverified) |
 | Cursor gaze (V2) | FR-59 | P3 |
-| Drag/throw, wander, multi-monitor | FR-60 | P3 |
+| Drag/throw, wander, multi-monitor | FR-60 (built, Unverified) | P3 |
 | Import packs, Codex pets, install links | FR-63 | P3 |
 | Wardrobe + schedules | FR-64 | P3 |
 | Activities | FR-65 | P3 |

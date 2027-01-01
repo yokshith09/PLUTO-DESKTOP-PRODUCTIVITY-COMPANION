@@ -69,6 +69,6 @@ describe("waitlist", () => {
     await join(e, "ada@example.com", { want: "characters" });
     expect((await call(e, "/v1/admin/waitlist")).status).toBe(403);
     const res = await handle(new Request("https://api.example/v1/admin/waitlist", { headers: { "x-pluto-admin-key": key } }), e, { now });
-    expect(await res.json()).toEqual({ total: 1, wants: [{ want: "characters", people: 1 }], people: [{ email: "ada@example.com", want: "characters", page: "pricing", day: "2026-12-29" }] });
+    expect(await res.json()).toEqual({ offers: { visit: 0, limits: 0, worklog: 0 }, total: 1, wants: [{ want: "characters", people: 1 }], people: [{ email: "ada@example.com", want: "characters", page: "pricing", day: "2026-12-29" }] });
   });
 });

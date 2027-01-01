@@ -3,10 +3,12 @@
 //! Petdex CLI are read in place from `~/.codex/pets` and `~/.petdex/pets`. Unverified on a real Windows or Mac PC.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use base64::Engine;
 use pluto_core::error::{AppError, Result};
 use pluto_core::pets::{self, PetPack, PetSource};
+use pluto_core::settings_service::SettingsService;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -33,14 +35,29 @@ fn builtin_dir(app: &AppHandle) -> Option<PathBuf> {
     app.path().resource_dir().ok().map(|d| d.join("packs"))
 }
 
-/// Every pack: Pluto's own first, then the built-in ones, then Codex's and Petdex's (the first
-/// one found wins on the same id).
-fn all(app: &AppHandle, paths: &AppPaths) -> Vec<(PetPack, PathBuf)> {
+/// The characters invites unlock, shipped in a folder of their own.
+fn invites_dir(app: &AppHandle) -> Option<PathBuf> {
+    let dir = app.path().resource_dir().ok()?;
+    Some(dir.join(crate::invites::FOLDER))
+}
+
+/// Every pack: Pluto's own first, then the built-in ones (and those unlocked by inviting
+/// friends), then Codex's and Petdex's (the first one found wins on the same id).
+fn all(app: &AppHandle, paths: &AppPaths, unlocked: &[String]) -> Vec<(PetPack, PathBuf)> {
     let mut found = pets::scan(&pluto_dir(paths), PetSource::Pluto);
     if let Some(dir) = builtin_dir(app) {
         for (pack, sheet) in pets::scan(&dir, PetSource::Builtin) {
             if !found.iter().any(|(p, _)| p.id == pack.id) {
                 found.push((pack, sheet));
+            }
+        }
+    }
+    if let Some(dir) = invites_dir(app) {
+        for id in unlocked {
+            if let Ok((pack, sheet)) = pets::check(&dir.join(id), PetSource::Builtin) {
+                if !found.iter().any(|(p, _)| p.id == pack.id) {
+                    found.push((pack, sheet));
+                }
             }
         }
     }
@@ -55,10 +72,18 @@ fn all(app: &AppHandle, paths: &AppPaths) -> Vec<(PetPack, PathBuf)> {
 }
 
 #[tauri::command]
-pub async fn pets_list(app: AppHandle, paths: State<'_, AppPaths>) -> Result<Vec<PetPack>> {
+pub async fn pets_list(
+    app: AppHandle,
+    paths: State<'_, AppPaths>,
+    settings: State<'_, Arc<SettingsService>>,
+) -> Result<Vec<PetPack>> {
     let paths = paths.inner().clone();
+    let unlocked = crate::invites::unlocked(&settings).await;
     tauri::async_runtime::spawn_blocking(move || {
-        all(&app, &paths).into_iter().map(|(p, _)| p).collect()
+        all(&app, &paths, &unlocked)
+            .into_iter()
+            .map(|(p, _)| p)
+            .collect()
     })
     .await
     .map_err(|_| AppError::internal("Reading the pet library stopped unexpectedly."))
@@ -128,13 +153,15 @@ pub async fn pets_remove(id: String, paths: State<'_, AppPaths>) -> Result<()> {
     Ok(())
 }
 
+/// A picture of a pack. The ones invites unlock can be looked at before they are yours.
 async fn picture(
     app: AppHandle,
     paths: AppPaths,
     pick: impl FnOnce(Vec<(PetPack, PathBuf)>) -> Option<(PathBuf, &'static str)> + Send + 'static,
 ) -> Result<String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let (file, mime) = pick(all(&app, &paths))
+        let looks: Vec<String> = pluto_core::invites::UNLOCKABLE.map(String::from).to_vec();
+        let (file, mime) = pick(all(&app, &paths, &looks))
             .ok_or_else(|| AppError::not_found("That pet is not installed."))?;
         let bytes = std::fs::read(file).map_err(|e| AppError::io(e.to_string()))?;
         Ok(format!(

@@ -13,7 +13,7 @@ import { COLOURS, DEFAULT_COLOUR, PALETTES } from "@/lib/colours";
 const root = resolve(import.meta.dirname, "..");
 const site = (p: string) => resolve(root, "website", p);
 const read = (p: string) => readFileSync(site(p), "utf8");
-const PAGES = ["index", "features", "characters", "assistants", "pricing", "privacy", "download", "404"];
+const PAGES = ["index", "features", "characters", "assistants", "pricing", "early", "privacy", "download", "404"];
 const pages = Object.fromEntries(PAGES.map((p) => [p, read(`${p}.html`)]));
 const html = pages.index ?? "";
 const all = Object.values(pages).join("\n");
@@ -86,6 +86,10 @@ describe("website", () => {
     // A paid plan, no invented price.
     expect(pages.pricing).toContain("Coming soon");
     expect(pages.pricing).not.toMatch(/[$€£₹]\s?\d|\d+\s?(USD|EUR|INR)|per month|\/mo\b/i);
+    // Prices stand only on the early offers page, which says plainly that neither thing is ready (M-PROOF).
+    for (const [name, page] of Object.entries(pages)) if (name !== "early") expect(page, name).not.toMatch(/\$\s?\d/);
+    expect(pages.early).toMatch(/Neither is ready/);
+    expect(pages.early).toContain("free tools");
     // The landing page gets a pricing section later (owner: "this will be later").
     expect(html).not.toContain('class="prices"');
     expect(pages.features).toContain('id="next"');

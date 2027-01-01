@@ -13,11 +13,13 @@
  *   POST /v1/ping         once a day while open: "active today"
  *   GET  /d/windows|mac   website Download button: +1, then redirect to the installer
  *   GET  /v1/admin/stats  the dashboard's numbers (the owner only)
+ *   POST /v1/offer        the early offers page was opened, or a Buy button pressed: +1 (offers.ts)
  *   /v1/waitlist, /v1/admin/waitlist  see waitlist.ts
  *   /v1/referral/*        see referral.ts
  */
 
 import { hmac, json, nothing, same } from "./http";
+import { countOffer, offerReport } from "./offers";
 import { activate, forgetTries, referral, referralBody } from "./referral";
 import { waitlist, waitlistReport } from "./waitlist";
 
@@ -140,6 +142,10 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
       });
     }
     if (path === "/v1/waitlist" || path === "/v1/waitlist/leave") return await waitlist(req, env.DB, now, path.endsWith("/leave"));
+    if (path === "/v1/offer") {
+      if (req.method !== "POST") return nothing(405);
+      return await countOffer(req, env.DB, dayOf(now), NOT_A_PERSON);
+    }
     const ref = /^\/v1\/referral\/(status|redeem|claim)$/.exec(path);
     if (ref) {
       if (req.method !== "POST") return nothing(405);
@@ -148,7 +154,7 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
     if (path === "/v1/admin/stats" || path === "/v1/admin/waitlist") {
       if (req.method !== "GET") return nothing(405);
       if (!keyAllowed(req, env) && !(await accessAllowed(req, env, now, opts.fetch ?? fetch))) return json({ error: "Sign in first." }, 403);
-      if (path === "/v1/admin/waitlist") return json(await waitlistReport(env.DB));
+      if (path === "/v1/admin/waitlist") return json({ ...(await waitlistReport(env.DB)), offers: await offerReport(env.DB) });
       const days = Math.min(365, Math.max(7, Number(url.searchParams.get("days")) || 90));
       return json(await stats(env.DB, now, days));
     }

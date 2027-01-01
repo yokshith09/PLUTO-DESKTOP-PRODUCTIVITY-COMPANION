@@ -18,25 +18,30 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const EVERY: Duration = Duration::from_secs(60 * 60);
 const FIRST_DELAY: Duration = Duration::from_secs(20);
 
-pub fn start(data_dir: PathBuf) {
-    let Some(base) = BASE
-        .map(|b| b.trim_end_matches('/').to_owned())
+/// The server's address, in builds that have one. Invites (`invites.rs`) ask the same server.
+pub fn base() -> Option<String> {
+    BASE.map(|b| b.trim_end_matches('/').to_owned())
         .filter(|b| b.starts_with("https://"))
-    else {
-        tracing::debug!("anonymous count off in this build (no PLUTO_COUNT_URL)");
-        return;
-    };
+}
+
+/// The HTTPS client for Pluto's own server.
+pub fn client() -> Option<reqwest::Client> {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let client = match reqwest::Client::builder()
+    reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .user_agent(concat!("Pluto/", env!("CARGO_PKG_VERSION")))
         .build()
-    {
-        Ok(c) => c,
-        Err(error) => {
-            tracing::warn!(%error, "anonymous count: couldn't start the HTTPS client");
-            return;
-        }
+        .inspect_err(|error| tracing::warn!(%error, "couldn't start the HTTPS client"))
+        .ok()
+}
+
+pub fn start(data_dir: PathBuf) {
+    let Some(base) = base() else {
+        tracing::debug!("anonymous count off in this build (no PLUTO_COUNT_URL)");
+        return;
+    };
+    let Some(client) = client() else {
+        return;
     };
     tauri::async_runtime::spawn(async move {
         // Let the app finish starting before the first request.

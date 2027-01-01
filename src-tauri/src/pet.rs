@@ -9,15 +9,20 @@
 //! * `pet.visible` and `pet.size` are settings; changing them from Settings, the tray, the menu
 //!   or the pet shortcut (if one is set) applies at once.
 //!
+//! * Let go of it while moving fast and it slides on, bounces off the edges and always ends on a
+//!   screen; with "Stroll around now and then" on, it takes short walks near its spot (FR-60).
+//!   The arithmetic is `pluto_core::pet_motion`.
+//!
 //! Event-driven: one task parked on the bus, plus a one-shot delayed save after a drag.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use pluto_core::bus::{EventBus, Recv};
 use pluto_core::error::{AppError, Result};
 use pluto_core::events::Event;
+use pluto_core::pet_motion::{self, Area, Flight, Sample};
 use pluto_core::pet_screen::pet_on_screen;
 use pluto_core::settings_service::SettingsService;
 use serde::Serialize;
@@ -204,6 +209,130 @@ pub struct PetState {
     home: Mutex<Option<(i32, i32)>>,
     /// "Follow my pointer" is on: the window trails the pointer and its moves are not saved.
     following: AtomicBool,
+    /// The person has hold of the pet (FR-60); ends once, by the button or by the page.
+    grabbed: AtomicBool,
+    /// The mouse button was seen down during this drag, so Pluto will see it come up as well.
+    watching: AtomicBool,
+    /// Counts up whenever the pet must stop moving by itself: a throw or a stroll goes on only
+    /// while the number is the one it started with.
+    motion: AtomicU64,
+    /// The pet is moving by itself: those moves are not where the person put it.
+    moving: AtomicBool,
+    /// Where the person put the pet, while a stroll has taken it somewhere else.
+    strayed: Mutex<Option<(i32, i32)>>,
+}
+
+impl PetState {
+    /// Stop any throw or stroll, and get the number a new one may run under.
+    fn still(&self) -> u64 {
+        self.moving.store(false, Ordering::SeqCst);
+        self.motion.fetch_add(1, Ordering::SeqCst) + 1
+    }
+    fn still_mine(&self, run: u64) -> bool {
+        self.motion.load(Ordering::SeqCst) == run
+    }
+}
+
+/// The pet's window is moved this often while the pet is thrown or strolls.
+const MOTION_TICK: Duration = Duration::from_millis(16);
+/// Told to the page: `fly`, `walk-left`, `walk-right`, then `land` (thrown) or `rest` (strolled,
+/// or stopped on the way); `drop` when the person let go without throwing.
+const MOTION_EVENT: &str = "pet://motion";
+/// A forgotten button (a remote session that dropped, say) never leaves a drag open for longer.
+const LONGEST_DRAG: Duration = Duration::from_secs(120);
+
+/// May the pet go for a stroll now? Never while it is held, following the pointer, parked by Tab
+/// Tantrum, already moving, or not on screen.
+fn may_stroll(state: &PetState, visible: bool) -> bool {
+    visible
+        && !state.grabbed.load(Ordering::SeqCst)
+        && !state.holding.load(Ordering::SeqCst)
+        && !state.following.load(Ordering::SeqCst)
+        && !state.parked.load(Ordering::SeqCst)
+        && !state.moving.load(Ordering::SeqCst)
+}
+
+/// Where the window goes so the pet's square is at `pet`: the square keeps its place inside the
+/// grown window, also when the page lays the window out again on the way.
+pub fn window_for(pet: (i32, i32), base: Option<Rect>, grown: Option<Rect>) -> (i32, i32) {
+    match (base, grown) {
+        (Some(b), Some(g)) => (pet.0 + (g.x - b.x), pet.1 + (g.y - b.y)),
+        _ => pet,
+    }
+}
+
+/// Is the main mouse button down? `None` where the system can't be asked; the page then says when
+/// a drag ends, and nothing is thrown.
+mod button {
+    #[cfg(windows)]
+    pub fn down() -> Option<bool> {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+            GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON,
+        };
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON};
+        // SAFETY: both only read a system value.
+        unsafe {
+            // The physical buttons: for a left-handed mouse the main one is the right one.
+            let main = if GetSystemMetrics(SM_SWAPBUTTON) != 0 {
+                VK_RBUTTON
+            } else {
+                VK_LBUTTON
+            };
+            Some(GetAsyncKeyState(i32::from(main)) < 0)
+        }
+    }
+    #[cfg(target_os = "macos")]
+    pub fn down() -> Option<bool> {
+        #[link(name = "ApplicationServices", kind = "framework")]
+        extern "C" {
+            fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
+        }
+        // kCGEventSourceStateCombinedSessionState, kCGMouseButtonLeft.
+        // SAFETY: reads a system value; no pointers.
+        Some(unsafe { CGEventSourceButtonState(0, 0) })
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    pub fn down() -> Option<bool> {
+        None
+    }
+}
+
+/// Reads the window's corner during a drag. On Windows straight from the system, because the app's
+/// own thread is busy moving the window then.
+struct Corner<R: Runtime> {
+    window: WebviewWindow<R>,
+    #[cfg(windows)]
+    handle: Option<isize>,
+}
+
+impl<R: Runtime> Corner<R> {
+    fn new(window: WebviewWindow<R>) -> Self {
+        Self {
+            #[cfg(windows)]
+            handle: window.hwnd().ok().map(|h| h.0 as isize),
+            window,
+        }
+    }
+    fn at(&self) -> Option<(f64, f64)> {
+        #[cfg(windows)]
+        if let Some(handle) = self.handle {
+            use windows_sys::Win32::Foundation::RECT;
+            use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowRect;
+            let mut r = RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            // SAFETY: writes one RECT on this stack; a handle that is gone only makes it fail.
+            return (unsafe { GetWindowRect(handle as _, &mut r) } != 0)
+                .then(|| (f64::from(r.left), f64::from(r.top)));
+        }
+        self.window
+            .outer_position()
+            .ok()
+            .map(|p| (f64::from(p.x), f64::from(p.y)))
+    }
 }
 
 /// How far beside the pointer the pet sits, in logical pixels, so it is never under it.
@@ -307,6 +436,244 @@ fn work_area<R: Runtime>(w: &WebviewWindow<R>) -> Option<Rect> {
 pub fn pet_solid(rects: Vec<[f64; 4]>, holding: bool, state: State<'_, Arc<PetState>>) {
     *lock(&state.solid) = Some(rects);
     state.holding.store(holding, Ordering::SeqCst);
+}
+
+/// The person has started dragging the pet. `throws`: letting go while it moves fast throws it.
+/// While the button is down Pluto looks where the window is, 60 times a second, and nothing else.
+#[tauri::command]
+pub async fn pet_grab(throws: bool, app: AppHandle) {
+    grab(&app, throws);
+}
+
+fn grab<R: Runtime>(app: &AppHandle<R>, throws: bool) {
+    let (Some(w), Some(state)) = (
+        window(app),
+        app.try_state::<Arc<PetState>>().map(|s| Arc::clone(&s)),
+    ) else {
+        return;
+    };
+    state.still();
+    // Wherever it is put down now is its new spot.
+    *lock(&state.strayed) = None;
+    state.grabbed.store(true, Ordering::SeqCst);
+    state.watching.store(false, Ordering::SeqCst);
+    if button::down().is_none() {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let corner = Corner::new(w);
+        let start = Instant::now();
+        let mut samples: Vec<Sample> = Vec::new();
+        while state.grabbed.load(Ordering::SeqCst) && start.elapsed() < LONGEST_DRAG {
+            let now = start.elapsed().as_secs_f64() * 1000.0;
+            if let Some((x, y)) = corner.at() {
+                samples.push((now, x, y));
+                // The end is all that counts; keep a short tail.
+                if samples.len() > 64 {
+                    samples.drain(..32);
+                }
+            }
+            let down = button::down() == Some(true);
+            if down {
+                state.watching.store(true, Ordering::SeqCst);
+            } else if state.watching.load(Ordering::SeqCst) {
+                // (A finger or a pen may not count as the button: then the page says it ended.)
+                if state.grabbed.swap(false, Ordering::SeqCst) {
+                    let scale = corner.window.scale_factor().unwrap_or(1.0);
+                    let speed = throws
+                        .then(|| pet_motion::throw_speed(&samples, now, scale))
+                        .flatten();
+                    match speed {
+                        Some(speed) => throw(&app, &corner.window, &state, speed, scale).await,
+                        None => {
+                            let _ = app.emit_to(LABEL, MOTION_EVENT, "drop");
+                        }
+                    }
+                }
+                return;
+            }
+            tokio::time::sleep(MOTION_TICK).await;
+        }
+        state.grabbed.store(false, Ordering::SeqCst);
+    });
+}
+
+/// The page noticed that the drag has ended. Returns whether the shell tells it how (`MOTION_EVENT`):
+/// then it must leave the window alone until that arrives, because the pet may be flying.
+#[tauri::command]
+pub fn pet_drop(state: State<'_, Arc<PetState>>) -> bool {
+    drop_told(&state)
+}
+
+fn drop_told(state: &PetState) -> bool {
+    if state.watching.load(Ordering::SeqCst) {
+        return true;
+    }
+    state.grabbed.store(false, Ordering::SeqCst);
+    false
+}
+
+/// Stand still: the person reached for the pet, or something needs it where it is.
+#[tauri::command]
+pub fn pet_still(state: State<'_, Arc<PetState>>) {
+    state.still();
+}
+
+/// The screens the pet may move over by itself: those with the same scale as the one it is on,
+/// because its window changes size between different ones.
+fn areas<R: Runtime>(w: &WebviewWindow<R>, scale: f64) -> Vec<Area> {
+    w.available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .filter(|m| (m.scale_factor() - scale).abs() < 0.01)
+        .map(|m| {
+            let a = m.work_area();
+            Area {
+                x: f64::from(a.position.x),
+                y: f64::from(a.position.y),
+                w: f64::from(a.size.width),
+                h: f64::from(a.size.height),
+            }
+        })
+        .collect()
+}
+
+/// The pet's square now, whether or not the window is grown around it.
+fn pet_rect<R: Runtime>(w: &WebviewWindow<R>, state: &PetState) -> Option<Rect> {
+    match current_base(w, state) {
+        Some(base) if state.expanded.load(Ordering::SeqCst) => Some(base),
+        _ => outer_rect(w).ok(),
+    }
+}
+
+fn move_pet<R: Runtime>(w: &WebviewWindow<R>, state: &PetState, pet: (i32, i32)) {
+    let (x, y) = window_for(pet, *lock(&state.base), *lock(&state.grown));
+    warn_on("set_position", w.set_position(PhysicalPosition::new(x, y)));
+}
+
+/// The moves are over: let their last events pass before moves count as the person's again.
+async fn settled(state: &PetState, run: u64) {
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    if state.still_mine(run) {
+        state.moving.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Slide on with the speed it was let go with, and remember where it ends.
+async fn throw<R: Runtime>(
+    app: &AppHandle<R>,
+    w: &WebviewWindow<R>,
+    state: &PetState,
+    speed: (f64, f64),
+    scale: f64,
+) {
+    let Some(pet) = pet_rect(w, state) else {
+        return;
+    };
+    let areas = areas(w, scale);
+    let run = state.still();
+    state.moving.store(true, Ordering::SeqCst);
+    let _ = app.emit_to(LABEL, MOTION_EVENT, "fly");
+    let mut flight = Flight::new((f64::from(pet.x), f64::from(pet.y)), speed);
+    let mut last = Instant::now();
+    loop {
+        tokio::time::sleep(MOTION_TICK).await;
+        if !state.still_mine(run) {
+            // Caught on the way: it stays there, and that is its spot.
+            let _ = app.emit_to(LABEL, MOTION_EVENT, "rest");
+            break;
+        }
+        // A long pause (the computer was busy) must not turn into one giant leap.
+        let dt = (last.elapsed().as_secs_f64() * 1000.0).min(50.0);
+        last = Instant::now();
+        let going = flight.step(dt, f64::from(pet.w), scale, &areas);
+        move_pet(w, state, (flight.x.round() as i32, flight.y.round() as i32));
+        if !going {
+            let _ = app.emit_to(LABEL, MOTION_EVENT, "land");
+            settled(state, run).await;
+            break;
+        }
+    }
+    let spot = (flight.x.round() as i32, flight.y.round() as i32);
+    if state.grabbed.load(Ordering::SeqCst) || lock(&state.saved).replace(spot) == Some(spot) {
+        return;
+    }
+    if let Some(settings) = app.try_state::<Arc<SettingsService>>() {
+        let _ = settings
+            .set_pref(POSITION_PREF, json!({ "x": spot.0, "y": spot.1 }))
+            .await;
+    }
+}
+
+/// Take a short walk near the spot the person chose ("Stroll around now and then"). The page asks
+/// when nothing is going on, with a number from 0 to 1 that decides where to; the answer is
+/// whether the pet set off. The walk itself goes on after the answer.
+#[tauri::command]
+pub async fn pet_stroll(
+    roll: f64,
+    app: AppHandle,
+    state: State<'_, Arc<PetState>>,
+) -> Result<bool> {
+    let state = Arc::clone(&state);
+    let Some(w) = window(&app) else {
+        return Ok(false);
+    };
+    if !may_stroll(&state, w.is_visible().unwrap_or(false)) {
+        return Ok(false);
+    }
+    let (Some(pet), Ok(scale)) = (pet_rect(&w, &state), w.scale_factor()) else {
+        return Ok(false);
+    };
+    let home = (*lock(&state.strayed)).unwrap_or((pet.x, pet.y));
+    let (cx, cy) = (
+        f64::from(pet.x) + f64::from(pet.w) / 2.0,
+        f64::from(pet.y) + f64::from(pet.h) / 2.0,
+    );
+    let Some(area) = areas(&w, scale)
+        .into_iter()
+        .find(|a| cx >= a.x && cx < a.x + a.w && cy >= a.y && cy < a.y + a.h)
+    else {
+        return Ok(false);
+    };
+    let Some(to) = pet_motion::stroll_target(
+        f64::from(home.0),
+        f64::from(pet.x),
+        f64::from(pet.w),
+        scale,
+        area,
+        roll,
+    ) else {
+        return Ok(false);
+    };
+    let run = state.still();
+    state.moving.store(true, Ordering::SeqCst);
+    *lock(&state.strayed) = Some(home);
+    tauri::async_runtime::spawn(async move {
+        let mut x = f64::from(pet.x);
+        let way = if to > x { 1.0 } else { -1.0 };
+        let _ = app.emit_to(
+            LABEL,
+            MOTION_EVENT,
+            if way > 0.0 { "walk-right" } else { "walk-left" },
+        );
+        let mut last = Instant::now();
+        while state.still_mine(run) && (to - x) * way > 0.0 {
+            tokio::time::sleep(MOTION_TICK).await;
+            let dt = (last.elapsed().as_secs_f64() * 1000.0).min(50.0);
+            last = Instant::now();
+            x += way * pet_motion::STROLL_SPEED * scale * dt;
+            if (to - x) * way < 0.0 {
+                x = to;
+            }
+            if state.still_mine(run) {
+                move_pet(&w, &state, (x.round() as i32, pet.y));
+            }
+        }
+        let _ = app.emit_to(LABEL, MOTION_EVENT, "rest");
+        settled(&state, run).await;
+    });
+    Ok(true)
 }
 
 /// Grow the window to show the card (`expanded: true`) or shrink it back. Returns where the pet
@@ -813,6 +1180,7 @@ pub fn tantrum_move<R: Runtime>(app: &AppHandle<R>, away: bool) {
         else {
             return;
         };
+        state.still();
         let a = m.work_area();
         let x = a.position.x + (a.size.width as i32 - size.width as i32) / 2;
         let y = a.position.y + MARGIN;
@@ -834,6 +1202,10 @@ pub fn on_moved<R: Runtime>(app: &AppHandle<R>, x: i32, y: i32) {
     // Tab Tantrum moved the pet aside, or it is following the pointer: that is not where the
     // person put it.
     if state.parked.load(Ordering::SeqCst) || state.following.load(Ordering::SeqCst) {
+        return;
+    }
+    // Thrown, it is remembered where it lands; after a stroll its own spot stays the old one.
+    if state.moving.load(Ordering::SeqCst) || lock(&state.strayed).is_some() {
         return;
     }
     // Moves while the window is grown are saved too (as the pet's own spot, see `pet_spot`).
@@ -895,6 +1267,8 @@ async fn apply<R: Runtime>(app: &AppHandle<R>, settings: &SettingsService, reset
     // Back to the pet's own square at its spot; the page lays the window out again after
     // `pet://placed`.
     if let Some(state) = app.try_state::<Arc<PetState>>() {
+        state.still();
+        *lock(&state.strayed) = None;
         state.expanded.store(false, Ordering::SeqCst);
         *lock(&state.base) = None;
         *lock(&state.grown) = None;
@@ -1319,7 +1693,9 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
                         || key == "pet.size"
                         || key == "pet.always_on_top"
                         || key == "pet.hide_fullscreen"
-                        || key == "pet.follow_pointer" =>
+                        || key == "pet.follow_pointer"
+                        // Switched off, a pet that strolled goes back to its own spot.
+                        || key == "pet.wander" =>
                 {
                     apply(&app, &settings, false).await;
                 }
@@ -1376,6 +1752,72 @@ mod tests {
             at = follow_step(at, (100.0, 50.0), 30.0);
         }
         assert!((at.0 - 100.0).abs() < 0.5 && (at.1 - 50.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn a_stroll_needs_a_free_visible_pet() {
+        let s = PetState::default();
+        assert!(may_stroll(&s, true));
+        assert!(
+            !may_stroll(&s, false),
+            "hidden, or stepped aside for a game"
+        );
+        for flag in [&s.grabbed, &s.holding, &s.following, &s.parked, &s.moving] {
+            flag.store(true, Ordering::SeqCst);
+            assert!(!may_stroll(&s, true));
+            flag.store(false, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn the_page_ends_a_drag_only_when_the_button_was_never_seen() {
+        let s = PetState::default();
+        s.grabbed.store(true, Ordering::SeqCst);
+        s.watching.store(true, Ordering::SeqCst);
+        assert!(drop_told(&s), "the watcher will say how it ended");
+        assert!(s.grabbed.load(Ordering::SeqCst));
+        s.watching.store(false, Ordering::SeqCst);
+        assert!(
+            !drop_told(&s),
+            "a finger, a pen, or a system without an answer"
+        );
+        assert!(!s.grabbed.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn reaching_for_the_pet_ends_whatever_it_was_doing() {
+        let s = PetState::default();
+        let throw = s.still();
+        s.moving.store(true, Ordering::SeqCst);
+        assert!(s.still_mine(throw));
+        let next = s.still();
+        assert!(!s.still_mine(throw) && s.still_mine(next));
+        assert!(!s.moving.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn the_window_keeps_its_offset_around_a_moving_pet() {
+        let pet = Rect {
+            x: 1700,
+            y: 900,
+            w: 128,
+            h: 128,
+        };
+        let grown = Rect {
+            x: 1528,
+            y: 448,
+            w: 300,
+            h: 580,
+        };
+        assert_eq!(
+            window_for((1600, 880), Some(pet), Some(grown)),
+            (1428, 428),
+            "the pet moved by (-100, -20), so the window did too"
+        );
+        // And the pet read back from that window is where it was sent.
+        let back = follow(pet, grown, 1428, 428);
+        assert_eq!((back.x, back.y), (1600, 880));
+        assert_eq!(window_for((5, 6), None, None), (5, 6), "not grown");
     }
 
     #[test]

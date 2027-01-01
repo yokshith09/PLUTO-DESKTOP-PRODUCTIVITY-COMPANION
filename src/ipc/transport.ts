@@ -221,6 +221,18 @@ export function onPetPlaced(cb: () => void): () => void {
   return () => void pending.then((off) => off());
 }
 
+/** The pet moving by itself (FR-60): thrown (`fly`, then `land`), strolling (`walk-…`, then `rest`), or only put down (`drop`). */
+export type PetMotion = "fly" | "land" | "walk-left" | "walk-right" | "rest" | "drop";
+export function onPetMotion(cb: (m: PetMotion) => void): () => void {
+  if (!isTauri()) {
+    const on = (e: Event) => cb((e as CustomEvent<PetMotion>).detail);
+    window.addEventListener("pluto-pet-motion", on);
+    return () => window.removeEventListener("pluto-pet-motion", on);
+  }
+  const pending = listen<PetMotion>("pet://motion", (e) => cb(e.payload));
+  return () => void pending.then((off) => off());
+}
+
 export function onPetMenu(cb: (what: string) => void): () => void {
   if (!isTauri()) {
     const on = (e: Event) => cb((e as CustomEvent<string>).detail);

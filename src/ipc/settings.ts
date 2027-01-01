@@ -24,6 +24,10 @@ export interface Settings {
   "pet.media": boolean;
   /** The pet follows the mouse pointer, small and beside it (off by default). */
   "pet.follow_pointer": boolean;
+  /** Thrown, the pet slides on and bounces off the screen's edges (on by default). */
+  "pet.throw": boolean;
+  /** Now and then the pet strolls a little to either side of its spot (off by default). */
+  "pet.wander": boolean;
   /** Installed pet pack shown instead of the bear (FR-63); null = the bear. */
   "pet.pack": string | null;
   /** AI assistants on this PC may connect (MCP); off by default. */

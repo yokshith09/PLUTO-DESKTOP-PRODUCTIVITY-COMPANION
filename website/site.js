@@ -694,6 +694,15 @@
     }
   }
 
+  /* ---------- The early offers page: opened, and Buy pressed (numbers only, see privacy.html#offers) ---------- */
+  function offers() {
+    const url = $("[data-offer-count]")?.dataset.offerCount;
+    if (!url || !window.fetch) return;
+    const add = (what) => { fetch(url, { method: "POST", body: what, credentials: "omit", keepalive: true }).catch(() => {}); };
+    add("visit");
+    $$("[data-offer]").forEach((a) => a.addEventListener("click", () => add(a.dataset.offer)));
+  }
+
   /* ---------- The hover card: hover the pet and today's glance appears, like in the app ---------- */
   // A copy of the app's card (src/pet/PetCard.tsx): today's time, top apps, the tasks that matter,
   // the next reminder and the shortcuts. The sun or moon switches the card between dark and light,
@@ -837,6 +846,7 @@
       hoverCards();
       installCount();
       waitlist();
+      offers();
       guide();
       onScroll();
     })

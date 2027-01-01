@@ -40,7 +40,8 @@ Daily records are folded into per-day totals after 35 days by the daily cron.
 ## Add the waitlist and invites to the live server (owner, about 5 minutes)
 
 1. Cloudflare → D1 → `pluto-counts` → Console: paste all of `migrations/0002_waitlist_referrals.sql`, run it.
-   Tables should now also list `waitlist`, `referral_codes`, `referrals`, `unlocks`, `referral_tries`.
+   Tables should now also list `waitlist`, `referral_codes`, `referrals`, `unlocks`, `offer_counts`, `referral_tries`.
+   Ran it before 2027-01-01? Run it again: it only adds what is missing (`offer_counts`).
 2. Workers & Pages → `pluto-api` → Edit code: replace everything with `dist/pluto-api.js` → Deploy.
 3. Redeploy `pluto-admin` (from Git, or upload `admin/`) for the "Paid-plan waitlist" tile.
 4. Check: the Pricing page now shows the form. Join with your own address, see it in the admin tile,

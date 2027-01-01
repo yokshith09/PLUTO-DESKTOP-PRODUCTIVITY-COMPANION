@@ -48,6 +48,19 @@ describe("Character page preview (F1/F2)", () => {
     await waitFor(() => expect(set).toHaveBeenCalledWith("pet.follow_pointer", true));
   });
 
+  it("can be thrown (on) and stroll about (off until you ask) (FR-60)", async () => {
+    const set = vi.spyOn(ipc, "settingSet").mockResolvedValue(null as never);
+    renderPage();
+    const throws = await screen.findByRole("switch", { name: "Throw it" });
+    const stroll = screen.getByRole("switch", { name: "Stroll around now and then" });
+    expect(throws.getAttribute("aria-checked")).toBe("true");
+    expect(stroll.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(stroll);
+    await waitFor(() => expect(set).toHaveBeenCalledWith("pet.wander", true));
+    fireEvent.click(throws);
+    await waitFor(() => expect(set).toHaveBeenCalledWith("pet.throw", false));
+  });
+
   it("orders the choices: characters, then outfits, then the settings", async () => {
     renderPage();
     const wardrobe = await screen.findByRole("region", { name: "Accessories and outfits" });

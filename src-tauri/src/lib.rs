@@ -13,6 +13,7 @@ mod devwatch;
 mod earlier_app;
 mod gamemode;
 mod hang;
+mod invites;
 mod ipc;
 mod jump;
 mod launch;
@@ -377,6 +378,10 @@ pub fn run() {
             ipc::usage_record_domain,
             tabs::pet_open_tabs,
             pets::pets_list,
+            invites::invites_look,
+            invites::invites_status,
+            invites::invites_redeem,
+            invites::invites_claim,
             pets::pets_import,
             pets::pets_import_zip,
             pets::pets_remove,
@@ -397,6 +402,10 @@ pub fn run() {
             ipc::participants_suggest,
             pet::pet_hover,
             pet::pet_solid,
+            pet::pet_grab,
+            pet::pet_drop,
+            pet::pet_still,
+            pet::pet_stroll,
             pet::pet_click,
             pet::pet_double_click,
             pet::pet_command,

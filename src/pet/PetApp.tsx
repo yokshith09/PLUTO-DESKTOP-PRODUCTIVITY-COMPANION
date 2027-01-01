@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { walkFrom, type Walk } from "./walk";
+import { lessMotion, useWander } from "./wander";
 import { callOpacity } from "./callMode";
 import { LaunchPanel, QuickControlsPanel } from "./Compass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +12,7 @@ import { useFocus } from "@/hooks/useFocus";
 import { clock } from "@/lib/focus";
 import { ymd } from "@/lib/dates";
 import { useTheme } from "@/hooks/useTheme";
-import { ipc, onEvent, onPetAsk, onPetMenu, onPetCall, onPetPlaced, onPetSay, onPetWaiting, petAction, type PetAsk, type TaskRow, type WaitingChat } from "@/ipc";
+import { ipc, onEvent, onPetAsk, onPetMenu, onPetCall, onPetMotion, onPetPlaced, onPetSay, onPetWaiting, petAction, type PetAsk, type TaskRow, type WaitingChat } from "@/ipc";
 import { cn } from "@/lib/utils";
 import { PetCard } from "./PetCard";
 import { glanceText } from "./glance";
@@ -85,8 +86,11 @@ export function PetApp() {
   const size = following ? SIZES.S : SIZES[settings?.["pet.size"] ?? "M"];
   // Walks the way it moves while following the pointer, like the website's guide pet (owner 2026-12-03).
   const [walk, setWalk] = useState<Walk>(null);
+  // It also runs the way you pull it while you move it (FR-60).
+  const [dragging, setDragging] = useState(false);
+  const tracked = following || dragging;
   useEffect(() => {
-    if (!following || !isTauri()) { setWalk(null); return; }
+    if (!tracked || !isTauri()) { setWalk(null); return; }
     let live = true;
     let last: { x: number; t: number } | null = null;
     let stop = 0;
@@ -105,7 +109,7 @@ export function PetApp() {
       if (live) off = un; else un();
     })();
     return () => { live = false; clearTimeout(stop); off?.(); };
-  }, [following]);
+  }, [tracked]);
   // A pet pack from the library replaces the bear (FR-63); reactions map to its rows.
   const packId = settings?.["pet.pack"] ?? null;
   const { data: sheet } = useQuery({ queryKey: ["pets", "sheet", packId], queryFn: () => ipc.petsSheet(packId ?? ""), enabled: !!packId, staleTime: Infinity, retry: false });
@@ -135,7 +139,6 @@ export function PetApp() {
   const [panel, setPanel] = useState<Panel>(null);
   const [hovering, setHovering] = useState(false);
   const [hop, setHop] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const draggingRef = useRef(false);
   draggingRef.current = dragging;
   const [playing, setPlaying] = useState<Reaction | null>(null);
@@ -179,6 +182,27 @@ export function PetApp() {
     void stageRef.current();
     return onPetPlaced(() => void stageRef.current());
   }, [size]);
+  // Moving by itself (FR-60): thrown, or out for a stroll.
+  const [flying, setFlying] = useState(false);
+  const byItself = useRef(false);
+  const told = useRef<number | undefined>(undefined);
+  useEffect(() => onPetMotion((m) => {
+    clearTimeout(told.current);
+    byItself.current = m === "fly" || m === "walk-left" || m === "walk-right";
+    setFlying(m === "fly");
+    setWalk(m === "walk-left" ? "left" : m === "walk-right" ? "right" : null);
+    if (m === "fly" || m === "drop") { draggingRef.current = false; setDragging(false); }
+    if (m === "fly") {
+      // It has left the pointer behind, and no mouse-leave comes before the mouse moves again.
+      clearTimeout(timers.current.enter);
+      setHovering(false);
+    }
+    if (m === "land") setHop(true);
+    // At its new place the card may need to open the other way.
+    if (!byItself.current) void stageRef.current();
+  }), []);
+  useEffect(() => () => clearTimeout(told.current), []);
+  const standStill = () => { if (byItself.current) void ipc.petStill(); };
   const expand = async (next: Exclude<Panel, null>) => {
     setPanel(next);
   };
@@ -297,6 +321,8 @@ export function PetApp() {
 
   const onEnter = () => {
     wake();
+    // Reaching for a strolling pet stops it. (A thrown one is caught by pressing on it.)
+    if (!flying) standStill();
     setHovering(true);
     clearTimeout(timers.current.leave);
     timers.current.enter = window.setTimeout(() => {
@@ -368,6 +394,7 @@ export function PetApp() {
     // Only the primary button starts a click or a drag. (jsdom leaves `button` unset.)
     if (e.button !== undefined && e.button !== 0) return;
     wake();
+    standStill();
     // A press on a button or link is a click, not a drag: once the OS takes over a drag the click
     // never arrives (the card's Sleep button did nothing; owner 2026-10-27). The bear is a button
     // too, and does drag.
@@ -387,6 +414,7 @@ export function PetApp() {
     clearTimeout(timers.current.enter);
     draggingRef.current = true;
     setDragging(true);
+    void ipc.petGrab((settings?.["pet.throw"] ?? true) && !lessMotion());
     void (async () => {
       if (isTauri()) {
         const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -398,8 +426,13 @@ export function PetApp() {
   const endDrag = () => {
     draggingRef.current = false;
     setDragging(false);
-    // The card may need to open the other way at the new spot.
-    void stage();
+    // The card may need to open the other way at the new spot. If the shell watched the button it
+    // knows whether this was a throw, so the window is left alone until it says (see onPetMotion).
+    const restage = () => void stageRef.current();
+    void ipc.petDrop().then((willTell) => {
+      if (!willTell) { restage(); return; }
+      if (!byItself.current) { clearTimeout(told.current); told.current = window.setTimeout(restage, 700); }
+    }, restage);
   };
   // One pointermove handler for the whole window: arm a drag while pressed, or notice one ended.
   const onWindowPointerMove = (e: React.PointerEvent) => {
@@ -485,9 +518,15 @@ export function PetApp() {
     return () => { offPlaced(); window.removeEventListener("resize", again); ro?.disconnect(); clearInterval(id); };
   }, []);
 
+  useWander(
+    settings?.["pet.wander"] === true && (settings["pet.visible"] ?? true) && !following && !lessMotion() &&
+    !dragging && !flying && walk === null && !hovering && panel === null && !asking && !playing && !napping && !asleep &&
+    typing === "off" && !inCall && waiting.length === 0,
+  );
+
   const working = openToday.some((r) => r.task.status === "IN_PROGRESS");
   // Typing along beats hover and the rest: you are busy, it keeps you company.
-  const pose: BearPose = playing?.pose ?? (napping ? "sleep" : typing !== "off" ? typing : hovering ? "wave" : asleep ? "sleep" : working ? "work" : "idle");
+  const pose: BearPose = playing?.pose ?? (flying ? "jump" : napping ? "sleep" : typing !== "off" ? typing : hovering ? "wave" : asleep ? "sleep" : working ? "work" : "idle");
   const bearButton = (
     <button
       ref={bearRef}

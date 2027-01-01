@@ -7,10 +7,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
  * confirms). Wrap the button that would do it; its own `onClick` is left off, the action goes in
  * `onConfirm`. Cancel has the focus, so pressing Enter by habit does not delete.
  */
-export function ConfirmAction({ message, verb = "Delete", onConfirm, children }: {
+export function ConfirmAction({ message, verb = "Delete", destructive = true, onConfirm, children }: {
   message: string;
   /** The word on the confirming button: Delete, Remove, Close… */
   verb?: string;
+  /** False for a step that can't be taken back but removes nothing. */
+  destructive?: boolean;
   onConfirm: () => void;
   children: ReactElement;
 }) {
@@ -28,7 +30,7 @@ export function ConfirmAction({ message, verb = "Delete", onConfirm, children }:
         <p className="text-[13px] font-medium">{message}</p>
         <div className="mt-3 flex justify-end gap-1.5">
           <Button size="sm" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button size="sm" variant="destructive" onClick={() => { setOpen(false); onConfirm(); }}>{verb}</Button>
+          <Button size="sm" variant={destructive ? "destructive" : "default"} onClick={() => { setOpen(false); onConfirm(); }}>{verb}</Button>
         </div>
       </PopoverContent>
     </Popover>

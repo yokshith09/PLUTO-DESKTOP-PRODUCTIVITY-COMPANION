@@ -98,7 +98,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-119 | Credential rotation reminders from a rotate-by date per credential | Developer | Built (P5e), Unverified | M-DEV2 | S | FR-13 |
 | FR-120 | OS keychain storage | Developer | Merged into FR-13 (2026-12-12) | — | — | — |
 | FR-121 | GitHub notifications | Developer | Removed by the owner (2026-12-12) | — | — | — |
-| FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | In progress: server built and tested, not deployed; app part not started | M-ONLINE | M | The nine approved characters (collection 1), later collection 2; 2 friends = 1 character |
+| FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | Server and app built and tested; server not deployed, Unverified end to end | M-ONLINE | M | The nine approved characters (collection 1), later collection 2; 2 friends = 1 character |
 | FR-124 | Ask Pluto: a typed sentence becomes a task, reminder or event ("remind me to submit lab Friday 5pm"); AI proposes, you confirm; a parser without AI stays as the fallback (AI_PLAN.md §5) | AI | Planned (P8, first AI feature) | M-AI3 | M | M-AI1 foundations |
 | FR-125 | Chat reader: reads Claude Code and Codex logs already on the computer, off until switched on per app (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM1 | L | Extends `spend.rs`, which reads the same files for token counts |
 | FR-126 | Search AI chats, per project, on the computer, unlimited and free (`BUSINESS_MODEL.md`) | Memory and Pro | Proposed (PM), not started | M-MEM1 | M | FR-125 |
@@ -129,7 +129,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-56 | Backend and gallery | Platform | Planned; needs privacy statement | FM-BE | XL | — |
 | FR-57 | Linux build | Platform | Planned; Unverified until run | FM-LIN | M | — |
 | FR-59 | Cursor gaze rows (OpenPets V2 format, 16 look directions) | Companion | Planned | FM-CS | M | — |
-| FR-60 | Drag-and-throw and wander for the pet | Companion | Planned | M6 | M | — |
+| FR-60 | Drag-and-throw and wander for the pet | Companion | Built, Unverified | M6 | M | — |
 | FR-61 | Rename links (V2-16) | Links | Built, Unverified | FM-V2 | S | — |
 | FR-62 | Browser tabs on the dashboard: switch and close, no extension (UI Automation) | Time | Built (tabs.rs), Unverified; hidden behind app+site tracking — make findable | FM-V2 | S | — |
 | FR-63 | Import any OpenPets/Codex pet pack | Companion | Partial, Unverified (folder, ZIP, Codex/Petdex scan, use as pet) | FM-CS | L | drag-and-drop to do |
