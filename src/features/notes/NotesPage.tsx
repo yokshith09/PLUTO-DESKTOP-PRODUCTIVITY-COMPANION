@@ -72,10 +72,12 @@ export function NotesPage({ archived, labelId, labelName, labels, onLabel, sort,
   const courseData = useCourseData();
   const [course, setCourse] = useState("");
   const inCourse = (searching ? found.data : list.data) ?? [];
+  // Until the first answer there is no list, which is not the same as an empty one.
+  const loading = (searching ? found : list).isPending;
   const notes = studentPack && course ? inCourse.filter((n) => courseData.noteCourse(n.id)?.id === course) : inCourse;
   const mode = searching ? "search" : archived ? "archive" : labelId ? "label" : "notes";
   const title = searching ? `Results for “${debounced.trim()}”` : archived ? "Archive" : (labelName ?? "Notes");
-  const description = searching ? `${notes.length} ${notes.length === 1 ? "match" : "matches"}${archived ? " in the Archive" : ""}` : undefined;
+  const description = searching && !loading ? `${notes.length} ${notes.length === 1 ? "match" : "matches"}${archived ? " in the Archive" : ""}` : undefined;
 
   return (
     <div className="space-y-6">
@@ -155,11 +157,17 @@ export function NotesPage({ archived, labelId, labelName, labels, onLabel, sort,
         )}
         <LabelManager open={managing} onOpenChange={setManaging} labels={labels} onDeleted={(id) => id === labelId && onLabel(null)} />
         {mode === "notes" && <NoteComposer className="mb-6 max-w-2xl" onOpenEditor={onNew} />}
-        <NotesBoard
-          notes={notes} layout={layout} mode={mode} onNew={onNew}
-          onOpen={onOpen} onPin={(id, p) => void actions.pin(id, p)}
-          onArchive={(id, a) => void actions.archive(id, a)} onDelete={(id) => void actions.remove(id)}
-        />
+        {loading ? (
+          <div role="status" aria-label="Loading notes" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />)}
+          </div>
+        ) : (
+          <NotesBoard
+            notes={notes} layout={layout} mode={mode} onNew={onNew}
+            onOpen={onOpen} onPin={(id, p) => void actions.pin(id, p)}
+            onArchive={(id, a) => void actions.archive(id, a)} onDelete={(id) => void actions.remove(id)}
+          />
+        )}
       </div>
     </div>
   );

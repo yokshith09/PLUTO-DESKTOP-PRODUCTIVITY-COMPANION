@@ -9,6 +9,7 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 - **Time tab (FR-115):** the day in a sentence, a day timeline, focus explained, categories you can change, compared with usual, a heatmap and definitions. **Hours tab** in a project, with CSV.
 - **Projects (P5e):** setup steps and needed software (FR-14), names of environment variables and `.env.example` (FR-118), an encrypted vault for keys in its own file with its key in the system's keychain (FR-13), reminders to change a key (FR-119). What the vault can't protect: `VAULT_THREAT_MODEL.md`.
 - Website: the twenty characters play their special when pointed at or pressed; still marked "not in the download yet". Privacy page: what the update check asks, and what the daily count keeps.
+- Fixed: Notes said "No notes yet" for a moment while the notes were still being read (on a slow PC, or for each new word searched). It shows a loading shape instead.
 - Security: `zbus` 5.19.3 (RUSTSEC-2026-0752, a deadlock; used on Linux only). Nothing else in the lock file moved.
 - Docs: `OWNER_LIST_2026-12-31.md`, `PAID_USE_CASE.md`, `MICROSOFT_STORE.md`, `ONLINE_PLAN.md`, `UPDATES.md`, `VAULT_THREAT_MODEL.md`.
 - Fixed: on a slow start, a focus length picked at once jumped back, and a timer started at once could stay invisible for up to half a minute (a read from before the click won). Fixed: the auto-delete choices in Settings were rebuilt each time the page redrew, so a choice could be lost. Each has a test.
