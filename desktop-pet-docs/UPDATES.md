@@ -14,17 +14,21 @@ A package is installed only if it is signed with your key, signed for exactly th
 
 The key proves an update came from you. **Never send it to anybody, paste it into a chat or put it in this repository.** Whoever has it can put software on every Pluto user's computer.
 
-1. On your PC, in the project folder:
+1. On your PC, open a terminal in the project folder, get the newest code and run:
 
    ```
-   pnpm tauri signer generate -w "%USERPROFILE%\.tauri\pluto.key"
+   git pull
+   pnpm install
+   pnpm update-key
    ```
 
-   Choose a long password when it asks. You get two files: `pluto.key` (private) and `pluto.key.pub` (public).
-2. Open `pluto.key.pub`, copy its one line, and put it between the quotes after `"pubkey":` in `src-tauri/tauri.conf.json`. The public half is safe to publish. A test fails if it was not pasted whole.
-3. On GitHub: **Settings, Secrets and variables, Actions, New repository secret**. Add two:
-   - `TAURI_SIGNING_PRIVATE_KEY`: everything inside `pluto.key`
+   Type a long password when it asks, twice. Nothing shows while you type. It makes `pluto.key` (private) and `pluto.key.pub` (public) in the folder `.tauri` of your user folder, and puts the public half into `src-tauri/tauri.conf.json`. Running it again never makes a second key.
+2. If GitHub's command line tool `gh` is signed in, it offers to store the two secrets for you. Otherwise, on GitHub: **Settings, Secrets and variables, Actions, New repository secret**. Add two:
+   - `TAURI_SIGNING_PRIVATE_KEY`: everything inside `pluto.key` (open it in Notepad)
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password
+
+   Copied text stays in clipboard histories: Windows + V, and Pluto's own. Delete it there afterwards.
+3. Commit the changed `src-tauri/tauri.conf.json`. The public half is safe to publish; a test fails if it is not whole.
 4. Save `pluto.key` and the password in two safe places that are not this PC only (a password manager and a USB stick).
 
 **If the key is lost, no installed Pluto can ever update itself again**: everybody has to download a new installer by hand. If it is stolen, publish a version with a new public key at once, signed with the old one.
@@ -47,4 +51,4 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 - This is not a Windows certificate. Windows can still show "unknown publisher" at the first install.
 - A Microsoft Store build must not update itself. It is built with `PLUTO_STORE_BUILD=1`, which removes all of this.
 - Every version needs an entry in `src/features/whatsnew/notes.json`; a test fails without one.
-- Code: rules in `crates/pluto-core/src/updates.rs`, the rest in `src-tauri/src/updates.rs`, `scripts/updates/latest-json.mjs`, `.github/workflows/release.yml`.
+- Code: rules in `crates/pluto-core/src/updates.rs`, the rest in `src-tauri/src/updates.rs`, `scripts/updates/latest-json.mjs`, `scripts/updates/make-key.mjs`, `.github/workflows/release.yml`.
