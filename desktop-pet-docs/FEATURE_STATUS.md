@@ -8,7 +8,7 @@
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done apart from 4 extras.** Nothing that earns money is built.
 - **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
-- **Waiting on the owner:** watch the new parts on a real PC; make the update key (`pnpm update-key`, `UPDATES.md`); the server steps that open the waitlist and invites (`server/README.md`); a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`).
+- **Waiting on the owner:** watch the new parts on a real PC; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`).
 
 ## Phases
 
@@ -156,7 +156,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Website, live | Built |
 | Anonymous counting server, live | Built |
 | Admin dashboard, live | Built |
-| Waitlist: on the website, closed until two server steps are done | Partly |
+| Waitlist: on the website, open since 2027-01-01; joining and deleting yourself not tried on the live server yet | Unverified |
 
 ### P5c Updates and reliability
 
@@ -237,7 +237,7 @@ Updates come second because every later fix depends on them: turn them on before
 
 | Feature | Status |
 |---|---|
-| Invites: server and page in the app built; the server part is not deployed, so the page says "not open yet" | Partly |
+| Invites: server live since 2027-01-01, page in the app built but not in a release yet; never tried together | Partly |
 | Sharing a character as a file (planned, `ONLINE_PLAN.md`) | Not started |
 | Friends and study groups (planned, needs sign-in) | Not started |
 | Group projects (planned, last) | Not started |
