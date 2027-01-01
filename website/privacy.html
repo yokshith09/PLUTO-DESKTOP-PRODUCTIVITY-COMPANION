@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy: Pluto</title>
-  <meta name="description" content="Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and the one anonymous count it sends.">
+  <meta name="description" content="Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and what it goes online for.">
   <meta name="theme-color" content="#151c33">
   <meta property="og:title" content="Privacy: Pluto">
-  <meta property="og:description" content="Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and the one anonymous count it sends.">
+  <meta property="og:description" content="Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and what it goes online for.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="shots/today.webp">
   <link rel="icon" href="favicon.png">
@@ -45,7 +45,7 @@
     <section class="page-hero dark-hero" aria-labelledby="page-h">
       <div class="stars" aria-hidden="true"></div>
       <h1 id="page-h">Your day stays on your computer</h1>
-      <p class="lede">No account, and your tasks, notes and diary never leave your computer. Here is exactly what Pluto keeps, what it looks at, the one small count it sends, and what it never does.</p>
+      <p class="lede">No account, and your tasks, notes and diary never leave your computer. Here is exactly what Pluto keeps, what it looks at, what it goes online for, and what it never does.</p>
     </section>
 
     <section class="prose" aria-label="Privacy in detail">
@@ -91,7 +91,7 @@
           <li><b>A random install number</b> made on your computer the first time Pluto opens. It isn't linked to your name, email, computer or anything else, and a new install gets a new one.</li>
           <li><b>The app version</b> (for example 0.7.4) and <b>whether it is Windows or macOS</b>.</li>
         </ul>
-        <p>That is all: active today, or not. Never your tasks, notes, diary, tracked time, the apps and sites you use, or your files. The server keeps the install number only in scrambled form, so one person isn't counted twice, and does not store your IP address. Each day's records are added into totals and the daily records are deleted after 35 days.</p>
+        <p>That is all: active today, or not. Never your tasks, notes, diary, tracked time, the apps and sites you use, or your files. The server keeps the install number only in scrambled form, so one person isn't counted twice, and does not store your IP address. Each day's records are added into totals and the daily records are deleted after 35 days. What stays, beside that scrambled number, is the day and hour it was first counted, the last day it was counted, the version and whether it is Windows or a Mac.</p>
         <p>When Friends arrive, you will choose whether friends can see that you are active, like read receipts in a chat app: switch it off and they won't see it.</p>
       </div>
 
@@ -116,8 +116,18 @@
 
       <div class="prose-block" data-reveal>
         <h2>The internet</h2>
-        <p>Pluto works offline. Its window is only allowed to talk to Pluto itself: the app's security policy blocks it from contacting any website. The app itself sends only the daily count above and, if you add one, downloads your calendar from the private link you gave it. Without a connection it simply waits. Links you save open in your own browser when you click them.</p>
+        <p>Pluto works offline. Its window is only allowed to talk to Pluto itself: the app's security policy blocks it from contacting any website. By itself the app goes online for three things only: the daily count above, your calendar if you added its private link, and the look for a new version described below. Without a connection it simply waits. Links you save open in your own browser when you click them.</p>
         <p>This website loads nothing from other sites either: no trackers, no ads, and the fonts are served from here. A colour you pick at the top is remembered in your own browser only.</p>
+      </div>
+
+      <div class="prose-block" id="updates" data-reveal>
+        <h2>Looking for a new version</h2>
+        <p>Some versions of Pluto can update themselves; <i>Settings, Updates</i> says whether yours does. If it does, then once a day, and when you press <i>Check now</i>, Pluto asks GitHub, where its installers are kept, for one small public file that names the newest version.</p>
+        <ul>
+          <li><b>What GitHub sees:</b> your internet address (IP), as any website you visit does. Pluto adds nothing about you, your computer or your data. GitHub handles the request under its own privacy statement.</li>
+          <li><b>What happens then:</b> if there is a newer version, Pluto tells you. It downloads it from GitHub only after you say yes, unless you switched on automatic downloads, and it never restarts by itself.</li>
+          <li><b>How to turn it off:</b> <i>Settings, Updates, Look for new versions</i>. Then Pluto asks only when you press <i>Check now</i>.</li>
+        </ul>
       </div>
 
       <div class="prose-block" data-reveal>

@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "focus-done": "cheer"
+  },
+  "special": {
+    "name": "Penguin Slide",
+    "pose": "party",
+    "line": "Meant to do that.",
+    "trigger": "tasks",
+    "every": 4
+  }
+}

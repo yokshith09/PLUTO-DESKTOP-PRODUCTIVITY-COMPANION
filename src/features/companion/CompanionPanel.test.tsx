@@ -82,6 +82,8 @@ describe("Character and Profile link to each other (U-2)", () => {
 function Greeter() { useDailyGreeting(); return null; }
 
 describe("hello once a day (FR-94)", () => {
+  // Met forty days ago: a fixed date would be the pet's own birthday once a year, with its own greeting.
+  const met = (() => { const d = new Date(); d.setDate(d.getDate() - 40); return ymd(d); })();
   const said = (): unknown[] => {
     const out: unknown[] = [];
     window.addEventListener("pluto-pet-say", (e) => out.push((e as CustomEvent).detail));
@@ -90,7 +92,7 @@ describe("hello once a day (FR-94)", () => {
 
   it("greets by name once, and not again the same day", async () => {
     const out = said();
-    const m = prefs({ "ui.companion": { born: "2026-01-01", userName: "Asha", userBirthday: null, greet: true, greetedOn: null }, "ui.nudges": quietOff });
+    const m = prefs({ "ui.companion": { born: met, userName: "Asha", userBirthday: null, greet: true, greetedOn: null }, "ui.nudges": quietOff });
     wrap(<Greeter />);
     await waitFor(() => expect(out).toContainEqual(expect.objectContaining({ text: expect.stringMatching(/^Good (morning|afternoon|evening), Asha! I'm Pluto, your assistant\./) })));
     await waitFor(() => expect((m.get("ui.companion") as { greetedOn: string }).greetedOn).toBe(ymd(new Date())));
@@ -104,7 +106,7 @@ describe("hello once a day (FR-94)", () => {
 
   it("says hello once even when several checks start together (owner 2026-10-25)", async () => {
     const out = said();
-    const m = prefs({ "ui.companion": { born: "2026-01-01", userName: "Asha", userBirthday: null, greet: true, greetedOn: null }, "ui.nudges": quietOff });
+    const m = prefs({ "ui.companion": { born: met, userName: "Asha", userBirthday: null, greet: true, greetedOn: null }, "ui.nudges": quietOff });
     // Two mounts and a burst of wake/focus events: the old code let each one greet.
     wrap(<><Greeter /><Greeter /></>);
     window.dispatchEvent(new Event("focus"));
@@ -118,18 +120,18 @@ describe("hello once a day (FR-94)", () => {
   it("wishes the user a happy birthday on their birthday", async () => {
     const out = said();
     const md = ymd(new Date()).slice(5);
-    prefs({ "ui.companion": { born: "2025-01-01", userName: "Asha", userBirthday: md, greet: true, greetedOn: null }, "ui.nudges": quietOff });
+    prefs({ "ui.companion": { born: met, userName: "Asha", userBirthday: md, greet: true, greetedOn: null }, "ui.nudges": quietOff });
     wrap(<Greeter />);
     await waitFor(() => expect(out).toContainEqual(expect.objectContaining({ text: "Happy birthday, Asha! 🎂", pose: "party" })));
   });
 
   it("stays quiet when turned off or during quiet hours", async () => {
     const out = said();
-    prefs({ "ui.companion": { born: "2026-01-01", userName: "", userBirthday: null, greet: false, greetedOn: null }, "ui.nudges": quietOff });
+    prefs({ "ui.companion": { born: met, userName: "", userBirthday: null, greet: false, greetedOn: null }, "ui.nudges": quietOff });
     wrap(<Greeter />);
     await new Promise((r) => setTimeout(r, 50));
     cleanup();
-    prefs({ "ui.companion": { born: "2026-01-01", userName: "", userBirthday: null, greet: true, greetedOn: null }, "ui.nudges": { days: {}, last: null, quiet: { on: true, from: "00:00", to: "23:59" } } });
+    prefs({ "ui.companion": { born: met, userName: "", userBirthday: null, greet: true, greetedOn: null }, "ui.nudges": { days: {}, last: null, quiet: { on: true, from: "00:00", to: "23:59" } } });
     wrap(<Greeter />);
     await new Promise((r) => setTimeout(r, 50));
     expect(out).toEqual([]);
@@ -138,7 +140,7 @@ describe("hello once a day (FR-94)", () => {
   it("catches up when the computer wakes, even with the dashboard hidden (bug S1)", async () => {
     const out = said();
     const m = prefs({
-      "ui.companion": { born: "2026-01-01", userName: "Asha", userBirthday: null, greet: true, greetedOn: null },
+      "ui.companion": { born: met, userName: "Asha", userBirthday: null, greet: true, greetedOn: null },
       // A nudge a few minutes ago: the 1-hour gap holds the greeting back for now.
       "ui.nudges": { ...quietOff, last: Date.now() - 5 * 60_000 },
     });

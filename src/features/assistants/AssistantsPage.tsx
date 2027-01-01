@@ -73,7 +73,7 @@ export function AssistantsPage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader
         title="Assistants"
-        description="Let AI assistants on this computer work with Pluto. Nothing leaves your computer."
+        description="Let AI assistants on this computer work with Pluto. They reach it on this computer, never over the internet."
         actions={
           <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
             {on ? "On" : "Off"}

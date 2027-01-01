@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ipc, type PetPack } from "@/ipc";
+import { ipc, type PetPack, type PetSpecial } from "@/ipc";
 import { CharacterPage } from "./CharacterPage";
 
 window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
@@ -11,9 +11,9 @@ const boba: PetPack = { id: "boba", display_name: "Boba", description: "A boba t
 const pounce: PetPack = { ...boba, id: "fox", display_name: "Fox", special: { name: "Pounce", pose: "jump", line: "Pounce!", trigger: "tasks", every: 3 } };
 const short: PetPack = { id: "mini", display_name: "Mini", description: "", rows: 3, format: "webp", source: "pluto", reactions: {} };
 
-function renderPage() {
+function renderPage(packs = [boba, short, pounce]) {
   vi.spyOn(ipc, "settingsGetAll").mockResolvedValue({ "pet.pack": null, "pet.media": false } as never);
-  vi.spyOn(ipc, "petsList").mockResolvedValue([boba, short, pounce]);
+  vi.spyOn(ipc, "petsList").mockResolvedValue(packs);
   vi.spyOn(ipc, "petsSheet").mockResolvedValue("data:image/webp;base64,AA==");
   vi.spyOn(ipc, "prefsGet").mockResolvedValue(null as never);
   vi.spyOn(ipc, "prefsSet").mockResolvedValue(null as never);
@@ -92,6 +92,16 @@ describe("Character page preview (F1/F2)", () => {
     expect(screen.getByText(/every 3 tasks you finish/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Watch" }));
     await waitFor(() => expect(screen.getByRole("img", { name: "Fox (Cheer)" }).getAttribute("data-row")).toBe("jumping"));
+  });
+
+  it("Watch plays the character's own frames when the pack has them, again on every press", async () => {
+    vi.spyOn(ipc, "petsSpecial").mockResolvedValue("data:image/webp;base64,BB==");
+    renderPage([{ ...pounce, special: { ...(pounce.special as PetSpecial), strip: true } }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Preview Fox" }));
+    await waitFor(() => expect(ipc.petsSpecial).toHaveBeenCalledWith("fox"));
+    await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Watch" })); expect(screen.getByRole("img", { name: "Fox (Pounce)" }).getAttribute("data-row")).toBe("special"); });
+    fireEvent.click(screen.getByRole("button", { name: "Hello" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: "Fox (Hello)" }).getAttribute("data-row")).toBe("waving"));
   });
 
   it("only offers the animations a pack really has, and the bear card goes back", async () => {

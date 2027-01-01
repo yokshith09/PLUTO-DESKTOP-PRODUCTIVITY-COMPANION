@@ -12,7 +12,7 @@ use pluto_core::data;
 use pluto_core::diary::{self, DiaryHit, DiaryStatus};
 use pluto_core::error::{AppError, Result};
 use pluto_core::events::Event;
-use pluto_core::focus::{self, FocusSession, FocusStart};
+use pluto_core::focus::{self, FocusSession, FocusSpan, FocusStart};
 use pluto_core::labels::{self, Label, LabelCount};
 use pluto_core::links;
 use pluto_core::meetings::{self, Meeting, MeetingFilters, MeetingInput, MeetingSummary};
@@ -26,7 +26,9 @@ use pluto_core::task_plans::{self, LinkInput, RepeatDay, TaskPlan};
 use pluto_core::tasks::{
     self, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow, TaskStatus, TaskView, WorkUpdate,
 };
-use pluto_core::usage::{DomainSetting, TimeRange, TrackingStatus, UsageService, UsageSummary};
+use pluto_core::usage::{
+    DomainSetting, TimeRange, TrackingStatus, UsageDay, UsageService, UsageSpan, UsageSummary,
+};
 use serde_json::Value;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -653,6 +655,12 @@ pub async fn focus_task_total(task_id: String, core: State<'_, Core>) -> Result<
     focus::task_total_ms(&core.db, &task_id).await
 }
 
+/// Focus sessions that touch `[from, to)`, each with its task and project (Hours tab, Time tab).
+#[tauri::command]
+pub async fn focus_between(from: i64, to: i64, core: State<'_, Core>) -> Result<Vec<FocusSpan>> {
+    focus::between(&core.db, &*core.clock, from, to).await
+}
+
 #[tauri::command]
 pub async fn focus_current(core: State<'_, Core>) -> Result<Option<FocusSession>> {
     focus::current(&core.db, &*core.clock).await
@@ -727,6 +735,36 @@ pub async fn usage_summary(
     usage: State<'_, Arc<UsageService>>,
 ) -> Result<UsageSummary> {
     usage.summary(from, to).await
+}
+
+/// Every stretch inside `[from, to)` in order: the app, the site if known, and its category.
+#[tauri::command]
+pub async fn usage_spans(
+    from: i64,
+    to: i64,
+    usage: State<'_, Arc<UsageService>>,
+) -> Result<Vec<UsageSpan>> {
+    usage.spans(from, to).await
+}
+
+/// Each local day inside `[from, to)` with something recorded (Time tab: heatmap, categories, focus).
+#[tauri::command]
+pub async fn usage_days(
+    from: i64,
+    to: i64,
+    usage: State<'_, Arc<UsageService>>,
+) -> Result<Vec<UsageDay>> {
+    usage.days(from, to).await
+}
+
+/// Puts an app in another category, for the past too.
+#[tauri::command]
+pub async fn app_set_category(
+    app: String,
+    category: String,
+    usage: State<'_, Arc<UsageService>>,
+) -> Result<()> {
+    usage.set_app_category(&app, &category).await
 }
 
 /// The exact active spans of one app (by the `app` name in `usage_summary`), clipped to the range.

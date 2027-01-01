@@ -43,6 +43,11 @@ pub const MAIN_ONLY: &[&str] = &[
     "dev_git_add_folder",
     "dev_git_remove_folder",
     "assistant_spend",
+    // Updates: only Settings downloads or restarts.
+    "update_status",
+    "update_check",
+    "update_download",
+    "update_install",
 ];
 
 /// System quick controls: the dashboard and the pet (owner 2026-12-04: Quick controls on the
@@ -95,6 +100,7 @@ mod tests {
             "vault_copy",
             "credential_save",
             "env_write",
+            "update_install",
         ] {
             assert!(allowed("main", cmd), "{cmd}");
             assert!(!allowed("pet", cmd), "{cmd}");

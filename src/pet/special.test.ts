@@ -29,5 +29,7 @@ describe("a character's special", () => {
   it("turns a special into a reaction, and an unknown pose into a wave", () => {
     expect(reactionForSpecial(sp({}))).toMatchObject({ pose: "jump", bubble: "Zoomies!" });
     expect(reactionForSpecial(sp({ pose: "moonwalk" })).pose).toBe("wave");
+    expect(reactionForSpecial(sp({})).special).toBeUndefined();
+    expect(reactionForSpecial(sp({ strip: true })).special).toBe(true);
   });
 });

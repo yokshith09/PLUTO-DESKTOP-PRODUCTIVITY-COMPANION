@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-added": "catch"
+  },
+  "special": {
+    "name": "Delivery Dash",
+    "pose": "turn",
+    "line": "Special delivery. No signature needed.",
+    "trigger": "daily",
+    "every": 3
+  }
+}

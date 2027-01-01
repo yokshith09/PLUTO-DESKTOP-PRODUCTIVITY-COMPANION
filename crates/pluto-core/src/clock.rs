@@ -140,7 +140,8 @@ pub fn start_of_day_ms(clock: &dyn Clock, date: NaiveDate) -> i64 {
     first_instant_of(clock.tz(), date)
 }
 
-fn first_instant_of(tz: Tz, date: NaiveDate) -> i64 {
+/// The first instant of a local day (see [`next_local_midnight_ms`]).
+pub(crate) fn first_instant_of(tz: Tz, date: NaiveDate) -> i64 {
     let midnight = date.and_time(NaiveTime::MIN);
     // Step forward in half-hour increments until a local time exists (a DST gap is at most a few hours).
     for step in 0..=8 {

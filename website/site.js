@@ -785,6 +785,35 @@
     for (const el of $$("[data-pet]")) sprite(el, byId(el.dataset.pet), 144, 156);
   }
 
+  // The new characters' specials: pointed at or pressed, one plays once. Same eight frames and
+  // times as the app (SPECIAL_MS in SpritePet.tsx).
+  const MOVE_MS = [160, 220, 260, 260, 280, 1100, 300, 200];
+  const newFriends = () => {
+    for (const pic of $$(".pic[data-move]")) {
+      const play = () => {
+        const strip = new Image();
+        strip.onload = () => {
+          if (pic.classList.contains("playing")) return;
+          const move = document.createElement("span");
+          move.className = "move";
+          move.style.backgroundImage = `url("${pic.dataset.move}")`;
+          pic.append(move);
+          pic.classList.add("playing");
+          const show = (i) => {
+            if (i === MOVE_MS.length) { move.remove(); pic.classList.remove("playing"); return; }
+            move.style.backgroundPositionX = `${(i / (MOVE_MS.length - 1)) * 100}%`;
+            setTimeout(() => show(i + 1), MOVE_MS[i]);
+          };
+          show(0);
+        };
+        strip.src = pic.dataset.move;
+      };
+      pic.addEventListener("click", play);
+      pic.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !still.matches) play(); });
+    }
+  };
+  newFriends();
+
   // The hero in real 3D (hero-3d.js), only where it can run well: wide screen, WebGL 2, motion
   // allowed, no Save-Data. Everywhere else the flat stage in the page stays.
   try {

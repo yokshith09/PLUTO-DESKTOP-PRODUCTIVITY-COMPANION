@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-added": "catch"
+  },
+  "special": {
+    "name": "Pixel Shift",
+    "pose": "jump",
+    "line": "Bzt. Was I over there?",
+    "trigger": "click",
+    "every": 5
+  }
+}

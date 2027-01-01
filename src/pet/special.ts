@@ -31,5 +31,5 @@ export function advance(counts: SpecialCounts, signal: SpecialSignal, special: P
 /** The reaction a special plays. A pose the pet does not know becomes a wave. */
 export function reactionForSpecial(special: PetSpecial): Reaction {
   const pose = ((BEAR_POSES as readonly string[]).includes(special.pose) ? special.pose : "wave") as BearPose;
-  return { pose, bubble: special.line, ms: 5000, priority: 3 };
+  return { pose, bubble: special.line, ms: 5000, priority: 3, ...(special.strip ? { special: true } : {}) };
 }

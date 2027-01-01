@@ -134,6 +134,8 @@ describe("the diary page", () => {
     const two = ymd(d);
     await ipc.diarySave(two, "Met Rao at the chemistry lab");
     render(wrap());
+    // On the first two days of a month that square is in the month before.
+    if (d.getMonth() !== new Date().getMonth()) fireEvent.click(await screen.findByRole("button", { name: "Previous month" }));
     const square = await screen.findByRole("button", { name: /1 entry, 6 words/ });
     fireEvent.click(square);
     const box = (await screen.findByRole("textbox", { name: "Entry 1 text" })) as HTMLTextAreaElement;
@@ -156,7 +158,7 @@ describe("the diary page", () => {
     for (const n of written) await ipc.diarySave(day(n), "A few words here");
     render(wrap());
     const month = await screen.findByRole("region", { name: "Diary month" });
-    await waitFor(() => expect(within(month).getByText(/entries? on/).textContent).toContain(`${written.length} ${written.length === 1 ? "entry" : "entries"} on ${written.length} ${written.length === 1 ? "day" : "days"}`));
+    await waitFor(() => expect(within(month).getByText(/entr(y|ies) on/).textContent).toContain(`${written.length} ${written.length === 1 ? "entry" : "entries"} on ${written.length} ${written.length === 1 ? "day" : "days"}`));
     expect(within(month).getAllByRole("button", { name: /: 1 entry, 4 words$/ })).toHaveLength(written.length);
     const heading = () => within(month).getByRole("heading").textContent;
     const now = heading();

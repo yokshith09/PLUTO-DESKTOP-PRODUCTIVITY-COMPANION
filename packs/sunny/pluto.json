@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "all-done": "cheer"
+  },
+  "special": {
+    "name": "Sunshine Bloom",
+    "pose": "party",
+    "line": "There you are, sun!",
+    "trigger": "daily",
+    "every": 2
+  }
+}

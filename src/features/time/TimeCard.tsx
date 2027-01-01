@@ -8,6 +8,7 @@ import { formatDuration } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { AppUsage, DomainUsage } from "@/ipc";
 import { categoryStyle } from "./categories";
+import { appsIn, byApp } from "./parts";
 import { SitesEmpty } from "./SitesEmpty";
 import { SessionsDialog, type Detail } from "./SessionsDialog";
 
@@ -24,9 +25,11 @@ interface Props {
   view?: "apps" | "sites";
 }
 
-function Row({ name, category, seconds, max, sessions, expandable, open, onToggle, onOpen, indent, tracker }: {
+function Row({ name, category, seconds, max, sessions, expandable, open, onToggle, onOpen, indent, tracker, pieces = [[category, seconds]] }: {
   name: string; category: string; seconds: number; max: number; sessions: number;
   expandable?: boolean; tracker?: boolean; open?: boolean; onToggle?: () => void; onOpen: () => void; indent?: boolean;
+  /** What the time is made of; a browser has the categories of its sites. */
+  pieces?: [string, number][];
 }) {
   const style = categoryStyle(category);
   return (
@@ -47,12 +50,14 @@ function Row({ name, category, seconds, max, sessions, expandable, open, onToggl
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="truncate text-[13px] font-medium">{name}</span>
-            <span className="text-[11px] text-muted-foreground">{category}</span>
+            <span className="text-[11px] text-muted-foreground">{pieces.length > 1 ? `${pieces.length} categories` : (pieces[0]?.[0] ?? category)}</span>
             {tracker && <span className="rounded bg-amber-500/15 px-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">Known tracker</span>}
             <span className="ml-auto text-[13px] font-medium tabular-nums">{formatDuration(seconds)}</span>
           </span>
           <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted">
-            <span className={cn("block h-full rounded-full", style.bar)} style={{ width: `${Math.max(2, (seconds / Math.max(1, max)) * 100)}%` }} />
+            <span className="flex h-full gap-px overflow-hidden rounded-full" style={{ width: `${Math.max(2, (seconds / Math.max(1, max)) * 100)}%` }}>
+              {pieces.map(([c, s]) => <span key={c} className={cn("h-full", categoryStyle(c).bar)} style={{ flex: `${s} 0 0px` }} />)}
+            </span>
           </span>
           <span className="mt-1 block text-[11px] text-muted-foreground">{sessions} {sessions === 1 ? "session" : "sessions"}</span>
         </span>
@@ -70,11 +75,12 @@ export function TimeCard({ from, to, category = null, className, title = "Where 
   const [detail, setDetail] = useState<Detail | null>(null);
 
   const sitesView = view === "sites";
-  const apps = (usage?.apps ?? []).filter((a) => !category || a.category === category);
+  const apps = appsIn(usage, category);
   const sites = (usage?.domains ?? []).filter((d) => !category || d.category === category);
   const domainsOf = (a: AppUsage): DomainUsage[] => (usage?.domains ?? []).filter((d) => d.browser === a.app && (!category || d.category === category));
   const total = sitesView ? sites.reduce((n, d) => n + d.total_seconds, 0) : apps.reduce((n, a) => n + a.total_seconds, 0);
   const max = (sitesView ? sites[0]?.total_seconds : apps[0]?.total_seconds) ?? 1;
+  const made = new Map(byApp(usage?.parts ?? []).map((a) => [a.app, category ? a.categories.filter(([c]) => c === category) : a.categories]));
   const rows = sitesView ? sites.length : apps.length;
   const tracking = status?.enabled ?? false;
 
@@ -117,7 +123,7 @@ export function TimeCard({ from, to, category = null, className, title = "Where 
               <li key={a.app}>
                 <ul>
                   <Row
-                    name={a.app} category={a.category} seconds={a.total_seconds} max={max} sessions={a.sessions}
+                    name={a.app} category={a.category} seconds={a.total_seconds} max={max} sessions={a.sessions} {...(made.get(a.app)?.length ? { pieces: made.get(a.app) ?? [] } : {})}
                     expandable={a.is_browser && sites.length > 0} open={!!open[a.app]} onToggle={() => setOpen((o) => ({ ...o, [a.app]: !o[a.app] }))}
                     onOpen={() => setDetail({ kind: "app", name: a.app, category: a.category })}
                   />

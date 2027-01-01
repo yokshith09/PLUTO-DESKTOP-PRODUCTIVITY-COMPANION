@@ -245,6 +245,30 @@ def check(pack: Path) -> list[str]:
                 problems.append(f"row {i + 1} ({row}): column {col + 1} should be empty (the row has {frames} frames)")
         if boxes:
             problems += _alignment(i, row, boxes, alpha)
+    return problems + _special(pack)
+
+
+def _special(pack: Path) -> list[str]:
+    """`special.webp`: the special's own eight frames, one row. Optional; without it Pluto plays the special's pose."""
+    path = pack / "special.webp"
+    if not path.exists():
+        return []
+    problems: list[str] = []
+    try:
+        if not json.loads((pack / "pluto.json").read_text(encoding="utf-8")).get("special"):
+            raise ValueError
+    except (OSError, ValueError):
+        problems.append("special.webp needs a special in pluto.json (name, line, pose, trigger), or Pluto never plays it")
+    img = Image.open(path).convert("RGBA")
+    if img.size != (SHEET[0], CELL_H):
+        return problems + [f"special.webp is {img.size[0]}x{img.size[1]}, expected {SHEET[0]}x{CELL_H} (8 frames in one row)"]
+    alpha = img.getchannel("A")
+    for col in range(COLUMNS):
+        box = alpha.crop((col * CELL_W, 0, (col + 1) * CELL_W, CELL_H)).point(lambda v: 255 if v > 8 else 0).getbbox()
+        if box is None:
+            problems.append(f"special: frame {col + 1} is empty")
+        elif box[0] <= 0 or box[2] >= CELL_W or box[1] <= 0 or box[3] >= CELL_H:
+            problems.append(f"special: frame {col + 1} touches the cell edge and may be cut off")
     return problems
 
 
