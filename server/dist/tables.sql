@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS installs ( id_hash TEXT PRIMARY KEY, first_seen TEXT NOT NULL, first_hour TEXT NOT NULL, last_seen TEXT NOT NULL, os TEXT NOT NULL, version TEXT NOT NULL );
+CREATE INDEX IF NOT EXISTS installs_first_seen ON installs (first_seen);
+CREATE INDEX IF NOT EXISTS installs_last_seen ON installs (last_seen);
+CREATE TABLE IF NOT EXISTS daily_active ( day TEXT NOT NULL, id_hash TEXT NOT NULL, PRIMARY KEY (day, id_hash) ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS daily_totals ( day TEXT PRIMARY KEY, active INTEGER NOT NULL );
+CREATE TABLE IF NOT EXISTS downloads ( day TEXT NOT NULL, os TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, os) ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS waitlist ( email TEXT PRIMARY KEY, want TEXT NOT NULL, page TEXT NOT NULL, day TEXT NOT NULL, hour TEXT NOT NULL, CHECK (length(email) BETWEEN 6 AND 254) ) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS waitlist_hour ON waitlist (hour);
+CREATE TABLE IF NOT EXISTS referral_codes ( id_hash TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, day TEXT NOT NULL ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS referrals ( friend_hash TEXT PRIMARY KEY, referrer_hash TEXT NOT NULL, redeemed_day TEXT NOT NULL, activated_day TEXT, CHECK (friend_hash <> referrer_hash) ) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS referrals_referrer ON referrals (referrer_hash, activated_day);
+CREATE TABLE IF NOT EXISTS unlocks ( id_hash TEXT NOT NULL, item TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (id_hash, item) ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS offer_counts ( day TEXT NOT NULL, what TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, what) ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS referral_tries ( id_hash TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id_hash, day) ) WITHOUT ROWID;
