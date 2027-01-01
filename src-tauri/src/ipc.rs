@@ -975,9 +975,18 @@ pub async fn data_import(
         .map(Some)
 }
 
-/// Erase everything. `confirm` must be exactly `DELETE`.
+/// Erase everything, the vault and its key included. `confirm` must be exactly `DELETE`.
 #[tauri::command]
-pub async fn data_delete_all(confirm: String, core: State<'_, Core>) -> Result<()> {
+pub async fn data_delete_all(
+    confirm: String,
+    core: State<'_, Core>,
+    vault: State<'_, crate::vault::Home>,
+) -> Result<()> {
+    // The vault first: if its file can't be deleted, the person hears it while everything that
+    // says what is in it is still there.
+    if confirm == data::CONFIRM_WORD {
+        crate::vault::destroy(&vault).await?;
+    }
     data::delete_all(&core.db, &*core.clock, &confirm).await
 }
 

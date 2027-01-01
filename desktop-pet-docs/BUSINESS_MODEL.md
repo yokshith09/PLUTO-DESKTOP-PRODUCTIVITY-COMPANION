@@ -1,6 +1,6 @@
 # Pluto's business model: memory and Pro
 
-*Written 2026-12-30 from the owner's monetization research (a privacy-first memory for AI tools: free tier limited by retrievals, a subscription that keeps monitoring going, monitoring stops when it lapses). This is Claude's proposal; **nothing here is built or decided**. It replaces the price table in `REVENUE_PLAN.md`; the 90-day test there stays, updated below. Tags: [Certain], [Likely], [Guessing]. Competitor prices were read on their own pages on 2026-12-30.*
+*Written 2026-12-30 from the owner's monetization research (a privacy-first memory for AI tools: free tier limited by retrievals, a subscription that keeps monitoring going, monitoring stops when it lapses). **The owner accepted it on 2026-12-31**; nothing of it is built, and the open decisions at the end are still open. What to sell first is argued again in `PAID_USE_CASE.md`. It replaces the price table in `REVENUE_PLAN.md`; the 90-day test there stays, updated below. Tags: [Certain], [Likely], [Guessing]. Competitor prices were read on their own pages on 2026-12-30.*
 
 ## The uncomfortable part
 

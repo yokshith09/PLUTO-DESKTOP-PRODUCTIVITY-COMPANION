@@ -36,8 +36,11 @@ mod tracking;
 mod tray;
 mod typing;
 mod updates;
+mod vault;
+mod vault_os;
 mod volume;
 mod window_policy;
+mod workspace;
 mod xlsx;
 
 use std::sync::Arc;
@@ -215,6 +218,36 @@ pub fn run() {
             devwatch::project_path_pick,
             devwatch::project_path_open,
             launch::launch_set_run,
+            vault::vault_status,
+            vault::vault_lock_minutes,
+            vault::vault_create,
+            vault::vault_unlock,
+            vault::vault_lock,
+            vault::vault_password,
+            vault::vault_restore,
+            vault::vault_erase,
+            vault::vault_reveal,
+            vault::vault_copy,
+            vault::credential_list,
+            vault::credential_save,
+            vault::credential_delete,
+            vault::env_scan,
+            vault::env_import,
+            vault::env_example,
+            vault::env_plan,
+            vault::env_write,
+            workspace::setup_get,
+            workspace::setup_add,
+            workspace::setup_step_update,
+            workspace::setup_step_done,
+            workspace::setup_step_move,
+            workspace::setup_step_delete,
+            workspace::setup_tool_remove,
+            workspace::setup_tool_choices,
+            workspace::setup_suggest,
+            workspace::setup_check,
+            workspace::setup_project_rename,
+            workspace::setup_project_forget,
             calendar::calendar_events,
             calendar::calendar_check,
             resources::system_resources,
@@ -531,6 +564,9 @@ pub fn run() {
             app.manage(awake::KeepAwake::default());
             app.manage(gamemode::GameMode::default());
             app.manage(clipboard::Clipboard::default());
+            let vault_home = vault::VaultHome::new(&data_dir, clock.clone());
+            app.manage(vault_home.clone());
+            vault::start(app.handle().clone(), vault_home, clock.clone());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.

@@ -254,6 +254,8 @@ fn import_in(tx: &Transaction, doc: &Value) -> Result<BTreeMap<String, u64>> {
         }
         counts.insert(table.clone(), rows.len() as u64);
     }
+    // An export holds the names of credentials, never their values: none of them has one here.
+    tx.execute("UPDATE credentials SET changed_at = NULL", [])?;
     let broken: i64 = tx.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| {
         r.get(0)
     })?;

@@ -6,11 +6,12 @@ use super::migrate::{self, validate_chain, Migration, MIGRATIONS};
 use super::*;
 use crate::error::ErrorCode;
 
-const EXPECTED_TABLES: [&str; 34] = [
+const EXPECTED_TABLES: [&str; 37] = [
     "app_sessions",
     "classes",
     "course_dates",
     "courses",
+    "credentials",
     "daily_logs",
     "diary_entries",
     "diary_meta",
@@ -30,6 +31,8 @@ const EXPECTED_TABLES: [&str; 34] = [
     "points",
     "reminders",
     "settings",
+    "setup_steps",
+    "setup_tools",
     "subtopics",
     "task_course",
     "task_days",
@@ -65,7 +68,7 @@ fn migrated_memory() -> Connection {
 fn a_fresh_database_is_created_at_the_latest_version_with_exactly_the_schema_tables() {
     let dir = tempfile::tempdir().unwrap();
     let conn = open_and_migrate(&dir.path().join("pluto.db")).unwrap();
-    assert_eq!(migrate::user_version(&conn).unwrap(), 14);
+    assert_eq!(migrate::user_version(&conn).unwrap(), 15);
     assert_eq!(
         tables(&conn),
         EXPECTED_TABLES,
@@ -97,7 +100,7 @@ fn reopening_an_up_to_date_database_changes_nothing_and_writes_no_backup() {
     let path = dir.path().join("pluto.db");
     drop(open_and_migrate(&path).unwrap());
     let conn = open_and_migrate(&path).unwrap();
-    assert_eq!(migrate::user_version(&conn).unwrap(), 14);
+    assert_eq!(migrate::user_version(&conn).unwrap(), 15);
     assert!(migrate::latest_backup(&path).is_none());
 }
 
@@ -501,7 +504,7 @@ fn migration_2_adds_the_bin_column_and_keeps_existing_notes_live() {
         .unwrap();
     }
     let conn = open_and_migrate(&path).unwrap();
-    assert_eq!(migrate::user_version(&conn).unwrap(), 14);
+    assert_eq!(migrate::user_version(&conn).unwrap(), 15);
     let deleted: Option<i64> = conn
         .query_row("SELECT deleted_at FROM notes WHERE id = 'n1'", [], |r| {
             r.get(0)
@@ -533,7 +536,7 @@ fn migration_3_adds_usage_tables_that_enforce_their_checks() {
         migrate::migrate(&mut conn, &MIGRATIONS[..2]).unwrap();
     }
     let conn = open_and_migrate(&path).unwrap();
-    assert_eq!(migrate::user_version(&conn).unwrap(), 14);
+    assert_eq!(migrate::user_version(&conn).unwrap(), 15);
     assert!(migrate::latest_backup(&path).is_some(), "backed up first");
 
     exec(&conn, "INSERT INTO app_sessions (id, app, category, is_browser, started_at, ended_at) VALUES ('a', 'VS Code', 'Coding', 0, 1, 5)").unwrap();
@@ -592,7 +595,7 @@ fn migration_4_adds_task_links_days_ticks_and_stars_that_enforce_their_checks() 
         exec(&conn, "INSERT INTO tasks (id, title, created_at, updated_at) VALUES ('old', 'Before 004', 1, 1)").unwrap();
     }
     let conn = open_and_migrate(&path).unwrap();
-    assert_eq!(migrate::user_version(&conn).unwrap(), 14);
+    assert_eq!(migrate::user_version(&conn).unwrap(), 15);
     let (starred, rule): (i64, Option<String>) = conn
         .query_row(
             "SELECT starred, repeat_rule FROM tasks WHERE id = 'old'",
@@ -700,4 +703,63 @@ fn migration_7_adds_note_projects_and_task_reminders_that_enforce_their_checks()
     assert_eq!((lead, sound), (0, 1), "old reminders: no lead, sound on");
     assert!(exec(&conn, "INSERT INTO reminders (id, title, remind_at, created_at, lead_min) VALUES ('s', 'x', 5, 1, 2000)").is_err());
     assert!(exec(&conn, "INSERT INTO reminders (id, title, remind_at, created_at, sound) VALUES ('u', 'x', 5, 1, 2)").is_err());
+}
+
+#[test]
+fn migration_15_adds_the_developer_workspace_and_has_no_place_for_a_secret() {
+    let conn = migrated_memory();
+    let step = |id: &str, command: &str| {
+        conn.execute(
+            "INSERT INTO setup_steps (id, project, text, command, position, created_at) VALUES (?1, 'P', 'Install', ?2, 1, 1)",
+            [id, command],
+        )
+    };
+    step("1", "pnpm install").unwrap();
+    assert!(step("2", "echo hi\nrm -rf ~").is_err(), "one line only");
+    assert!(step("3", "").is_err());
+    exec(
+        &conn,
+        "INSERT INTO setup_tools (project, tool, created_at) VALUES ('P', 'node', 1)",
+    )
+    .unwrap();
+    assert!(exec(
+        &conn,
+        "INSERT INTO setup_tools (project, tool, created_at) VALUES ('P', 'node', 1)"
+    )
+    .is_err());
+
+    exec(
+        &conn,
+        "INSERT INTO reminders (id, title, remind_at, created_at) VALUES ('r', 't', 1, 1)",
+    )
+    .unwrap();
+    exec(&conn, "INSERT INTO credentials (id, project, name, rotate_by, reminder_id, created_at) VALUES ('c', 'P', 'API_KEY', '2027-01-31', 'r', 1)").unwrap();
+    assert!(exec(&conn, "INSERT INTO credentials (id, project, name, created_at) VALUES ('d', 'P', 'API_KEY', 1)").is_err(), "one per name");
+    assert!(exec(&conn, "UPDATE credentials SET rotate_by = 'soon'").is_err());
+    exec(&conn, "DELETE FROM reminders").unwrap();
+    let reminder: Option<String> = conn
+        .query_row("SELECT reminder_id FROM credentials", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(reminder, None);
+
+    // Values live only in vault.bin: a new column here must be thought about.
+    let columns: Vec<String> = conn
+        .prepare("SELECT name FROM pragma_table_info('credentials')")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(
+        columns,
+        [
+            "id",
+            "project",
+            "name",
+            "changed_at",
+            "rotate_by",
+            "reminder_id",
+            "created_at"
+        ]
+    );
 }

@@ -1,6 +1,8 @@
 # Pluto roadmap, December 2026 (owner's list of 2026-12-12, revised the same day)
 
-Nothing here is built yet. Versions are not fixed: **no release or version bump without the owner's
+**2027-01-01: P5c, Time analytics and P5e are built (Unverified on a real PC; updates are off until the
+owner makes the key, `UPDATES.md`). P9 is planned in `ONLINE_PLAN.md`. P6, P7 and P8 are on hold.**
+The rest is not built. Versions are not fixed: **no release or version bump without the owner's
 yes** (CLAUDE.md).
 
 **Order:** P5c Updates and reliability → Time analytics → P5e Developer workspace (with the

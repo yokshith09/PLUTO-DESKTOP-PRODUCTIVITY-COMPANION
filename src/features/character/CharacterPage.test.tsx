@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ipc, type PetPack } from "@/ipc";
+import { ipc, type PetPack, type PetSpecial } from "@/ipc";
 import { CharacterPage } from "./CharacterPage";
 
 window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
@@ -96,7 +96,7 @@ describe("Character page preview (F1/F2)", () => {
 
   it("Watch plays the character's own frames when the pack has them, again on every press", async () => {
     vi.spyOn(ipc, "petsSpecial").mockResolvedValue("data:image/webp;base64,BB==");
-    renderPage([{ ...pounce, special: { ...pounce.special, strip: true } }]);
+    renderPage([{ ...pounce, special: { ...(pounce.special as PetSpecial), strip: true } }]);
     fireEvent.click(await screen.findByRole("button", { name: "Preview Fox" }));
     await waitFor(() => expect(ipc.petsSpecial).toHaveBeenCalledWith("fox"));
     await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Watch" })); expect(screen.getByRole("img", { name: "Fox (Pounce)" }).getAttribute("data-row")).toBe("special"); });

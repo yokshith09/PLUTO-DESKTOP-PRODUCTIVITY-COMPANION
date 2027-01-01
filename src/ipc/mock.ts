@@ -4,6 +4,7 @@ import { repeatDays, taskOccurs } from "../lib/repeat";
 import { remainingMs, workedMs } from "../lib/focus";
 import { makeSyllabus } from "./mockSyllabus";
 import { makeClasses } from "./mockClasses";
+import { makeWorkspace } from "./mockWorkspace";
 import type { UpdateStatus } from "./types";
 import type {
   AppUsage, DomainUsage, TimeRange, UsageDay, UsagePart, UsageSpan, UsageSummary, PetPack,
@@ -58,6 +59,7 @@ export function createMock() {
   const exams: { id: string; course_id: string | null; title: string; on_date: string; at_time?: string; place?: string }[] = [];
   const syllabus = makeSyllabus(courses, exams, fail, () => `s${++seq}`);
   const timetable = makeClasses(courses, fail, () => `k${++seq}`, (name) => { const c = { id: `c${++seq}`, name }; courses.push(c); return c; });
+  const workspace = makeWorkspace(fail, () => `w${++seq}`);
   const taskCourse = new Map<string, string>();
   const noteCourse = new Map<string, string>();
   const L = (...ids: string[]) => labels.filter((l) => ids.includes(l.id));
@@ -759,6 +761,7 @@ export function createMock() {
       for (let j = exams.length - 1; j >= 0; j--) if (exams[j]?.course_id === a.id) exams.splice(j, 1);
       return null;
     },
+    ...workspace.handlers,
     classes_list: () => timetable.classes_list(),
     class_add: (a) => timetable.class_add(a),
     class_update: (a) => timetable.class_update(a),
@@ -1027,6 +1030,7 @@ export function createMock() {
     data_delete_all: (a) => {
       if (a.confirm !== "DELETE") fail("VALIDATION", "Type DELETE to confirm.");
       notes.length = 0; bin.length = 0; tasks.length = 0; reminders.length = 0; labels.length = 0; workUpdates.length = 0; taskEvents.clear(); meetings.length = 0;
+      workspace.clear();
       // Like the core: preferences and settings go too (so the welcome screen shows again). The
       // core's defaults have app tracking off; the demo turns it on.
       prefs.clear();

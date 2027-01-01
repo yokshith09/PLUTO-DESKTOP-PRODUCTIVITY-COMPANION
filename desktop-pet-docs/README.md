@@ -16,8 +16,14 @@ Event-driven (no polling) · Idle CPU <1% · RAM <100 MB · Local-first SQLite �
 ```
 desktop-pet-docs/
 ├── MASTER_PLAN.md            ← START HERE: phases, milestones, every feature with "done when"
+├── OWNER_LIST_2026-12-31.md  ← the owner's last list, each item with its state
 ├── FEATURE_STATUS.md         ← every feature: built, partly, not started, on hold (newest)
-├── BUSINESS_MODEL.md         ← memory and Pro: free, paid, prices, tests (proposal)
+├── PAID_USE_CASE.md          ← what people already pay for near Pluto, and a three-week test
+├── UPDATES.md                ← automatic updates, and the key only the owner can make
+├── MICROSOFT_STORE.md        ← can Pluto be in the Store: yes, after changes
+├── ONLINE_PLAN.md            ← P9: friends, groups, sharing; what the server would keep
+├── VAULT_THREAT_MODEL.md     ← what the key vault protects, and what it can't
+├── BUSINESS_MODEL.md         ← memory and Pro: free, paid, prices, tests (accepted 2026-12-31)
 ├── MCP_PLAN.md               ← P4 in full: MCP server, tools, safeguards, hooks, tests, open questions
 ├── PROJECT_STATUS.md         ← what is built, tested, unverified (evidence)
 ├── DECISIONS.md              ← every owner decision, dated

@@ -33,6 +33,17 @@ pub struct ClipList {
     pub items: Vec<Clip>,
 }
 
+/// Marks on a copy that say "don't keep this". Pluto's own history skips copies that carry one
+/// ([`os::read`]), and the vault puts all of them on its copies (`vault_os.rs`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const SECRET_MARKS: [&str; 2] = [
+    "ExcludeClipboardContentFromMonitorProcessing",
+    "Clipboard Viewer Ignore",
+];
+/// Windows' own history (Win+V) and its cloud clipboard skip a copy whose mark holds 0.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const HISTORY_MARKS: [&str; 2] = ["CanIncludeInClipboardHistory", "CanUploadToCloudClipboard"];
+
 /// Newest first, no repeats (copying again moves it to the top), at most `KEEP`.
 #[derive(Default)]
 pub struct History {
@@ -151,7 +162,7 @@ pub fn start(app: AppHandle, settings: Arc<SettingsService>) {
 }
 
 #[cfg(windows)]
-mod os {
+pub(crate) mod os {
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
@@ -162,7 +173,7 @@ mod os {
     };
     const CF_UNICODETEXT: u32 = 13;
 
-    fn format(name: &str) -> u32 {
+    pub fn format(name: &str) -> u32 {
         let w: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
         // SAFETY: a NUL-terminated wide string that outlives the call.
         unsafe { RegisterClipboardFormatW(w.as_ptr()) }
@@ -182,15 +193,12 @@ mod os {
                 return None;
             }
             let text = (|| {
-                for secret in [
-                    "ExcludeClipboardContentFromMonitorProcessing",
-                    "Clipboard Viewer Ignore",
-                ] {
+                for secret in super::SECRET_MARKS {
                     if IsClipboardFormatAvailable(format(secret)) != 0 {
                         return None;
                     }
                 }
-                let allow = format("CanIncludeInClipboardHistory");
+                let allow = format(super::HISTORY_MARKS[0]);
                 if IsClipboardFormatAvailable(allow) != 0 {
                     let h = GetClipboardData(allow);
                     let p = GlobalLock(h).cast::<u32>();

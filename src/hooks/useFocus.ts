@@ -32,6 +32,8 @@ export function useFocus() {
   const run = async <T,>(p: Promise<T>) => {
     try {
       const r = await p;
+      // Pressed while the first read is still on its way: a refresh would join that read and miss this change.
+      await qc.cancelQueries({ queryKey: FOCUS_KEY });
       await qc.invalidateQueries({ queryKey: FOCUS_KEY });
       return r;
     } catch (e) {
@@ -66,6 +68,8 @@ export function useFocusLength() {
   });
   const set = async (m: number) => {
     const v = clampFocus(m);
+    // A read that started before this must not put the old length back.
+    await qc.cancelQueries({ queryKey: LENGTH_KEY });
     qc.setQueryData(LENGTH_KEY, v);
     await ipc.prefsSet("ui.focus_minutes", v);
   };

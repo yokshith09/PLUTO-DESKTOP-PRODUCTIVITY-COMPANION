@@ -409,6 +409,7 @@ describe("Notes screen (against the in-memory shell)", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete all…" }));
     const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Your vault is deleted too");
     const confirm = within(dialog).getByRole("button", { name: "Delete everything" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     await user.type(within(dialog).getByRole("textbox", { name: "Type DELETE to confirm" }), "delete");

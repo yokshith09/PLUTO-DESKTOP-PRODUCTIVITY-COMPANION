@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { errorMessage, ipc, type RetentionRules } from "@/ipc";
@@ -33,9 +33,8 @@ export function AutoDeleteSettings({ bare = false }: { bare?: boolean } = {}) {
     if (c) notify.info("Auto-delete is on", { description: previewText(c).replace(" will be deleted", " deleted").replace(" will move", " moved") });
   };
 
-  const Wrap = ({ children }: { children: React.ReactNode }) => (bare ? <Fragment>{children}</Fragment> : <Section title="Auto-delete">{children}</Section>);
-  return (
-    <Wrap>
+  const rows = (
+    <>
       <Row label="App and website time" hint="Delete time history older than this. Notes, meetings, reminders and open tasks are never touched.">
         <select aria-label="Delete time history after" className={select} value={rules.time_days} onChange={(e) => void change({ ...rules, time_days: Number(e.target.value) })}>
           {AGES.map((a) => <option key={a.days} value={a.days}>{a.label}</option>)}
@@ -56,6 +55,7 @@ export function AutoDeleteSettings({ bare = false }: { bare?: boolean } = {}) {
           </div>
         </DialogContent>
       </Dialog>
-    </Wrap>
+    </>
   );
+  return bare ? rows : <Section title="Auto-delete">{rows}</Section>;
 }

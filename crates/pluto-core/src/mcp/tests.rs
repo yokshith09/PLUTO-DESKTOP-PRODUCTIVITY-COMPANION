@@ -1745,3 +1745,29 @@ mod approvals {
         );
     }
 }
+
+/// Everything an assistant can get out of Pluto: the tool list, and the answer of every tool
+/// called with arguments that find as much as possible. Used by the vault's canary test.
+pub(crate) async fn all_an_assistant_can_see(data: read::Data, project: &str) -> String {
+    let host = FakeHost {
+        data: Some(data),
+        ..FakeHost::default()
+    };
+    let (client, host) = connect_to(host, newest()).await;
+    let tools = client.list_all_tools().await.unwrap();
+    let mut seen = serde_json::to_string(&tools).unwrap();
+    for tool in tools {
+        for args in [
+            json!({}),
+            json!({"query": "", "project": project, "title": "x", "message": "x", "from": "2026-01-01", "to": "2027-12-31", "date": "2026-10-03", "id": "x"}),
+            json!({"query": "TOKEN"}),
+        ] {
+            let Value::Object(args) = args else { continue };
+            let params = CallToolRequestParams::new(tool.name.clone()).with_arguments(args);
+            let answer = client.call_tool(params).await;
+            seen.push_str(&format!("{answer:?}"));
+        }
+    }
+    seen.push_str(&format!("{:?}", host.recorded.lock().unwrap()));
+    seen
+}

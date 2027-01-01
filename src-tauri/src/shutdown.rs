@@ -26,7 +26,7 @@ use pluto_core::shutdown::{self, Closed, Shutdown};
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_window_state::AppHandleExt;
 
-use crate::{logs, sites, tracking, window_state_flags, Core};
+use crate::{logs, sites, tracking, vault, window_state_flags, Core};
 
 static SHUTDOWN: Shutdown = Shutdown::new();
 
@@ -40,6 +40,11 @@ pub fn begun() -> bool {
 pub fn run<R: Runtime>(app: &AppHandle<R>) {
     SHUTDOWN.run(|| {
         let began = std::time::Instant::now();
+        // The vault's key and a copied value don't outlive Pluto. This also waits for a value
+        // that is being saved.
+        if let Some(home) = app.try_state::<vault::Home>() {
+            home.lock();
+        }
         let _ = app.save_window_state(window_state_flags());
         let Some(core) = app.try_state::<Core>() else {
             return; // closed before it had finished starting

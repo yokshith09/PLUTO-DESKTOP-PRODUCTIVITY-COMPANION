@@ -20,6 +20,7 @@ import type {
   TimetableClass, ClassInput, ClassPreview, Course, CourseCard, CourseDetail, CourseLinks, SyllabusEdit, DayInfo, DiaryEntry, DiaryHit, DiaryStatus, Exam, WeeklyReport, AssistantCall, BinMeeting,
 } from "./types";
 import type { Settings, SettingsKey } from "./settings";
+import { workspaceIpc } from "./workspace";
 
 /** One settings file an assistant reads (Claude Code and the Claude app are two places of one assistant). */
 export type AssistantPlace = { label: string; path: string; installed: boolean; connected: boolean; manual: string };
@@ -275,4 +276,5 @@ export const ipc = {
   notificationTest: () => call<null>("notification_test"),
   notificationSettingsOpen: () => call<null>("notification_settings_open"),
   taskTransition: (id: string, to: TaskStatus) => call<Task>("task_transition", { id, to }),
+  ...workspaceIpc,
 };

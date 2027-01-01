@@ -17,6 +17,9 @@ import { errorMessage, ipc, type ChatEvent, type GitEvent, type NoteSummary, typ
 import { notify } from "@/lib/notify";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { SetupPanel } from "@/features/workspace/SetupPanel";
+import { VaultButton } from "@/features/workspace/VaultButton";
+import { VaultPage } from "@/features/workspace/VaultPage";
 import { planRename, summarize } from "./summary";
 import { ALL_TABS, TEMPLATES, TEMPLATE_IDS, activity, ensure, forget, linkKind, linksLabel, nameFor, renameSpace, samePath, setFolder, shortName, spaceOf, tabsOf, toggleTab, unlinkedRepos, withTemplate, type Space, type Spaces, type TabId, type TemplateId } from "./spaces";
 import { HoursPanel } from "./HoursPanel";
@@ -65,6 +68,7 @@ export function ProjectsPage() {
   const [adding, setAdding] = useState(false);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const [openNote, setOpenNote] = useState<string | null>(null);
+  const [vault, setVault] = useState(false);
   const current = projects.find((p) => p.name === chosen) ?? null;
 
   const open = (name: string) => { setChosen(name); setTab("overview"); };
@@ -88,6 +92,9 @@ export function ProjectsPage() {
     if (!plan.ok) return;
     const name = to.trim().slice(0, 100);
     try {
+      // First: it is the one step that can be refused, and nothing has changed yet.
+      await ipc.setupProjectRename(from, name);
+      await qc.invalidateQueries({ queryKey: ["vault"] });
       for (const id of plan.taskIds) {
         const row = tasks.find((r) => r.task.id === id);
         if (row) await ipc.taskUpdate(id, { ...toEdit(row.task), project: name });
@@ -113,6 +120,8 @@ export function ProjectsPage() {
           tab={tab} setTab={setTab} onBack={() => setChosen(null)} onRename={(to) => void rename(current.name, to)}
           onRemoved={() => setChosen(null)} onOpenTask={setOpenTask} onOpenNote={setOpenNote}
         />
+      ) : vault ? (
+        <VaultPage projects={projects.map((p) => p.name)} onBack={() => setVault(false)} />
       ) : (
         <>
           <PageHeader
@@ -124,6 +133,7 @@ export function ProjectsPage() {
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
                   <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects" aria-label="Search projects" className="h-9 w-56 pl-8" />
                 </label>
+                <VaultButton onOpen={() => setVault(true)} />
                 <Button onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus />New project</Button>
               </div>
             }
@@ -222,7 +232,7 @@ function NewProject({ onCreate, onCancel }: { onCreate: (name: string, template:
   const [name, setName] = useState("");
   const [template, setTemplate] = useState<TemplateId>("developer");
   const tabs = TEMPLATES[template];
-  const labels: Record<TabId, string> = { overview: "Overview", tasks: "Tasks", notes: "Notes", links: tabs.links, activity: "Activity", hours: "Hours" };
+  const labels: Record<TabId, string> = { overview: "Overview", tasks: "Tasks", notes: "Notes", links: tabs.links, setup: "Setup", activity: "Activity", hours: "Hours" };
   return (
     <form aria-label="New project" className="space-y-4 rounded-xl border bg-card p-5" onSubmit={(e) => { e.preventDefault(); onCreate(name, template); }}>
       <div>
@@ -306,7 +316,7 @@ function ProjectSpace({ project, space, spaces, save, events, chats, tab, setTab
     </form>
   );
   const seeAll = (to: Tab) => <Button size="sm" variant="ghost" className="h-7 text-[12px] text-muted-foreground" onClick={() => setTab(to)}>See all<ChevronRight className="size-3.5" /></Button>;
-  const LABELS: Record<Tab, [string, number | null]> = { overview: ["Overview", null], tasks: ["Tasks", project.open], notes: ["Notes", project.notes.length], links: [linksLabel(space), space.links.length], activity: ["Activity", null], hours: ["Hours", null] };
+  const LABELS: Record<Tab, [string, number | null]> = { overview: ["Overview", null], tasks: ["Tasks", project.open], notes: ["Notes", project.notes.length], links: [linksLabel(space), space.links.length], setup: ["Setup", null], activity: ["Activity", null], hours: ["Hours", null] };
   const shown = tabsOf(space);
   const TABS: [Tab, string, number | null][] = shown.map((id) => [id, LABELS[id][0], LABELS[id][1]]);
   // A tab that was just hidden cannot stay open.
@@ -346,7 +356,7 @@ function ProjectSpace({ project, space, spaces, save, events, chats, tab, setTab
               {project.tasks.length === 0 && project.notes.length === 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => void save(forget(spaces, project.name)).then(onRemoved)} className="text-destructive"><Trash2 />Remove project</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void save(forget(spaces, project.name)).then(() => ipc.setupProjectForget(project.name)).then(onRemoved)} className="text-destructive"><Trash2 />Remove project</DropdownMenuItem>
                 </>
               )}
             </DropdownMenuContent>
@@ -441,6 +451,7 @@ function ProjectSpace({ project, space, spaces, save, events, chats, tab, setTab
         </Tile>
       )}
       {tab === "links" && <LinksPanel space={space} spaces={spaces} save={save} />}
+      {tab === "setup" && <SetupPanel project={project.name} folder={space.folder} />}
       {tab === "activity" && <ActivityPanel space={space} tasks={project.tasks} notes={project.notes} />}
       {tab === "hours" && <HoursPanel project={project.name} space={space} next={stats.next} />}
     </section>

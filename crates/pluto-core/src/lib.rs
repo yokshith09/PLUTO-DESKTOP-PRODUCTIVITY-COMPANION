@@ -46,6 +46,8 @@ pub mod tasks;
 pub mod updates;
 pub mod usage;
 pub mod usage_collector;
+pub mod vault;
+pub mod workspace;
 
 /// The version of the core, taken from the workspace package version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

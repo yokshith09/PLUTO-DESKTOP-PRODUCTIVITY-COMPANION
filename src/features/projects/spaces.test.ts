@@ -98,13 +98,13 @@ describe("project templates (FR-113, U-7)", () => {
   it("tabs can be hidden and shown again later; Overview stays; the choice survives a reload", () => {
     let s = withTemplate(EMPTY_SPACES, "App", "developer");
     s = toggleTab(s, "App", "activity");
-    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "hours"]);
+    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "setup", "hours"]);
     expect(toggleTab(s, "App", "overview")).toBe(s);
     s = toggleTab(s, "App", "activity");
-    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "hours", "activity"]);
+    expect(tabsOf(spaceOf(s, "App"))).toEqual(["overview", "tasks", "notes", "links", "setup", "hours", "activity"]);
     s = toggleTab(s, "App", "notes");
     const again = cleanSpaces(JSON.parse(JSON.stringify(s)));
-    expect(tabsOf(spaceOf(again, "App"))).toEqual(["overview", "tasks", "links", "activity", "hours"]);
+    expect(tabsOf(spaceOf(again, "App"))).toEqual(["overview", "tasks", "links", "setup", "activity", "hours"]);
     expect(spaceOf(again, "App").template).toBe("developer");
   });
 

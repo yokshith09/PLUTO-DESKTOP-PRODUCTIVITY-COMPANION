@@ -58,8 +58,8 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-10 | Group Project Tracker and team leaderboards | Productivity | Blocked | FM-10 | XL | Blocked: backend (U-new-3), privacy of ranking |
 | FR-11 | Student Project Organizer | Student & developer | Planned | FM-3 | M | none |
 | FR-12 | Study Companion | Student & developer | Planned | FM-5 | L | Depends on U12 |
-| FR-13 | Credential vault with values (owner 2026-12-12, replaces the keys-file design of 2026-11-02): values encrypted (XChaCha20-Poly1305) in a separate `vault.bin`, never in `pluto.db`; vault key in Windows Credential Manager / macOS Keychain; optional password (Argon2id); auto-lock; reveal/copy only from the main window; clipboard cleared after 30 s; canary tests | Developer | Planned (P5e) | M-VAULT | L | Threat model (TR-08); a Mac for Keychain |
-| FR-14 | Project Setup Assistant | Student & developer | Planned | FM-3 | M | none |
+| FR-13 | Credential vault with values (owner 2026-12-12, replaces the keys-file design of 2026-11-02): values encrypted (XChaCha20-Poly1305) in a separate `vault.bin`, never in `pluto.db`; vault key in Windows Credential Manager / macOS Keychain; optional password (Argon2id); auto-lock; reveal/copy only from the main window; clipboard cleared after 30 s; canary tests | Developer | Built (P5e), Unverified | M-VAULT | L | Threat model (TR-08); a Mac for Keychain |
+| FR-14 | Project Setup Assistant | Student & developer | Built (P5e), Unverified | FM-3 | M | none |
 | FR-15 | Presentation Practice Companion | Student & developer | Planned | FM-5 | L | Voice stack open (M9) |
 | FR-16 | Coding Error Translator | Student & developer | Held until AI (owner 2026-12-12) | FM-5 | M | Depends on U12 |
 | FR-17 | QR Code Scanner (image, camera, screen) | Utilities | Parked (2026-12-12): recommend dropping; owner to decide | FM-7 | L | Camera/screen permission policy |
@@ -72,7 +72,7 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-24 | Correct separation of website and app activity | Utilities | Unverified | FM-1 | S | none |
 | FR-25 | Time tab layout fix | Utilities | Planned | FM-1 | S | Needs owner screenshot of the defect |
 | FR-26 | Tab Tantrum, Project Spaces and Focus in full-screen scenarios | Utilities | Planned P4.5 FS-1 (owner 2026-11-02) | FM-4 | L | Open: U-new-8 |
-| FR-27 | Clean shutdown/restart and state preservation | Utilities | Partial; planned first in P5c | M-UPD | M | none |
+| FR-27 | Clean shutdown/restart and state preservation | Utilities | Built (P5c), Unverified | M-UPD | M | none |
 | FR-28 | Local AI via Ollama | AI | Planned | FM-5 | L | Blocked: U12 |
 | FR-29 | Optional cloud fallback with cost-aware routing | AI | Blocked | FM-11 | L | Blocked: owner + secrets (FR-13) |
 | FR-30 | Computer-Use Assistant (permissions, approved actions, verification) | AI | Blocked | FM-12 | XL | Blocked: safety design + owner approval |
@@ -80,8 +80,8 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-32 | Transparent telemetry (consent, opt-out, retention) | Community | Planned (owner 2026-11-02 allows sending; needs the P9 backend) | FM-9 | L | Blocked: backend; legal |
 | FR-33 | Abuse and duplicate prevention | Community | Blocked | FM-10 | L | Blocked: backend |
 | FR-34 | Product website and downloads | Distribution | Planned | FM-9 | M | Blocked: product name (undecided) |
-| FR-35 | In-app announcements and release notes | Distribution | Planned (P5c) | M-UPD | M | none |
-| FR-36 | Secure auto-update (integrity, recovery, rollback) | Distribution | Planned (P5c; 2026-12-12: the Tauri updater uses its own update key, so it does not need the code-signing certificate) | M-UPD | L | Owner creates the updater key pair |
+| FR-35 | In-app announcements and release notes | Distribution | Built (P5c), Unverified | M-UPD | M | none |
+| FR-36 | Secure auto-update (integrity, recovery, rollback) | Distribution | Built (P5c), off until the owner's key (`UPDATES.md`), Unverified | M-UPD | L | Owner creates the updater key pair |
 | FR-37 | Keyboard-shortcut master switch (off by default; users enable) | Utilities | Planned | FM-1 | S | Open: D-SHORTCUT-DEFAULT (owner-stated: off) |
 | FR-38 | Meetings redesign (flow the owner finds confusing) | Utilities | Planned (deferred, later phase) | FM-13 (new, deferred) | M | Blocked: D-MEETINGS (owner will define; ask next time) |
 | FR-39 | Personalised 2D character system: built-in characters, sprite/package format, optional personal character | Companion | Research done; detailed specs CH-01…CH-08 in docs/character/CHARACTER_FEATURE_SPECS.md (Planned); build not started | FM-8 | XL | Open: D-GEN, D-UPLOAD, D-FORMAT, D-SIZE, D-RIVE, D-LICENCE, D-CHARS (see docs/archive/CHARACTER_PIPELINE_RESEARCH.md) |
@@ -91,11 +91,11 @@ Legend: **Requested** = in the owner's list; **Technical requirement (TR)** = de
 | FR-43 | Pop-ups above the pet fixed (owner reversed: they stay, emotes too) | Companion | Planned | FM-V2 | S | Q2 answered |
 | FR-44 | Time tiles resizable and filled | Time | Planned (extends FR-22) | FM-V2 | M | — |
 | FR-114 | Routine tracker: day-to-day progress, routines followed, performance (owner 2026-11-02) | Productivity | Planned (U-8) | UI polish | M | Preview first |
-| FR-115 | Rich Time analytics (Time tab only): explainable views (sentence summary, day timeline, focus explained, heatmap, compared with usual, categories, definitions) (owner 2026-12-12) | Time | Planned (after P5c) | M-TIME | L | Owner signs off the view list |
+| FR-115 | Rich Time analytics (Time tab only): explainable views (sentence summary, day timeline, focus explained, heatmap, compared with usual, categories, definitions) (owner 2026-12-12) | Time | Built, Unverified | M-TIME | L | Owner signs off the view list |
 | FR-116 | Adaptive tile layout | Dashboard | Removed by the owner (2026-12-12) | — | — | — |
 | FR-117 | Responsive minimise | Dashboard | Removed by the owner (2026-12-12) | — | — | — |
-| FR-118 | Environment templates: variable names per project, `.env.example`, warning when a name has no stored value | Developer | Planned (P5e) | M-DEV1 | M | none |
-| FR-119 | Credential rotation reminders from a rotate-by date per credential | Developer | Planned (P5e) | M-DEV2 | S | FR-13 |
+| FR-118 | Environment templates: variable names per project, `.env.example`, warning when a name has no stored value | Developer | Built (P5e), Unverified | M-DEV1 | M | none |
+| FR-119 | Credential rotation reminders from a rotate-by date per credential | Developer | Built (P5e), Unverified | M-DEV2 | S | FR-13 |
 | FR-120 | OS keychain storage | Developer | Merged into FR-13 (2026-12-12) | — | — | — |
 | FR-121 | GitHub notifications | Developer | Removed by the owner (2026-12-12) | — | — | — |
 | FR-122 | Character unlocks through referrals: today's five characters stay free; only new characters unlock | Community | In progress: server built and tested, not deployed; app part not started | M-ONLINE | M | The nine approved characters (collection 1), later collection 2; 2 friends = 1 character |
