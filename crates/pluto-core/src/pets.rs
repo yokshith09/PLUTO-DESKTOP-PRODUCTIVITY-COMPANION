@@ -602,7 +602,14 @@ mod tests {
         let src = t.path().join("fox");
         pack(&src, "fox", &webp(1536, 1872));
         fs::write(src.join("pluto.json"), SPECIAL_JSON).unwrap();
-        let strip = |dir: &Path| check(dir, PetSource::Pluto).unwrap().0.special.unwrap().strip;
+        let strip = |dir: &Path| {
+            check(dir, PetSource::Pluto)
+                .unwrap()
+                .0
+                .special
+                .unwrap()
+                .strip
+        };
         // pluto.json claims frames that are not there, or are the wrong size: the pose is played.
         assert!(!strip(&src));
         fs::write(src.join(SPECIAL_FILE), webp(1536, 416)).unwrap();
