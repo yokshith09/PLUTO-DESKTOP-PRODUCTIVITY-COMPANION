@@ -6,15 +6,32 @@
 /// The SDDL text for "this user and SYSTEM, full access; nobody else".
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn sddl_for(user_sid: &str) -> Option<String> {
+    sddl_with(user_sid, "GA")
+}
+
+/// The same for a file. Files have their own name for "full access".
+#[cfg_attr(not(windows), allow(dead_code))]
+fn file_sddl_for(user_sid: &str) -> Option<String> {
+    sddl_with(user_sid, "FA")
+}
+
+fn sddl_with(user_sid: &str, all: &str) -> Option<String> {
     let ok = user_sid.starts_with("S-1-")
         && user_sid[4..]
             .chars()
             .all(|c| c.is_ascii_digit() || c == '-');
-    ok.then(|| format!("D:P(A;;GA;;;{user_sid})(A;;GA;;;SY)"))
+    ok.then(|| format!("D:P(A;;{all};;;{user_sid})(A;;{all};;;SY)"))
+}
+
+/// Make a file readable by this user only (and the system). Used for a `.env` Pluto writes.
+/// On Unix the file is created that way already.
+#[cfg(not(windows))]
+pub fn only_me(_file: &std::path::Path) -> std::io::Result<()> {
+    Ok(())
 }
 
 #[cfg(windows)]
-pub use win::PipeSecurity;
+pub use win::{only_me, PipeSecurity};
 
 #[cfg(windows)]
 mod win {
@@ -24,8 +41,8 @@ mod win {
         SDDL_REVISION_1,
     };
     use windows_sys::Win32::Security::{
-        GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
-        TOKEN_USER,
+        GetTokenInformation, SetFileSecurityW, TokenUser, DACL_SECURITY_INFORMATION,
+        PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER,
     };
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -42,24 +59,7 @@ mod win {
     impl PipeSecurity {
         /// For the user Pluto runs as; `None` if Windows won't say who that is.
         pub fn current_user() -> Option<Self> {
-            let sid = user_sid()?;
-            let sddl: Vec<u16> = super::sddl_for(&sid)?
-                .encode_utf16()
-                .chain(std::iter::once(0))
-                .collect();
-            let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
-            // SAFETY: NUL-terminated input; Windows allocates the output, freed in Drop.
-            let ok = unsafe {
-                ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                    sddl.as_ptr(),
-                    SDDL_REVISION_1,
-                    &mut descriptor,
-                    std::ptr::null_mut(),
-                )
-            };
-            if ok == 0 || descriptor.is_null() {
-                return None;
-            }
+            let descriptor = parse(&super::sddl_for(&user_sid()?)?)?;
             Some(Self {
                 descriptor,
                 attrs: SECURITY_ATTRIBUTES {
@@ -81,6 +81,47 @@ mod win {
             // SAFETY: allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
             unsafe { LocalFree(self.descriptor) };
         }
+    }
+
+    /// The caller frees the result with LocalFree.
+    fn parse(sddl: &str) -> Option<PSECURITY_DESCRIPTOR> {
+        let sddl: Vec<u16> = sddl.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+        // SAFETY: NUL-terminated input; Windows allocates the output.
+        let ok = unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl.as_ptr(),
+                SDDL_REVISION_1,
+                &mut descriptor,
+                std::ptr::null_mut(),
+            )
+        };
+        (ok != 0 && !descriptor.is_null()).then_some(descriptor)
+    }
+
+    pub fn only_me(file: &std::path::Path) -> std::io::Result<()> {
+        use std::os::windows::ffi::OsStrExt;
+        let descriptor = user_sid()
+            .and_then(|sid| super::file_sddl_for(&sid))
+            .and_then(|sddl| parse(&sddl))
+            .ok_or_else(|| std::io::Error::other("Windows did not say who the user is"))?;
+        let path: Vec<u16> = file
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        // SAFETY: a NUL-terminated path and a valid descriptor, freed right after.
+        let result = unsafe {
+            let ok = SetFileSecurityW(path.as_ptr(), DACL_SECURITY_INFORMATION, descriptor);
+            let error = std::io::Error::last_os_error();
+            LocalFree(descriptor);
+            if ok == 0 {
+                Err(error)
+            } else {
+                Ok(())
+            }
+        };
+        result
     }
 
     fn user_sid() -> Option<String> {
@@ -131,5 +172,12 @@ mod tests {
             "nothing can be smuggled in"
         );
         assert_eq!(sddl_for(""), None);
+        assert_eq!(
+            file_sddl_for("S-1-5-21-1").as_deref(),
+            Some("D:P(A;;FA;;;S-1-5-21-1)(A;;FA;;;SY)")
+        );
+        let file = tempfile::NamedTempFile::new().unwrap();
+        only_me(file.path()).unwrap();
+        std::fs::write(file.path(), "still ours").unwrap();
     }
 }

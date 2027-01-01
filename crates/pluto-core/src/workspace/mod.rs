@@ -1,8 +1,13 @@
-//! The developer workspace of a project (P5e): the setup checklist and required software (FR-14).
+//! The developer workspace of a project (P5e): the setup checklist and required software (FR-14),
+//! the names of its environment variables (FR-118), and which credentials exist and when to change
+//! them (FR-13, FR-119). Their values are in [`crate::vault`], never here.
 //!
 //! A project is only a name (`projects.spaces`), so every row here holds that name;
 //! [`rename_project`] and [`forget_project`] keep them in step with the Projects page.
 
+pub mod credentials;
+pub mod envfile;
+pub mod envs;
 pub mod files;
 pub mod range;
 pub mod setup;

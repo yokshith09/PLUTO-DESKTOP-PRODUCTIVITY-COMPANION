@@ -3122,6 +3122,7 @@ dependencies = [
  "reqwest",
  "rmcp",
  "rustls",
+ "security-framework",
  "serde",
  "serde_json",
  "sysinfo",
@@ -3139,6 +3140,7 @@ dependencies = [
  "tracing",
  "windows 0.62.2",
  "windows-sys 0.61.2",
+ "zeroize",
 ]
 
 [[package]]

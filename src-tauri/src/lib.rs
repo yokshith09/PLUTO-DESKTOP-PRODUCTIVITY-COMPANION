@@ -34,6 +34,8 @@ mod tantrum;
 mod tracking;
 mod tray;
 mod typing;
+mod vault;
+mod vault_os;
 mod volume;
 mod window_policy;
 mod workspace;
@@ -106,6 +108,10 @@ pub(crate) fn register_own_windows<R: tauri::Runtime>(app: &AppHandle<R>) {
 /// Quit path (R0-03): announce, let the writer flush, then exit every process.
 pub(crate) fn quit(app: &AppHandle) {
     let _ = app.save_window_state(window_state_flags());
+    // The vault's key and a copied value don't outlive Pluto.
+    if let Some(home) = app.try_state::<vault::Home>() {
+        home.lock();
+    }
     if let Some(core) = app.try_state::<Core>() {
         core.bus.publish(Event::AppShuttingDown {
             at: core.clock.now_ms(),
@@ -224,6 +230,24 @@ pub fn run() {
             devwatch::project_path_pick,
             devwatch::project_path_open,
             launch::launch_set_run,
+            vault::vault_status,
+            vault::vault_lock_minutes,
+            vault::vault_create,
+            vault::vault_unlock,
+            vault::vault_lock,
+            vault::vault_password,
+            vault::vault_restore,
+            vault::vault_erase,
+            vault::vault_reveal,
+            vault::vault_copy,
+            vault::credential_list,
+            vault::credential_save,
+            vault::credential_delete,
+            vault::env_scan,
+            vault::env_import,
+            vault::env_example,
+            vault::env_plan,
+            vault::env_write,
             workspace::setup_get,
             workspace::setup_add,
             workspace::setup_step_update,
@@ -539,6 +563,9 @@ pub fn run() {
             app.manage(awake::KeepAwake::default());
             app.manage(gamemode::GameMode::default());
             app.manage(clipboard::Clipboard::default());
+            let vault_home = vault::VaultHome::new(&data_dir, clock.clone());
+            app.manage(vault_home.clone());
+            vault::start(app.handle().clone(), vault_home, clock.clone());
             app.on_menu_event(|app, event| pet::on_menu(app, event.id().as_ref()));
             pet::start(app.handle().clone(), settings.clone(), &bus);
             // The anonymous daily count (release builds only); never in test runs with their own folder.

@@ -221,6 +221,34 @@ pub async fn create(db: &Database, clock: &dyn Clock, input: ReminderInput) -> R
     .await
 }
 
+/// A reminder that belongs to something else (a credential's rotate-by date): the old one goes
+/// and a new one is made, inside the caller's own transaction. `None`: there is to be none.
+pub(crate) fn replace_linked(
+    tx: &Connection,
+    now: i64,
+    old: Option<String>,
+    new: Option<(&str, i64)>,
+) -> Result<(Option<String>, Vec<Event>)> {
+    let mut events = Vec::new();
+    if let Some(id) = old {
+        if tx.execute("DELETE FROM reminders WHERE id = ?1", [&id])? > 0 {
+            events.push(Event::ReminderDeleted { at: now, id });
+        }
+    }
+    let Some((title, remind_at)) = new else {
+        return Ok((None, events));
+    };
+    let (id, title) = (new_id(), clean_title(title)?);
+    tx.execute(
+        "INSERT INTO reminders (id, title, remind_at, created_at, lead_min, sound)
+         VALUES (?1, ?2, ?3, ?4, 0, 1)",
+        params![id, title, remind_at, now],
+    )?;
+    let reminder = load(tx, &id)?;
+    events.push(Event::ReminderCreated { at: now, reminder });
+    Ok((Some(id), events))
+}
+
 /// Apply a patch. A change that changes nothing writes nothing and says nothing.
 pub async fn update(
     db: &Database,
