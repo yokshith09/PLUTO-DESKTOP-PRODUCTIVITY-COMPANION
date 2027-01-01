@@ -518,8 +518,20 @@ mod tests {
         let found = scan(&packs, PetSource::Pluto);
         let mut ids: Vec<_> = found.iter().map(|(p, _)| p.id.as_str()).collect();
         ids.sort_unstable();
-        assert_eq!(ids, ["bear", "bolt", "ghosty", "mochi", "pip"]);
+        let mut folders: Vec<_> = fs::read_dir(&packs)
+            .unwrap()
+            .map(|e| e.unwrap())
+            .filter(|e| e.path().is_dir())
+            .map(|e| e.file_name().into_string().unwrap())
+            .collect();
+        folders.sort_unstable();
+        // `scan` leaves a bad pack out, so a missing name here is a pack Pluto would refuse.
+        assert_eq!(ids, folders);
+        assert_eq!(ids.len(), 25);
         assert!(found.iter().all(|(p, _)| p.rows == 9 && p.format == "webp"));
+        // The first five play a regular row for their special; the twenty bring their own pictures.
+        let own = |p: &PetPack| p.special.as_ref().is_some_and(|s| s.strip);
+        assert_eq!(found.iter().filter(|(p, _)| own(p)).count(), 20);
     }
 
     /// A ZIP holding `files` (name → bytes), written to `path`.
