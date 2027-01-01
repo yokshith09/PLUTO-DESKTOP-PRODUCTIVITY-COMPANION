@@ -1,11 +1,11 @@
 import {
-  Archive, BookHeart, CheckSquare, Clock3, FolderKanban, GraduationCap, LayoutDashboard, Moon, NotebookPen, PawPrint, Plug, Settings, Sun, Trash2, Users,
+  Archive, ArrowUpCircle, BookHeart, CheckSquare, Clock3, FolderKanban, GraduationCap, LayoutDashboard, Moon, NotebookPen, PawPrint, Plug, Settings, Sun, Trash2, Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useProjectsPage, useStudentPack } from "@/features/student/useStudent";
 import { Bear } from "./Bear";
 
-export type Page = "today" | "tasks" | "time" | "notes" | "projects" | "study" | "diary" | "meetings" | "archive" | "bin" | "character" | "mcp" | "settings";
+export type Page = "today" | "tasks" | "time" | "notes" | "projects" | "study" | "diary" | "meetings" | "archive" | "bin" | "character" | "mcp" | "settings" | "whatsnew";
 
 interface Props {
   page: Page;
@@ -13,6 +13,8 @@ interface Props {
   onPage: (p: Page) => void;
   isDark: boolean;
   onToggleTheme: () => void;
+  /** A newer Pluto waits for you: a quiet line that opens Settings. */
+  update?: string | null;
 }
 
 function Item({
@@ -51,7 +53,7 @@ function Group({ title, children }: { title?: string; children: React.ReactNode 
   );
 }
 
-export function Sidebar({ page, counts, onPage, isDark, onToggleTheme }: Props) {
+export function Sidebar({ page, counts, onPage, isDark, onToggleTheme, update = null }: Props) {
   const go = (p: Page) => () => onPage(p);
   const study = useStudentPack();
   const projects = useProjectsPage();
@@ -84,8 +86,9 @@ export function Sidebar({ page, counts, onPage, isDark, onToggleTheme }: Props) 
       </Group>
 
       <div className="mt-auto space-y-0.5 border-t pt-3">
+        {update && <Item active={false} onClick={go("settings")} icon={<ArrowUpCircle className="text-primary" />}>{update}</Item>}
         <div className="flex flex-col items-center gap-1 lg:flex-row">
-          <div className="min-w-0 flex-1"><Item active={page === "settings"} onClick={go("settings")} tour="nav-settings" icon={<Settings />}>Settings</Item></div>
+          <div className="min-w-0 flex-1"><Item active={page === "settings" || page === "whatsnew"} onClick={go("settings")} tour="nav-settings" icon={<Settings />}>Settings</Item></div>
           <button
             type="button" onClick={onToggleTheme} aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"} title={isDark ? "Light theme" : "Dark theme"}
             className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4"
@@ -93,7 +96,7 @@ export function Sidebar({ page, counts, onPage, isDark, onToggleTheme }: Props) 
             {isDark ? <Sun /> : <Moon />}
           </button>
         </div>
-        <p className="hidden px-2.5 pt-2 text-[11px] leading-4 text-muted-foreground/80 lg:block">Everything stays on this computer.</p>
+        <p className="hidden px-2.5 pt-2 text-[11px] leading-4 text-muted-foreground/80 lg:block">Your things stay on this computer.</p>
       </div>
     </aside>
   );

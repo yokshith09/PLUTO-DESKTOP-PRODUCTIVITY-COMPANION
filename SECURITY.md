@@ -6,7 +6,14 @@ Please **don't open a public issue** for a security problem. Use GitHub's privat
 You'll get an answer within 7 days. Fixes for confirmed problems go into the next release, and the report is credited unless you'd rather not be named.
 
 ## What Pluto is
-A local-first desktop app. Your tasks, notes, time tracking and diary stay on your computer. The only things sent over the internet are an anonymous daily count (no content) and the calendar links you add yourself.
+A local-first desktop app. Your tasks, notes, time tracking and diary stay on your computer. Pluto goes online by itself for three things only, and none of them carries your content:
+
+- an anonymous daily count (a random install number, the version, Windows or macOS);
+- the calendar links you add yourself, which it downloads;
+- in versions that can update themselves, a look for a newer version once a day: it asks GitHub for one public file (`latest.json` of the latest release). GitHub sees your IP address, as any website does; Pluto adds nothing about you, not even its own version. Switch it off in Settings → Updates.
+
+## Updates
+Update packages are signed. Pluto carries the public key and installs a package only if the signature fits, was made for exactly that version, and that version is newer than the one you have. It downloads and restarts only when you say so. The private key is held by the owner and is never in this repository. Details: `desktop-pet-docs/UPDATES.md`.
 
 ## Supported versions
 Only the latest release gets security fixes.

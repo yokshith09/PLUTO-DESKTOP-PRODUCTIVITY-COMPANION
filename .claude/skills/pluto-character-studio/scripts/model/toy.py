@@ -5,6 +5,8 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
+import rig
+from rig import about, fixed, free, leg, limb, move, part, put, side, tag  # noqa: F401  (for cast.py)
 
 
 def lin(h):
@@ -22,7 +24,7 @@ def mat(color, rough=.42, sss=.25, coat=.25, sheen=0., glow=0., glow_color=None,
     m = bpy.data.materials.new("m"); m.use_nodes = True
     nt = m.node_tree; N, L = nt.nodes, nt.links
     b = next(n for n in N if n.type == "BSDF_PRINCIPLED")
-    geo = N.new("ShaderNodeNewGeometry")
+    geo = N.new("ShaderNodeAttribute"); geo.attribute_name = "rest"   # where the point was before posing, so colours never slide
     col = None
 
     def rgb(c):
@@ -38,10 +40,10 @@ def mat(color, rough=.42, sss=.25, coat=.25, sheen=0., glow=0., glow_color=None,
         L.new(f, n.inputs["Factor"]); L.new(x, n.inputs[6]); L.new(y, n.inputs[7]); return n.outputs[2]
     col = rgb(color)
     if grad:
-        sep = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Position"], sep.inputs[0])
+        sep = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Vector"], sep.inputs[0])
         col = mix(ramp(sep.outputs[2], grad[0], grad[2]), rgb(grad[1]), rgb(grad[3]))
     for c, r, colour, soft in spots:
-        sub = N.new("ShaderNodeVectorMath"); sub.operation = "SUBTRACT"; sub.inputs[1].default_value = c; L.new(geo.outputs["Position"], sub.inputs[0])
+        sub = N.new("ShaderNodeVectorMath"); sub.operation = "SUBTRACT"; sub.inputs[1].default_value = c; L.new(geo.outputs["Vector"], sub.inputs[0])
         div = N.new("ShaderNodeVectorMath"); div.operation = "DIVIDE"; div.inputs[1].default_value = r; L.new(sub.outputs[0], div.inputs[0])
         ln = N.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(div.outputs[0], ln.inputs[0])
         col = mix(ramp(ln.outputs["Value"], 1.0, 1.0 - max(soft, .02)), col, rgb(colour))
@@ -62,7 +64,7 @@ def mat(color, rough=.42, sss=.25, coat=.25, sheen=0., glow=0., glow_color=None,
         b.inputs["Emission Strength"].default_value = glow
     if grain:
         no = N.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 60; no.inputs["Detail"].default_value = 4
-        tc = N.new("ShaderNodeTexCoord"); L.new(tc.outputs["Object"], no.inputs["Vector"])
+        L.new(geo.outputs["Vector"], no.inputs["Vector"])
         bu = N.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = grain; bu.inputs["Distance"].default_value = .02
         L.new(no.outputs[0], bu.inputs["Height"]); L.new(bu.outputs[0], b.inputs["Normal"])
     return m
@@ -206,9 +208,25 @@ class Skin:
         return p + n * off, n
 
 
-def eye(skin, x, z, w, h=None, look=(0, 0), color="#1B1220", iris="#5A3326", lid=0., lid_mat=None, face=.55, tilt=0, shine=1.):
-    """A glossy oval eye. face: how much it turns to the viewer instead of following the body."""
-    h = h or w * 1.18
+def eye(skin, x, z, w, h=None, look=(0, 0), color="#1B1220", iris="#5A3326", lid=0., lid_mat=None, face=.55, tilt=0, shine=1., middle=None):
+    """A glossy oval eye, or what the pose makes of it. face: how much it turns to the viewer instead of
+    following the body; middle: the x between this eye and its partner, when it is not 0."""
+    h = h or w * 1.18; e = rig.now; sd = -1 if x < (middle or 0) else 1
+    if e.brows:
+        a, b = dict(sad=(.95, 1.45), focus=(1.35, 1.05), up=(1.62, 1.55))[e.brows]   # height at the outer and the inner end
+        try: line(skin, [(x + sd * w * k, z + h * (a + (b - a) * (1 - k) / 2 + .10 * (1 - k * k))) for k in (1, .3, -.4, -1)], w * .15, mat(rig.face["brow"], sss=0), off=.012)
+        except ValueError: pass
+    if e.tear and sd > 0:
+        try:
+            q, _ = skin.at(x + w * .55, z - h * (1.05 + .55 * e.tear), .02); r = w * .27
+            ball(q, (r, r * .7, r * 1.15), mat("#6CC4F5", rough=.08, sss=0, coat=1, glow=.25)); tube([(*(q + Vector((0, 0, r * .6))), r * .72), (*(q + Vector((0, 0, r * 1.9))), r * .12)], mat("#6CC4F5", rough=.08, sss=0, coat=1, glow=.25))
+        except ValueError: pass
+    if e.eyes in ("closed", "happy"):
+        k = 1 if e.eyes == "happy" else -1
+        line(skin, [(x + w * t, z + k * h * (.42 * (1 - t * t) - .16)) for t in (-1, -.5, 0, .5, 1)], w * .19, mat(color, sss=0, rough=.3), off=.010); return None
+    if e.lid is not None: lid = max(lid, e.lid)
+    if lid and lid_mat is None: lid_mat = mat(rig.face["tone"], rough=.45)
+    x, z = x + e.look[0] * w * .30, z + e.look[1] * h * .16; look = (look[0] + e.look[0] * .22, look[1] + e.look[1] * .18)
     p, n = skin.at(x, z); n = (n.lerp(Vector((0, -1, 0)), face)).normalized()
     q = Vector((0, -1, 0)).rotation_difference(n) @ Quaternion((0, 1, 0), math.radians(tilt))
     M = Matrix.Translation(p - n * w * .10) @ q.to_matrix().to_4x4()
@@ -251,14 +269,28 @@ MOUTH, TONGUE = "#5B1526", "#F2788A"
 
 
 def smile(skin, x, z, w, depth=.35, r=.018, color="#3A1B22"):
+    if rig.now.mouth: return mouth(skin, x, z, w * 1.05, r, color)
     line(skin, [(x + w * t, z - w * depth * (1 - t * t)) for t in (-1, -.6, 0, .6, 1)], r, mat(color, sss=0, rough=.3))
 
 
-def grin(skin, x, z, w, h, tongue=True):
+def grin(skin, x, z, w, h, tongue=True, asked=False):
     """An open, happy mouth: flat on top, round below."""
+    if rig.now.mouth and not asked: return mouth(skin, x, z, w)
     def d(t): c, s = math.cos(t), math.sin(t); return (w * c * (1 if s < 0 else .96), h * s if s < 0 else h * .16 * s)
     patch(skin, x, z, d, mat(MOUTH, sss=0, rough=.35, coat=.4), off=.010)
     if tongue: patch(skin, x, z - h * .66, lambda t: (w * .52 * math.cos(t), h * .25 * math.sin(t)), mat(TONGUE, rough=.35), off=.020)
+
+
+def mouth(skin, x, z, w, r=.018, color="#3A1B22"):
+    """The mouth the pose asks for, in the place and size of the character's own."""
+    k, ink = rig.now.mouth, mat(color, sss=0, rough=.3)
+    if k == "smile": line(skin, [(x + w * t, z - w * .38 * (1 - t * t)) for t in (-1, -.6, 0, .6, 1)], r, ink)
+    elif k == "sad": line(skin, [(x + w * .8 * t, z - w * .45 + w * .42 * (1 - t * t)) for t in (-1, -.6, 0, .6, 1)], r, ink)
+    elif k == "flat": line(skin, [(x + w * .6 * t, z - w * .12) for t in (-1, 0, 1)], r, ink)
+    elif k == "grin": grin(skin, x, z, w, w * .95, asked=True)
+    elif k == "big": grin(skin, x, z + w * .1, w * 1.25, w * 1.35, asked=True)
+    elif k == "o": patch(skin, x, z - w * .2, lambda t: (w * .42 * math.cos(t), w * .5 * math.sin(t)), mat(MOUTH, sss=0, rough=.35), off=.010)
+    else: raise ValueError(f"no mouth called {k}")
 
 
 def blush(skin, x, z, r, color="#F58A9A", soft=.95):
@@ -266,7 +298,33 @@ def blush(skin, x, z, r, color="#F58A9A", soft=.95):
 
 
 # ---------- studio ----------
-def shoot(path, size=(720, 780), samples=72, top=2.05, wide=None, cam_z=None, look_z=None):
+def laptop():
+    """Held in front of the belly: the lid's back faces the viewer."""
+    y, z, _ = rig.face["front"]; body, inside = mat("#C9D2E3", rough=.3, metal=.25, sss=0), mat("#BFE3FF", glow=.9, sss=0)
+    tilt = 22; hinge = Vector((0, y - .25, z - .10)); R = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(tilt), 4, "X")
+    lid = [box((0, 0, .20), (.66, .035, .40), .016, body), box((0, .020, .205), (.60, .006, .33), .002, inside), ball((0, -.020, .21), (.045, .010, .045), mat("#5B78F0", sss=0, glow=.3))]
+    for o in lid: o.matrix_world = R
+    fixed(lid + [box((0, y - .05, z - .115), (.66, .42, .04), .016, body), box((0, y - .03, z - .093), (.56, .26, .006), .002, mat("#5A6480", sss=0))])
+
+
+def page():
+    """A clipboard: coloured back, white sheet showing round the edge."""
+    y, z, x = rig.face["front"]; w = 2 * x + .10
+    M = Matrix.Translation((0, y - .10, z + .13)) @ Matrix.Rotation(math.radians(-14), 4, "X")
+    o = [box((0, 0, 0), (w, .03, .52), .03, mat("#5B78F0", rough=.4, sss=0)), box((0, .022, .035), (w - .05, .012, .52), .006, mat("#FFFDF5", sss=0, glow=.15)),
+         box((0, -.01, .27), (.18, .06, .07), .02, mat("#D5DBEA", metal=.5, rough=.3, sss=0))] + [box((0, -.017, .10 - .11 * k), (w * (.55 - .12 * k), .008, .035), .003, mat("#A9BAFA", sss=0)) for k in range(3)]
+    for q in o: q.matrix_world = M
+    fixed(o)
+
+
+PROPS = dict(laptop=laptop, page=page)
+WINDOW = (3.5, 3.4)   # units seen in every animation frame; the feet are .22 above its lower edge
+
+
+def shoot(path, size=(720, 780), samples=72, top=2.05, wide=None, cam_z=None, look_z=None, neck=None, window=None):
+    """One picture. window: (width, height) in units, the same for all frames of an animation."""
+    if rig.now.prop: PROPS[rig.now.prop]()
+    rig.bend(top=top, neck=neck, bake=bake)
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 8
     sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = size
@@ -283,5 +341,6 @@ def shoot(path, size=(720, 780), samples=72, top=2.05, wide=None, cam_z=None, lo
     c = bpy.data.cameras.new("c"); c.lens = 110; o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); sc.camera = o
     mid = look_z if look_z is not None else top / 2; dist = 1.12 * top / (36 / 110 * size[1] / max(size)) if wide is None else 1.12 * wide / (36 / 110 * size[0] / max(size))
     dist = max(dist, 1.12 * top / (36 / 110 * size[1] / max(size)))
+    if window: mid = window[1] / 2 - .22; dist = max(window[0] / (36 / 110 * size[0] / max(size)), window[1] / (36 / 110 * size[1] / max(size)))
     o.location = (0, -dist, mid + dist * .10); o.rotation_euler = (Vector((0, 0, mid)) - o.location).to_track_quat("-Z", "Y").to_euler()
     sc.render.filepath = path; bpy.ops.render.render(write_still=True)

@@ -13,8 +13,17 @@ You are the art director. This skill holds the look and the standards; `skills/p
 |---|---|
 | Any design work | `references/visual-language.md` |
 | Writing a brief, poses, expressions, a special | `references/reactions-and-poses.md` |
-| Making pictures | `references/image-workflow.md` |
+| **Modelling and animating** (the normal way) | `references/modelling.md` |
+| Generating pictures instead | `references/image-workflow.md` |
 | Accepting pictures, packing, integrating | `references/validation.md` |
+
+## The short way
+```
+studio.py check  <brief.json>                      the brief
+studio.py make   <collection> <work> [id ...]      every frame, the pack and the pack check, in one command
+studio.py play   <work>/packs out.html             everybody moving, to look at and to show the owner
+```
+A new character = one brief, one function in `cast.py`, one function in `moves.py`. `references/modelling.md` says how.
 
 ## The order (do not skip ahead)
 
@@ -23,7 +32,7 @@ You are the art director. This skill holds the look and the standards; `skills/p
 3. **Canonical character first.** For a set, make one character's base picture and get it right before any other. It fixes the material, eyes, light and outline for the rest; attach it as a *style* reference afterwards (never as an identity reference).
 4. **Base pictures.** One per character, modelled (`scripts/model/render.py`) or generated (`scripts/studio.py prompt <brief>`); `references/image-workflow.md` says which. Judge with `scripts/studio.py size <picture> <out>`: if it does not read at 64 px, change the design, not the size.
 5. **Show the owner. Stop.** Base pictures and the desktop-size view, with what is weak said plainly. Rows are nine more pictures per character; nobody wants them for a look that gets rejected.
-6. **Rows.** Only after a yes. `scripts/studio.py prompt <brief> --row <row>` for each of the nine rows, then `--row special`. `idle` and `running-right` first, as an identity check.
+6. **Rows.** Only after a yes. Modelled: joints and `moves.py`, then `studio.py make`. Generated: `scripts/studio.py prompt <brief> --row <row>` for each of the nine rows, then `--row special`. `idle` and `running-right` first, as an identity check.
 7. **Pack.** `skills/pluto-character/scripts/pack.py build …`, then `pack.py check`. Fix the row it names; never nudge pixels to get past a check.
 8. **Integrate and test.** See `references/validation.md`. Say "Unverified" until someone has watched it on a real desktop.
 

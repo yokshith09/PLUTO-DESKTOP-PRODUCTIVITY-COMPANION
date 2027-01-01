@@ -4,6 +4,7 @@ import { repeatDays, taskOccurs } from "../lib/repeat";
 import { remainingMs, workedMs } from "../lib/focus";
 import { makeSyllabus } from "./mockSyllabus";
 import { makeClasses } from "./mockClasses";
+import type { UpdateStatus } from "./types";
 import type {
   AppUsage, DomainUsage, TimeRange, UsageDay, UsagePart, UsageSpan, UsageSummary, PetPack,
   AppError, BinNote, DailyLog, LogEntry, Meeting, MeetingInput, MeetingSummary, Reminder, Label, PlutoEvent, Note, NoteColor, NoteSummary, Task, TaskEvent, TaskRow, TaskStatus, WorkUpdate, FocusSession, FocusSpan,
@@ -13,12 +14,27 @@ type Args = Record<string, unknown> | undefined;
 
 const HOUR = 3_600_000;
 
+/** A character of collection 2: it brings its own frames for its special (`special.webp`). */
+const made = (id: string, name: string, kind: string, special: NonNullable<PetPack["special"]>): PetPack =>
+  ({ id, display_name: name, description: `${name}, ${kind}`, rows: 9, format: "webp", source: "builtin", reactions: {}, special: { ...special, strip: true } });
+
 /** The characters in packs/ that ship inside the app (besides the drawn bear). */
 const BUILTIN_PACKS: PetPack[] = [
   { id: "mochi", display_name: "Mochi", description: "Mochi, the cat", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "pip", display_name: "Pip", description: "Pip, the penguin", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "bolt", display_name: "Bolt", description: "Bolt, the robot", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "ghosty", display_name: "Ghosty", description: "Ghosty, the ghost", rows: 9, format: "webp", source: "builtin", reactions: {} },
+  made("axie", "Axie", "a tiny pastel axolotl", { name: "Bubble Bloom", line: "Blub! Make a wish, quick.", pose: "cheer", trigger: "click", every: 6 }),
+  made("echo", "Echo", "a retro cassette tape", { name: "Rewind", line: "Hold on, best part again!", pose: "party", trigger: "click", every: 5 }),
+  made("ember", "Ember", "a small pastel dragon", { name: "Spark Breath", line: "Stand back. Tiny dragon.", pose: "cheer", trigger: "tasks", every: 5 }),
+  made("lumi", "Lumi", "a small golden firefly", { name: "Light Trail", line: "Follow the light!", pose: "party", trigger: "tasks", every: 5 }),
+  made("mallow", "Mallow", "a soft marshmallow", { name: "Toast Mode", line: "Golden. Just like that.", pose: "cheer", trigger: "daily", every: 4 }),
+  made("moony", "Moony", "a sleepy crescent moon", { name: "Full Moon", line: "Mmm... just a moment longer.", pose: "cheer", trigger: "daily", every: 3 }),
+  made("nib", "Nib", "a small walking pencil", { name: "Doodle Dash", line: "Hang on, I have an idea.", pose: "work", trigger: "tasks", every: 6 }),
+  made("prickles", "Prickles", "a small round cactus", { name: "Desert Bloom", line: "Don't tell anyone I'm fun.", pose: "cheer", trigger: "daily", every: 3 }),
+  made("sunny", "Sunny", "a little sunflower", { name: "Sunshine Bloom", line: "There you are, sun!", pose: "party", trigger: "daily", every: 2 }),
+  made("waddles", "Waddles", "a round baby penguin", { name: "Penguin Slide", line: "Meant to do that.", pose: "party", trigger: "tasks", every: 4 }),
+  made("wobble", "Wobble", "a lopsided, squishy oddball", { name: "Wobble Flip", line: "Which way is up again?", pose: "party", trigger: "click", every: 4 }),
 ];
 
 export function createMock() {
@@ -190,9 +206,11 @@ export function createMock() {
     "pet.visible": true, "pet.size": "M", "pet.opacity": 100, "pet.always_on_top": true, "pet.typing": false, "pet.hover_card": true, "pet.hide_fullscreen": true, "pet.media": false, "pet.follow_pointer": false, "pet.pack": null, "mcp.enabled": false, "mcp.focus_guard": false,
     "shortcuts.global_open": null, "shortcuts.global_new_note": null, "shortcuts.global_new_task": null, "shortcuts.global_pet": null, "shortcuts.global_quick": null, "shortcuts.global_mic": null,
     "tracking.apps": true, "tracking.exclude_apps": [], "tracking.sites": false, "tracking.safari": false,
+    "updates.check": true, "updates.auto_download": false,
     "advanced.log_level": "info",
   });
   const settings = defaultSettings();
+  const update: UpdateStatus = { phase: "off", current: __APP_VERSION__, version: null, notes: null, percent: null, checked_at: null, error: null };
 
   // Open tabs: a small fixed demo set, so the panel has something to show and close in the
   // mock shell. Real tabs are never stored; this is the design-preview stand-in only.
@@ -571,6 +589,10 @@ export function createMock() {
       const id = String((a as { id?: unknown } | undefined)?.id ?? "");
       return BUILTIN_PACKS.some((p) => p.id === id) ? `/packs/${id}/spritesheet.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
     },
+    pets_special: (a) => {
+      const id = String((a as { id?: unknown } | undefined)?.id ?? "");
+      return BUILTIN_PACKS.some((p) => p.id === id && p.special?.strip) ? `/packs/${id}/special.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
+    },
     pet_open_tabs: () => (settings["tracking.apps"] === true && settings["tracking.sites"] === true ? openTabs : []),
     pet_tabs_report: () => `Chrome (in front): ${openTabs.length} tab-like controls, ${openTabs.length} counted`,
     pet_close_tab: (a) => {
@@ -944,6 +966,11 @@ export function createMock() {
     pet_menu: () => null,
     notification_test: () => null,
     app_paths: () => ({ data_dir: "C:\\Users\\you\\AppData\\Roaming\\app.pluto.desktop", database: "C:\\Users\\you\\AppData\\Roaming\\app.pluto.desktop\\pluto.db", logs: "C:\\Users\\you\\AppData\\Local\\app.pluto.desktop\\logs" }),
+    // No update key in this build yet; tests and design previews send a `pluto-update` event.
+    update_status: () => update,
+    update_check: () => update,
+    update_download: () => update,
+    update_install: () => update,
     folder_open: () => null,
     settings_reset: () => {
       const defaults = defaultSettings();

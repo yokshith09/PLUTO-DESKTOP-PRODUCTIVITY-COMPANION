@@ -75,3 +75,21 @@ jobs:
 
       - name: Build the app (no installer; bundling is CP5)
         run: pnpm tauri build --no-bundle
+
+  # The character tools (skills/pluto-character, .claude/skills/pluto-character-studio) and every pack in packs/.
+  characters:
+    name: character tools and packs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pillow==13.0.0
+      - run: python -m unittest discover -s skills/pluto-character/scripts
+      - run: python -m unittest discover -s .claude/skills/pluto-character-studio/scripts
+      - name: Every pack passes the pack check
+        run: |
+          bad=0
+          for p in packs/*/; do [ -f "$p/pet.json" ] || continue; echo "$p"; python skills/pluto-character/scripts/pack.py check "$p" || bad=1; done
+          exit $bad

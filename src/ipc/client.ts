@@ -15,7 +15,7 @@ import type {
   CalendarView,
   Resources,
   LaunchReport,
-  UsageSummary, UsageDay, UsageSpan, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
+  UpdateStatus, UsageSummary, UsageDay, UsageSpan, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
   TaskStatus, TaskView, WorkUpdate, LinkInput, TaskPlan, RepeatDay, FocusSession, FocusSpan, FocusStart, RetentionRules, RetentionCounts, Meeting, MeetingFilters, MeetingInput, MeetingSummary,
   TimetableClass, ClassInput, ClassPreview, Course, CourseCard, CourseDetail, CourseLinks, SyllabusEdit, DayInfo, DiaryEntry, DiaryHit, DiaryStatus, Exam, WeeklyReport, AssistantCall, BinMeeting,
 } from "./types";
@@ -189,6 +189,7 @@ export const ipc = {
   petsImportZip: () => call<PetPack | null>("pets_import_zip"),
   petsRemove: (id: string) => call<unknown>("pets_remove", { id }),
   petsSheet: (id: string) => call<string>("pets_sheet", { id }),
+  petsSpecial: (id: string) => call<string>("pets_special", { id }),
   petCloseTab: (browser: string, windowIndex: number, tabIndex: number) =>
     call<boolean>("pet_close_tab", { browser, windowIndex, tabIndex }),
   /** What Pluto sees in the browser, as text for a bug report (no addresses). */
@@ -265,6 +266,11 @@ export const ipc = {
   participantsSuggest: (prefix: string) => call<string[]>("participants_suggest", { prefix }),
   appPaths: () => call<{ data_dir: string; database: string; logs: string }>("app_paths"),
   folderOpen: (which: "data" | "logs") => call<null>("folder_open", { which }),
+  /** Updates (FR-36): what is known, look now, download, restart into the new version. */
+  updateStatus: () => call<UpdateStatus>("update_status"),
+  updateCheck: () => call<UpdateStatus>("update_check"),
+  updateDownload: () => call<UpdateStatus>("update_download"),
+  updateInstall: () => call<UpdateStatus>("update_install"),
   settingsReset: () => call<null>("settings_reset"),
   notificationTest: () => call<null>("notification_test"),
   notificationSettingsOpen: () => call<null>("notification_settings_open"),

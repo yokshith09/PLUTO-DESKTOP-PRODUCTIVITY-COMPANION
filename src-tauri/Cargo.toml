@@ -34,6 +34,10 @@ calamine = { version = "0.39.0", default-features = false }
 # provider (no C toolchain needed on Windows) and the OS's own certificate store.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+# Automatic updates (src/updates.rs). Same HTTPS stack as the line above; no zip support (Pluto's
+# releases aren't zipped). `minisign-verify` is what it checks signatures with.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
+minisign-verify = "0.3"
 sysinfo = { version = "0.37", default-features = false, features = ["system", "disk"] }
 
 # The Windows foreground-app collector (src/tracking.rs). Only the features it calls.
@@ -79,4 +83,13 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 
 [dev-dependencies]
 tempfile = "3.27.0"
+# Throwaway update keys, made while the tests run and never written into the repository. The same
+# version the Tauri CLI signs releases with.
+minisign = "0.9"
+chrono-tz = "0.10.4"
 rmcp = { version = "=3.9.0", default-features = false, features = ["client"] }
+
+# Runs the updater for real in tests, without windows. Not on Windows: a test program there has no
+# application manifest, which Tauri's own window code needs to start.
+[target.'cfg(not(windows))'.dev-dependencies]
+tauri = { version = "=2.12.1", features = ["test"] }

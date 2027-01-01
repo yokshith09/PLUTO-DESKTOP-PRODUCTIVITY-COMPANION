@@ -4,12 +4,18 @@
   studio.py check <brief.json> [more.json ...]     is the brief complete? do the characters in a set differ?
   studio.py prompt <brief.json> [--row idle|...|special]   the finished image prompt (no row: the base picture)
   studio.py size <picture> <out.png>               how it looks at 64, 96 and 128 px on light and dark desktops
+  studio.py make <collection> <work> [id ...]      modelled characters, all the way: check the brief, render every frame,
+                                                   pack, check. --packs <folder> (default <work>/packs), --jobs 2
+  studio.py play <packs folder> <out.html> [id ...]  one page that plays every row and the special, to look at or to send
 
 `size` needs Pillow. Rows, poses and moments come from skills/pluto-character, so there is one list.
 """
 import argparse
+import base64
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,6 +26,7 @@ import pack  # noqa: E402
 import prep  # noqa: E402
 
 ROWS = dict(pack.ROWS)
+MODEL = Path(__file__).resolve().parent / "model"
 TEXT = ("id", "name", "kind", "silhouette", "body", "material", "face", "one_sided", "background")
 LISTS = {"personality": 3, "recognise": 3, "never": 1}
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -171,13 +178,58 @@ def size_sheet(path: Path, out: Path) -> dict[str, float]:
     return marks
 
 
+def make(collection: Path, work: Path, ids: list[str], packs: Path | None, jobs: int) -> int:
+    """Every step for modelled characters, so none is forgotten. Run it again after a change: only what changed is rendered."""
+    briefs = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(collection.glob("*.json"))}
+    ids = ids or list(briefs)
+    missing = [i for i in ids if i not in briefs]
+    wrong = [f"{i}: {p}" for i in ids if i in briefs for p in check(briefs[i])] + [f"{i}: no brief" for i in missing]
+    code = {n: (collection / f"{n}.py").read_text(encoding="utf-8") if (collection / f"{n}.py").exists() else "" for n in ("cast", "moves")}
+    wrong += [f"{i}: no function {i}() in {n}.py" for i in ids for n in code if not re.search(rf"^def {re.escape(i)}\(", code[n], re.M)]
+    if wrong:
+        print("Not started:\n  - " + "\n  - ".join(wrong))
+        return 1
+    frames = work / "frames"
+    each = max(1, (os.cpu_count() or 2) // jobs)
+    lanes = [ids[n::jobs] for n in range(jobs) if ids[n::jobs]]
+    print(f"{len(ids)} characters, {len(ids) * (sum(ROWS.values()) + 8)} frames; frames that are done are kept", flush=True)
+    runs = [subprocess.Popen([sys.executable, str(MODEL / "animate.py"), str(collection), str(frames), *lane, "--threads", str(each)]) for lane in lanes]
+    if any([r.wait() for r in runs]):
+        print("Rendering failed; see above. Fix it and run the same command again.")
+        return 1
+    return subprocess.run([sys.executable, str(MODEL / "sheet.py"), str(collection), str(frames), str(packs or work / "packs"), *ids]).returncode
+
+
+def play(packs: Path, out: Path, ids: list[str]) -> None:
+    """A single file with the characters moving, at the size and speed of the app."""
+    app = (REPO / "src/features/character/SpritePet.tsx").read_text(encoding="utf-8")
+    hold = [int(v) for v in re.search(r"SPECIAL_MS = \[([\d, ]+)\]", app)[1].split(",")]
+    ms = {r: pack.LOOPS_MS[r] for r in ROWS}
+    pets = []
+    for d in sorted(p for p in packs.iterdir() if (p / "pet.json").exists() and (not ids or p.name in ids)):
+        info = json.loads((d / "pluto.json").read_text(encoding="utf-8")) if (d / "pluto.json").exists() else {}
+        url = lambda f: "data:image/webp;base64," + base64.b64encode((d / f).read_bytes()).decode()
+        pets.append(dict(name=json.loads((d / "pet.json").read_text(encoding="utf-8"))["displayName"], sheet=url("spritesheet.webp"),
+                         special=url("special.webp") if (d / "special.webp").exists() else None, move=info.get("special")))
+    page = (MODEL.parent.parent / "templates/play.html").read_text(encoding="utf-8")
+    data = json.dumps(dict(pets=pets, rows=[[r, n, ms[r]] for r, n in ROWS.items()], hold=hold), ensure_ascii=False).replace("</", "<\\/")
+    out.write_text(page.replace("/*DATA*/null", data), encoding="utf-8")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check"); c.add_argument("briefs", nargs="+", type=Path)
     q = sub.add_parser("prompt"); q.add_argument("brief", type=Path); q.add_argument("--row", choices=[*ROWS, "special"])
+    m = sub.add_parser("make"); m.add_argument("collection", type=Path); m.add_argument("work", type=Path); m.add_argument("ids", nargs="*"); m.add_argument("--packs", type=Path); m.add_argument("--jobs", type=int, default=2)
+    y = sub.add_parser("play"); y.add_argument("packs", type=Path); y.add_argument("out", type=Path); y.add_argument("ids", nargs="*")
     z = sub.add_parser("size"); z.add_argument("picture", type=Path); z.add_argument("out", type=Path)
     a = p.parse_args()
+    if a.cmd == "make":
+        return make(a.collection, a.work, a.ids, a.packs, a.jobs)
+    if a.cmd == "play":
+        play(a.packs, a.out, a.ids)
+        return 0
     if a.cmd == "size":
         marks = size_sheet(a.picture, a.out)
         print(a.out, *(f"{k}: {v:.0%} of the outline stands out{'' if v >= 0.6 else '  <- hard to see'}" for k, v in marks.items()), sep="\n")

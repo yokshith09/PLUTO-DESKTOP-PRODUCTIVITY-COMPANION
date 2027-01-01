@@ -16,6 +16,7 @@ import { GLOBAL_SHORTCUTS } from "./shortcuts";
 import { ShortcutRow } from "./ShortcutRow";
 import { ColourPicker } from "./ColourPicker";
 import { useSetting } from "@/hooks/useTheme";
+import { UpdatesSection } from "@/features/updates/UpdatesSection";
 
 /** The main projects Pluto ships with and their licenses (About › Open-source software). */
 const LICENSES: [string, string][] = [
@@ -25,7 +26,7 @@ const LICENSES: [string, string][] = [
   ["dnd kit", "MIT"], ["react-markdown / remark-gfm", "MIT"], ["class-variance-authority", "Apache-2.0"], ["clsx, tailwind-merge", "MIT"],
 ];
 
-export function SettingsPage({ initialTab = "main" }: { initialTab?: "main" | "profile" } = {}) {
+export function SettingsPage({ initialTab = "main", onWhatsNew }: { initialTab?: "main" | "profile"; onWhatsNew?: () => void } = {}) {
   const [theme, setTheme] = useSetting("general.theme");
   const [colour, setColour] = useSetting("general.colour");
   const [font, setFont] = useSetting("general.font_size");
@@ -95,6 +96,7 @@ export function SettingsPage({ initialTab = "main" }: { initialTab?: "main" | "p
           <Row key={keys} label={what ?? ""}><span className="rounded-md border bg-muted px-2 py-0.5 font-mono text-[12px]">{keys}</span></Row>
         ))}
       </Section>
+      <UpdatesSection onWhatsNew={onWhatsNew} />
       <DataSection />
       <Section title="Advanced">
         {/* Log rows removed (FR-47, owner V2-07): logging stays on for bug reports, it is just not shown. */}
@@ -111,6 +113,7 @@ export function SettingsPage({ initialTab = "main" }: { initialTab?: "main" | "p
         <details className="py-3.5 text-[13px]">
           <summary className="cursor-pointer font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">About Pluto <span className="font-normal text-muted-foreground">· version {__APP_VERSION__}</span></summary>
           <p className="mt-2 text-xs text-muted-foreground">Your notes, tasks and reminders are stored only on this computer.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Pluto goes online by itself for three things at most: an anonymous count that it was open today, your calendar if you added its link, and the look for a new version if this version can update itself and you left that on under Updates.</p>
           <p className="mt-2 text-xs text-muted-foreground">{CREDIT}. Pluto: small companion, big universe. Made with care for people who want a calm place to plan their day.</p>
           <p className="mt-3 text-xs text-muted-foreground">Pluto is built on these projects, used under their licenses:</p>
           <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">

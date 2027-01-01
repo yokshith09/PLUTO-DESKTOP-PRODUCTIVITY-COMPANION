@@ -235,6 +235,8 @@ describe("website", () => {
     expect(pages.privacy).toContain('id="count"');
     for (const s of ["A random install number", "active today, or not", "does not store your IP address", "Counting downloads", "Your day stays on your computer"]) expect(pages.privacy, s).toContain(s);
     // No off switch for the count for now (owner, 2026-11-24); the Friends tab will get "show when I'm active".
+    // The look for a new version (FR-36): what is asked, what GitHub sees, how to turn it off.
+    for (const s of ['id="updates"', "asks GitHub", "your internet address (IP)", "Look for new versions", "never restarts by itself"]) expect(pages.privacy, s).toContain(s);
     expect(pages.privacy).not.toContain("Send an anonymous daily count");
     expect(pages.privacy).not.toMatch(/no Pluto server|nothing uploaded, no one watching/);
     expect(read("README.md")).toContain("Do not deploy");

@@ -2,12 +2,17 @@
 import type { SpecialTrigger } from "./SpecialTrigger";
 
 /**
- * One signature move per character: a pose from the shared nine rows plus its own line.
- * (The sheet stays at nine rows, so a special reuses a row; it is the pose, words and
- * trigger that make it the character's own.)
+ * One signature move per character, with its own line. The sheet stays at nine rows, so other
+ * apps can still read the pack: the move's own eight frames are in a second file,
+ * [`SPECIAL_FILE`]. A pack without that file plays `pose` from the shared rows instead.
  */
 export type PetSpecial = { name: string, pose: string, line: string, trigger: SpecialTrigger, 
 /**
  * For `click` and `tasks`: how many. 2 to 50.
  */
-every: number, };
+every: number, 
+/**
+ * The pack brings its own frames for the move. Set from the file itself, never from
+ * what `pluto.json` says.
+ */
+strip?: boolean, };

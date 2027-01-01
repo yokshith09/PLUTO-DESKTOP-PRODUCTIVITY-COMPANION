@@ -17,8 +17,14 @@ name: Release build
 # (0.5.2 was rebuilt this way after a case-clash in the sources broke its first build; 0.5.6 after
 # the Windows foreground fix for the owner's missing half hour, and again for its second step.)
 #
-# Signing is NOT set up: it needs the owner's certificates. Unsigned installers work, but Windows
-# SmartScreen and macOS Gatekeeper will warn. To sign, add the secrets listed below to the
+# Automatic updates (desktop-pet-docs/UPDATES.md): once the owner has put the public key in
+# src-tauri/tauri.conf.json and the secrets TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD in the repository, the packages are signed for Pluto's updater
+# and latest.json is added to the draft. Without them this builds the same installers as before.
+#
+# The certificates for Windows and macOS are a different thing. That signing is NOT set up: it needs
+# the owner's certificates. Unsigned installers work, but Windows SmartScreen and macOS Gatekeeper
+# will warn. To sign, add the secrets listed below to the
 # repository and uncomment the `env` block of the build step.
 on:
   push:
@@ -98,14 +104,32 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: pnpm install --frozen-lockfile
-      - name: Build the app and its installers
-        run: pnpm tauri build
+      - name: See whether this build can be signed for automatic updates
+        id: updates
+        shell: bash
         env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          pubkey=$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")
+          if [ -n "$KEY" ] && [ -n "$pubkey" ]; then
+            echo "args=--config src-tauri/tauri.updates.conf.json" >> "$GITHUB_OUTPUT"
+            echo "Signing for automatic updates."
+          elif [ -n "$KEY" ] || [ -n "$pubkey" ]; then
+            echo "::warning::Automatic updates need both the secret TAURI_SIGNING_PRIVATE_KEY and the public key in tauri.conf.json; one is missing, so this release has none."
+          else
+            echo "No update key yet: installers only."
+          fi
+      - name: Build the app and its installers
+        run: pnpm tauri build ${{ steps.updates.outputs.args }}
+        env:
+          # Only used when the step above asked for signed update packages.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # The anonymous daily count's server (src-tauri/src/count.rs). A repository variable
           # (Settings → Secrets and variables → Actions → Variables); unset, nothing is counted.
           PLUTO_COUNT_URL: ${{ vars.PLUTO_COUNT_URL }}
         # More env, later:
-        #   Windows: TAURI_SIGNING_PRIVATE_KEY / certificate settings (see Tauri's Windows signing guide)
+        #   Windows: certificate settings (see Tauri's Windows signing guide)
         #   macOS:   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
         #            APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID
       - uses: actions/upload-artifact@v4
@@ -115,6 +139,10 @@ jobs:
             target/release/bundle/nsis/*.exe
             target/release/bundle/msi/*.msi
             target/release/bundle/dmg/*.dmg
+            target/release/bundle/nsis/*.exe.sig
+            target/release/bundle/msi/*.msi.sig
+            target/release/bundle/macos/*.app.tar.gz
+            target/release/bundle/macos/*.app.tar.gz.sig
           if-no-files-found: error
 
   draft-release:
@@ -125,10 +153,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Write latest.json, the file Pluto asks for updates (only if the packages are signed)
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: node scripts/updates/latest-json.mjs --dir dist --tag "$TAG" --repo "$REPO"
       - name: Create (or refresh) the draft release with the installers
         env:
           GH_TOKEN: ${{ github.token }}
@@ -142,7 +176,7 @@ jobs:
           dmg=$(find dist -type f -name '*.dmg' | head -1)
           if [ -n "$exe" ]; then cp "$exe" dist/Pluto-Windows-Setup.exe; fi
           if [ -n "$dmg" ]; then cp "$dmg" dist/Pluto-macOS.dmg; fi
-          mapfile -t files < <(find dist -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' \))
+          mapfile -t files < <(find dist -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name 'latest.json' \))
           if [ "${#files[@]}" -eq 0 ]; then echo "No installers were built."; exit 1; fi
           if gh release list --repo "$REPO" --limit 100 --json tagName -q '.[].tagName' | grep -qx "$TAG"; then
             gh release upload "$TAG" "${files[@]}" --repo "$REPO" --clobber

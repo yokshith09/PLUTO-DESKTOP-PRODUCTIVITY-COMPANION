@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pluto characters, moving</title>
+<style>
+:root { color-scheme: light dark; --bg: #f3f4f8; --card: #fff; --ink: #1c2230; --soft: #5b6478; --line: #dfe3ec; --on: #1c2230; --onink: #fff }
+@media (prefers-color-scheme: dark) { :root { --bg: #14171f; --card: #1d212c; --ink: #eef0f6; --soft: #a3abbd; --line: #30364a; --on: #eef0f6; --onink: #14171f } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif }
+header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 14px 20px }
+h1 { font-size: 18px; margin: 0 0 8px }
+nav { display: flex; flex-wrap: wrap; gap: 6px }
+button { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer }
+button[aria-pressed=true] { background: var(--on); color: var(--onink); border-color: var(--on) }
+button:focus-visible { outline: 2px solid #4f7cff; outline-offset: 2px }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding: 18px 20px 40px; max-width: 1320px; margin: auto }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center }
+.pet { width: 192px; height: 208px; margin: 0 auto; background-repeat: no-repeat }
+h2 { font-size: 15px; margin: 6px 0 0 }
+p { margin: 2px 0 8px; font-size: 13px; color: var(--soft) }
+</style>
+</head>
+<body>
+<header><h1>Pluto characters</h1><nav id="rows" aria-label="Animation"></nav></header>
+<main id="pets"></main>
+<script>
+const D = /*DATA*/null, NAMES = { idle: "Idle", "running-right": "Walk right", "running-left": "Walk left", waving: "Hello", jumping: "Cheer", failed: "Sad", waiting: "Waiting", running: "Working", review: "Reviewing", special: "Special" };
+const nav = document.getElementById("rows"), main = document.getElementById("pets"), cards = [];
+for (const p of D.pets) {
+  const card = document.createElement("article"), pet = document.createElement("div"), h = document.createElement("h2"), line = document.createElement("p"), b = document.createElement("button");
+  pet.className = "pet"; pet.setAttribute("role", "img"); pet.setAttribute("aria-label", p.name); h.textContent = p.name; line.textContent = p.move ? `${p.move.name}: “${p.move.line}”` : ""; b.textContent = "Play the special";
+  const c = { p, pet, start: 0, row: "idle", back: "idle" }; b.onclick = () => { c.row = "special"; c.start = performance.now(); };
+  card.append(pet, h, line, ...(p.special ? [b] : [])); main.append(card); cards.push(c);
+}
+function choose(row) {
+  for (const b of nav.children) b.setAttribute("aria-pressed", b.dataset.row === row);
+  for (const c of cards) { c.back = c.row = row; c.start = performance.now(); }
+}
+for (const row of [...D.rows.map((r) => r[0]), "special"]) { const b = document.createElement("button"); b.dataset.row = row; b.textContent = NAMES[row]; b.onclick = () => choose(row); nav.append(b); }
+const total = D.hold.reduce((a, b) => a + b, 0) + 700;
+function draw(now) {
+  for (const c of cards) {
+    let t = now - c.start, r = 0, f = 0, url = c.p.sheet;
+    if (c.row === "special" && c.p.special) {
+      if (t > total) { if (c.back !== "special") c.row = c.back; c.start = now; t = 0; }
+      if (c.row === "special") { url = c.p.special; while (f < 7 && t >= D.hold[f]) t -= D.hold[f++]; }
+    } else { r = Math.max(0, D.rows.findIndex((x) => x[0] === c.row)); const [, n, ms] = D.rows[r]; f = Math.floor((t % ms) / ms * n); }
+    if (c.url !== url) { c.pet.style.backgroundImage = `url(${url})`; c.url = url; }
+    const at = `${-f * 192}px ${-r * 208}px`; if (c.at !== at) { c.pet.style.backgroundPosition = at; c.at = at; }
+  }
+  requestAnimationFrame(draw);
+}
+choose("idle"); requestAnimationFrame(draw);
+</script>
+</body>
+</html>

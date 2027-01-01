@@ -46,6 +46,9 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) {
             let mut reported = false;
             loop {
                 std::thread::sleep(BEAT);
+                if crate::shutdown::begun() {
+                    return;
+                }
                 // Queued, not waited on: a stuck main thread just never runs it.
                 let _ = app.run_on_main_thread(|| LAST_BEAT.store(now_ms(), Ordering::SeqCst));
                 let last = LAST_BEAT.load(Ordering::SeqCst);
