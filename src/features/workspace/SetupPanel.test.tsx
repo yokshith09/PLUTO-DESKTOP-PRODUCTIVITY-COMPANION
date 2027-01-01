@@ -35,6 +35,11 @@ describe("Setup tab (FR-14)", () => {
     await screen.findByText("Read the guide");
     await user.click(screen.getByRole("button", { name: "More for step Read the guide" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Read the guide")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "More for step Read the guide" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.queryByText("Read the guide")).toBeNull());
   });
 
@@ -53,6 +58,7 @@ describe("Setup tab (FR-14)", () => {
     await user.click(screen.getByRole("button", { name: "Add program" }));
     expect(await screen.findByText("2.43.0")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Remove Git" }));
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
     await waitFor(() => expect(screen.queryByText("2.43.0")).toBeNull());
   });
 

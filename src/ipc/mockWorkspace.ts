@@ -1,5 +1,6 @@
 // Browser/test stand-in for the developer workspace commands (mirrors crates/pluto-core/src/workspace).
 import type { ProjectSetup, SetupStep, SetupTool, StepInput, Suggestions, ToolCheck, ToolChoice } from "./types";
+import { makeVault } from "./mockVault";
 
 type Fail = (code: "VALIDATION" | "NOT_FOUND" | "CONFLICT", message: string) => never;
 type Args = Record<string, unknown>;
@@ -30,7 +31,9 @@ export function makeWorkspace(fail: Fail, id: () => string) {
     tools: [{ tool: "node", want: ">=22" }, { tool: "pnpm", want: "^10.28.0" }, { tool: "rustc", want: ">=1.97.0" }, { tool: "docker", want: "" }],
   };
 
+  const vault = makeVault(fail, id);
   const handlers: Record<string, (a: Args) => unknown> = {
+    ...vault.handlers,
     setup_get: (a) => setupOf(String(a.project)),
     setup_add: (a) => {
       const project = String(a.project);
@@ -61,11 +64,11 @@ export function makeWorkspace(fail: Fail, id: () => string) {
       const major = (v: string) => Number(/\d+/.exec(v)?.[0] ?? 0);
       return { tool: t.tool, label: TOOLS.find((x) => x.tool === t.tool)?.label ?? t.tool, want: t.want, found, state: !found ? "missing" : major(found) >= major(t.want) ? "ok" : "other" };
     }),
-    setup_project_rename: (a) => { for (const x of [...steps, ...tools]) if (x.project === a.from) x.project = String(a.to); return null; },
+    setup_project_rename: (a) => { vault.rename(a.from, String(a.to)); for (const x of [...steps, ...tools]) if (x.project === a.from) x.project = String(a.to); return null; },
     setup_project_forget: (a) => {
       for (const list of [steps, tools] as { project: string }[][]) for (let i = list.length - 1; i >= 0; i--) if (list[i]?.project === a.project) list.splice(i, 1);
       return null;
     },
   };
-  return { handlers };
+  return { handlers, clear: () => { steps.length = 0; tools.length = 0; vault.clear(); } };
 }

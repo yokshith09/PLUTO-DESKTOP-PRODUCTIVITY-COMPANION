@@ -938,6 +938,7 @@ export function createMock() {
     data_delete_all: (a) => {
       if (a.confirm !== "DELETE") fail("VALIDATION", "Type DELETE to confirm.");
       notes.length = 0; bin.length = 0; tasks.length = 0; reminders.length = 0; labels.length = 0; workUpdates.length = 0; taskEvents.clear(); meetings.length = 0;
+      workspace.clear();
       // Like the core: preferences and settings go too (so the welcome screen shows again). The
       // core's defaults have app tracking off; the demo turns it on.
       prefs.clear();

@@ -18,6 +18,8 @@ import { notify } from "@/lib/notify";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { SetupPanel } from "@/features/workspace/SetupPanel";
+import { VaultButton } from "@/features/workspace/VaultButton";
+import { VaultPage } from "@/features/workspace/VaultPage";
 import { planRename, summarize } from "./summary";
 import { ALL_TABS, TEMPLATES, TEMPLATE_IDS, activity, ensure, forget, linkKind, linksLabel, nameFor, renameSpace, samePath, setFolder, shortName, spaceOf, tabsOf, toggleTab, unlinkedRepos, withTemplate, type Space, type Spaces, type TabId, type TemplateId } from "./spaces";
 import { ActivityPanel, LinksPanel, openPath } from "./SpaceParts";
@@ -65,6 +67,7 @@ export function ProjectsPage() {
   const [adding, setAdding] = useState(false);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const [openNote, setOpenNote] = useState<string | null>(null);
+  const [vault, setVault] = useState(false);
   const current = projects.find((p) => p.name === chosen) ?? null;
 
   const open = (name: string) => { setChosen(name); setTab("overview"); };
@@ -115,6 +118,8 @@ export function ProjectsPage() {
           tab={tab} setTab={setTab} onBack={() => setChosen(null)} onRename={(to) => void rename(current.name, to)}
           onRemoved={() => setChosen(null)} onOpenTask={setOpenTask} onOpenNote={setOpenNote}
         />
+      ) : vault ? (
+        <VaultPage projects={projects.map((p) => p.name)} onBack={() => setVault(false)} />
       ) : (
         <>
           <PageHeader
@@ -126,6 +131,7 @@ export function ProjectsPage() {
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
                   <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects" aria-label="Search projects" className="h-9 w-56 pl-8" />
                 </label>
+                <VaultButton onOpen={() => setVault(true)} />
                 <Button onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus />New project</Button>
               </div>
             }

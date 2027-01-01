@@ -7,6 +7,7 @@ export type {
   Reminder, Snapshot, Stats, Task, TaskEdit, TaskLink, LinkInput, Repeat, RepeatDay, TaskPlan, FocusSession, FocusStart, FocusKind, FocusOutcome, LaunchReport, CalEvent, CalendarView, CalendarProblem, Resources, RetentionRules, RetentionCounts, TaskEvent, TaskFilters, TaskRow, TaskStatus, TaskView, WorkUpdate, AppUsage, DomainUsage, DomainSetting, TimeRange, TrackingStatus, UsageSummary, OpenTab, PetPack, PetSource, PetSpecial,
   DayInfo, DiaryEntry, DiaryHit, DiaryStatus, AssistantCall, BinMeeting, Class as TimetableClass, ClassInput, ClassDraft, ClassPreview, LineError, Course, CourseCard, CourseDate, CourseDetail, CourseExam, CourseLinks, CourseSummary, CourseWeek, Exam, ItemCourse, WeeklyReport, Topic, Subtopic, Point as CoursePoint, SyllabusEdit,
   SetupStep, SetupTool, ProjectSetup, StepInput, Suggestions, ToolCheck, ToolChoice, ToolState,
+  Credential, CredentialInput, EnvFile, EnvName, EnvPlan, ExamplePlan, GitState, VaultState, VaultStatus,
 } from "./generated";
 
 export const NOTE_COLORS: readonly NoteColor[] = [

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleHelp, CircleX, Plus, RefreshCw, TriangleAlert, X } from "lucide-react";
+import { ConfirmAction } from "@/components/ConfirmAction";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tile } from "@/features/shell/PageHeader";
@@ -66,7 +67,9 @@ export function Software({ project }: { project: string }) {
                   <p className="text-[13px] font-medium">{label(w.tool)}</p>
                   <p className="text-[12px] text-muted-foreground">{found ? says(found) : check.isError ? errorMessage(check.error) : "Looking for it…"}</p>
                 </div>
-                <Button size="icon-sm" variant="ghost" aria-label={`Remove ${label(w.tool)}`} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100" onClick={() => void run(ipc.setupToolRemove(project, w.tool), true)}><X className="size-3.5" /></Button>
+                <ConfirmAction message={`Remove ${label(w.tool)} from this list?`} verb="Remove" onConfirm={() => void run(ipc.setupToolRemove(project, w.tool), true)}>
+                  <Button size="icon-sm" variant="ghost" aria-label={`Remove ${label(w.tool)}`} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"><X className="size-3.5" /></Button>
+                </ConfirmAction>
               </li>
             );
           })}

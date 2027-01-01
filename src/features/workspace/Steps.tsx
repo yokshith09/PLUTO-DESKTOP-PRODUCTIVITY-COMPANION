@@ -39,6 +39,7 @@ function StepForm({ start, save, cancel }: { start?: SetupStep; save: (text: str
 export function Steps({ project }: { project: string }) {
   const { setup, run } = useSetup(project);
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const steps = setup?.steps ?? [];
   const done = steps.filter((s) => s.done).length;
   return (
@@ -60,7 +61,7 @@ export function Steps({ project }: { project: string }) {
               }} />
             </li>
           ) : (
-            <li key={s.id} className="flex items-start gap-3 px-2 py-2.5">
+            <li key={s.id} className="flex flex-wrap items-start gap-3 px-2 py-2.5">
               <Checkbox className="mt-0.5" checked={s.done} aria-label={`Done: ${s.text}`} onCheckedChange={(v) => void run(ipc.setupStepDone(s.id, v === true))} />
               <div className="min-w-0 flex-1">
                 <p className={cn("text-[13px]", s.done && "text-muted-foreground line-through")}>{s.text}</p>
@@ -77,9 +78,16 @@ export function Steps({ project }: { project: string }) {
                   <DropdownMenuItem onSelect={() => setEditing(s.id)}><Pencil />Change</DropdownMenuItem>
                   <DropdownMenuItem disabled={i === 0} onSelect={() => void run(ipc.setupStepMove(s.id, true))}><ArrowUp />Move up</DropdownMenuItem>
                   <DropdownMenuItem disabled={i === steps.length - 1} onSelect={() => void run(ipc.setupStepMove(s.id, false))}><ArrowDown />Move down</DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive" onSelect={() => void run(ipc.setupStepDelete(s.id))}><Trash2 />Delete</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(s.id)}><Trash2 />Delete</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              {deleting === s.id && (
+                <div role="alertdialog" aria-label={`Delete the step “${s.text}”?`} className="flex w-full items-center justify-end gap-2" onKeyDown={(e) => { if (e.key === "Escape") setDeleting(null); }}>
+                  <p className="flex-1 text-[13px] font-medium">Delete this step?</p>
+                  <Button autoFocus size="sm" variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+                  <Button size="sm" variant="destructive" onClick={() => { setDeleting(null); void run(ipc.setupStepDelete(s.id)); }}>Delete</Button>
+                </div>
+              )}
             </li>
           ))}
         </ol>
