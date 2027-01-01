@@ -18,7 +18,7 @@ pub mod read;
 pub mod setup;
 pub mod status;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 pub mod waiting;
 pub mod working;
 pub mod write;

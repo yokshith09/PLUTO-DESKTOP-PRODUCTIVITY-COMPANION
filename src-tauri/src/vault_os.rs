@@ -319,7 +319,7 @@ mod os {
             if Keys.set(&name, &key).is_err() {
                 return; // a build machine without a signed-in user has no Credential Manager
             }
-            assert_eq!(***Keys.get(&name).unwrap().unwrap(), [7; 32]);
+            assert_eq!(**Keys.get(&name).unwrap().unwrap(), [7; 32]);
             Keys.delete(&name).unwrap();
             assert!(Keys.get(&name).unwrap().is_none());
             Keys.delete(&name).unwrap();

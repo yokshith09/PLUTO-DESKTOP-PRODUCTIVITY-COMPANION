@@ -499,4 +499,6 @@ fn old_copy_gone(clean: bool) -> Result<()> {
 }
 
 #[cfg(test)]
+mod canary;
+#[cfg(test)]
 pub(crate) mod tests;

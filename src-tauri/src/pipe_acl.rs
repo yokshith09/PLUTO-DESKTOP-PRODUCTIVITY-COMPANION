@@ -111,7 +111,7 @@ mod win {
             .chain(std::iter::once(0))
             .collect();
         // SAFETY: a NUL-terminated path and a valid descriptor, freed right after.
-        let result = unsafe {
+        unsafe {
             let ok = SetFileSecurityW(path.as_ptr(), DACL_SECURITY_INFORMATION, descriptor);
             let error = std::io::Error::last_os_error();
             LocalFree(descriptor);
@@ -120,8 +120,7 @@ mod win {
             } else {
                 Ok(())
             }
-        };
-        result
+        }
     }
 
     fn user_sid() -> Option<String> {
