@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "focus-done": "jump"
+  },
+  "special": {
+    "name": "Full Moon",
+    "pose": "cheer",
+    "line": "Mmm... just a moment longer.",
+    "trigger": "daily",
+    "every": 3
+  }
+}

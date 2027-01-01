@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-started": "cheer"
+  },
+  "special": {
+    "name": "Spark Breath",
+    "pose": "cheer",
+    "line": "Stand back. Tiny dragon.",
+    "trigger": "tasks",
+    "every": 5
+  }
+}

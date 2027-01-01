@@ -8,7 +8,7 @@ window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const boba: PetPack = { id: "boba", display_name: "Boba", description: "A boba tea", rows: 9, format: "webp", source: "codex", reactions: {} };
-const pounce: PetPack = { ...boba, id: "fox", display_name: "Fox", special: { name: "Pounce", pose: "jump", line: "Pounce!", trigger: "tasks", every: 3 } };
+const pounce = { ...boba, id: "fox", display_name: "Fox", special: { name: "Pounce", pose: "jump", line: "Pounce!", trigger: "tasks", every: 3 } } satisfies PetPack;
 const short: PetPack = { id: "mini", display_name: "Mini", description: "", rows: 3, format: "webp", source: "pluto", reactions: {} };
 
 function renderPage(packs = [boba, short, pounce]) {

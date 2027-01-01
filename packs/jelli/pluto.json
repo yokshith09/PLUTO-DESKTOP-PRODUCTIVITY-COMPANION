@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "focus-done": "wave"
+  },
+  "special": {
+    "name": "Aurora Flow",
+    "pose": "cheer",
+    "line": "Breathe in... and glow.",
+    "trigger": "daily",
+    "every": 3
+  }
+}

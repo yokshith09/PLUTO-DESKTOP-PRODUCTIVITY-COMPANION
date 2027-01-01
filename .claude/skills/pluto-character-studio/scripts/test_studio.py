@@ -113,6 +113,9 @@ class Make(unittest.TestCase):
             studio.play(d / "packs", d / "play.html", [])
             page = (d / "play.html").read_text(encoding="utf-8")
             self.assertIn('"name": "Pebble"', page); self.assertNotIn("/*DATA*/null", page)
+            Image.new("RGBA", (420, 408), (0, 0, 0, 0)).save(f / "review-5.png")      # one frame made again at another --px
+            run = subprocess.run([sys.executable, str(SKILL / "scripts/model/sheet.py"), str(d / "c"), str(d / "frames"), str(d / "packs")], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1); self.assertIn("pebble: frames of different sizes", run.stderr)
 
 
 class Size(unittest.TestCase):

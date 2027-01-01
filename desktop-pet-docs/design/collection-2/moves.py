@@ -77,6 +77,8 @@ def lumi(p, row, i):
 
 
 def prickles(p, row, i):
+    if row.startswith("running-"): p.set(turn=p.turn * .8)
+    if row in ("running", "review"): p.set(turn=p.turn * .7, fx=dict(hands=-.30 if row == "running" else -.34))   # the face stays free
     wave = (0, 14, -10, 14)
     if row == "idle": p.set(fx=dict(bloom=(1, .97, .92, .88, .92, .97)[i]))
     if row == "waving": p.limbs.clear(); p.set(limbs=dict(armL=dict(raise_=wave[i])), tilt=-p.tilt)
@@ -99,7 +101,7 @@ def prickles(p, row, i):
 
 
 def ember(p, row, i):
-    if row.startswith("running-"): p.set(parts=sway(12 if i % 2 else -6, "wing"))
+    if row.startswith("running-"): p.set(turn=p.turn * .70, parts=sway(12 if i % 2 else -6, "wing"))
     if row == "jumping": p.set(parts=sway((0, 22, -14, 18, 0)[i], "wing"))
     if row == "waiting": p.set(parts=dict(tail=(0, 10, 10, 0, -8, -8)[i]))
     if row == "special":
@@ -138,7 +140,7 @@ def moony(p, row, i):
     if row == "jumping": p.limbs.clear(); p.set(squash=(.86, 1.05, 1.03, 1.0, .88)[i], fx=dict(peek=2 if i in (1, 2) else 0), eyes="open")
     if row == "failed": p.limbs.clear(); p.set(parts=dict(hair=(-30 - i % 2)), fx=dict(peek=0), eyes="open", nod=5)
     if row == "waiting": p.limbs.clear(); p.set(mouth="o" if i in (2, 3, 4) else None, fx=dict(peek=0 if i in (2, 3) else 2), brows=None)
-    if row in ("running", "review"): p.set(fx=dict(peek=2), lid=.45)
+    if row in ("running", "review"): p.set(fx=dict(peek=2, hands=-.10 if row == "running" else -.34), lid=.45)   # the face stays free
     if row == "special":
         stars = lambda: [fx.sparkle(q, r, "#FFE9A0", glow=1) for q, r in (((-1.02, .1, 1.85), .15), ((1.22, .1, 1.35), .13), ((1.08, .1, .62), .10), ((-1.05, .1, .75), .09))]
         [lambda: p, lambda: p.set(squash=1.05, mouth="o", fx=dict(peek=1)), lambda: p.set(fx=dict(full=.35), glow=1.6, parts=dict(hair=6)), lambda: p.set(fx=dict(full=.68), glow=2.4, parts=dict(hair=10)),
@@ -186,6 +188,7 @@ def nib(p, row, i):
 
 
 def wobble(p, row, i):
+    if row == "review": p.set(fx=dict(hands=-.16))   # the mouth stays free
     if row == "idle": p.set(lean=(0, 2, 3, 2, 0, -1)[i])
     if row.startswith("running-"): p.set(lean=(0, 7, 9, 5, 0, -5, -7, -4)[i])
     if row == "waving": p.limbs.clear(); p.set(limbs=dict(armL=dict(raise_=(-20, 10, 30, 10)[i])), tilt=-p.tilt)

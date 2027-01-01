@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-done": "party"
+  },
+  "special": {
+    "name": "Light Trail",
+    "pose": "party",
+    "line": "Follow the light!",
+    "trigger": "tasks",
+    "every": 5
+  }
+}

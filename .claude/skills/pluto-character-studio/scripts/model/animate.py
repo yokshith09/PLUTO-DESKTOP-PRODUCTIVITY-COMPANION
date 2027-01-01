@@ -49,6 +49,9 @@ bad = 0
 for name in a.ids or sorted(f.stem for f in a.collection.glob("*.json")):
     out = a.out / name; out.mkdir(parents=True, exist_ok=True); t0 = time.time(); n = 0
     mark, stale = out / "source.txt", False
+    drawn = None if a.redo and not a.rows and not a.frames else next(out.glob("*-?.png"), None)
+    if drawn and (had := bpy.data.images.load(str(drawn.resolve())).size[:]) != size:
+        bad += 1; print(f"FAIL {name}: its frames are {had[0]} px wide, --px {a.px} makes {size[0]}; use --px {round(had[0] / toy.WINDOW[0])}"); continue
     if not a.rows and not a.frames:
         stale = mark.exists() and mark.read_text() != source(name)
         if stale: [f.unlink() for f in out.glob("*-?.png")]; print(name, "changed: all frames again", flush=True)

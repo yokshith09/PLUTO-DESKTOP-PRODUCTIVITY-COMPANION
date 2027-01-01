@@ -77,6 +77,7 @@ def mushi(p, row, i):
     c = (1 - math.cos(2 * math.pi * p.t)) / 2
     if row == "idle": p.set(fx=dict(lift=.03 * c))
     if row.startswith("running-"): p.set(turn=p.turn * .8, tilt=5 * math.sin(2 * math.pi * p.t))
+    if row in ("running", "review"): p.set(fx=dict(hands=-.08 if row == "running" else -.26))   # the face stays free
     if row == "waving": p.set(limbs=dict(armR=dict(aim=(1.0, -.45, (.10, .45, .75, .45)[i]), reach=1.15)))
     if row == "jumping": p.set(fx=dict(lift=(0, .02, .12, .08, -.01)[i]))
     if row == "failed": p.set(parts=dict(cap=10), nod=7)

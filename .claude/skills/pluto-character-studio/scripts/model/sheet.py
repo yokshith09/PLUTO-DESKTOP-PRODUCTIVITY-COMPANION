@@ -25,6 +25,8 @@ def cells(folder, warn):
     """Every frame in its cell. One size and one place for the whole character, set by the nine rows; a special frame that is
     too wide is centred, then made a little smaller, on its own, so one big move never shrinks the pet."""
     frames = {row: [Image.open(folder / f"{row}-{i}.png").convert("RGBA") for i in range(n)] for row, n in [*pack.ROWS, ("special", SPECIAL)]}
+    sizes = {f.size for fs in frames.values() for f in fs}
+    if len(sizes) > 1: raise SystemExit(f"{folder.name}: frames of different sizes {sorted(sizes)}; render them all with the same --px")
     W, H = align.CELL_W, align.CELL_H; wide, high = W - 2 * EDGE, align.BASELINE - EDGE
     boxes = {row: [box(f) for f in fs] for row, fs in frames.items()}
     ground = max(b[3] for b in boxes["idle"]); tall = max(ground - b[1] for b in boxes["idle"]); middle = frames["idle"][0].width / 2
