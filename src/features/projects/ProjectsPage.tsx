@@ -93,6 +93,7 @@ export function ProjectsPage() {
     try {
       // First: it is the one step that can be refused, and nothing has changed yet.
       await ipc.setupProjectRename(from, name);
+      await qc.invalidateQueries({ queryKey: ["vault"] });
       for (const id of plan.taskIds) {
         const row = tasks.find((r) => r.task.id === id);
         if (row) await ipc.taskUpdate(id, { ...toEdit(row.task), project: name });

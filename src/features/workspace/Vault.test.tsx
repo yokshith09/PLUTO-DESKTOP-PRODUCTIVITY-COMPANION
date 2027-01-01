@@ -203,7 +203,7 @@ describe("Environment of a project (FR-118)", () => {
     const user = userEvent.setup();
     env();
     expect(await screen.findByText("No names yet")).toBeTruthy();
-    await user.click(screen.getAllByRole("button", { name: "Import names" })[0] as HTMLElement);
+    await user.click(screen.getByRole("button", { name: "Import names" }));
     await user.click(await screen.findByRole("checkbox", { name: /DEBUG/ }));
     expect(await violations()).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Import 3 names" }));
@@ -222,7 +222,7 @@ describe("Environment of a project (FR-118)", () => {
   it("puts values in the vault only when asked, and writes .env after showing what changes", async () => {
     const user = userEvent.setup();
     env();
-    await user.click((await screen.findAllByRole("button", { name: "Import names" }))[0] as HTMLElement);
+    await user.click(await screen.findByRole("button", { name: "Import names" }));
     await user.click(await screen.findByRole("radio", { name: /put their values/ }));
     await user.click(await screen.findByRole("button", { name: "Make the vault" }));
     await user.click(await screen.findByRole("button", { name: /^Import \d names$/ }));
@@ -257,6 +257,19 @@ describe("Environment of a project (FR-118)", () => {
     await user.click(go());
     expect(write).toHaveBeenCalledWith("Shop", plan, true);
     await waitFor(() => expect(go().disabled).toBe(true));
+  });
+
+  it("with the vault locked it says so and opens it from there", async () => {
+    const user = userEvent.setup();
+    await secret();
+    await ipc.vaultLock();
+    env();
+    expect(await screen.findByText(/The vault is locked, so values/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show API_KEY" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Unlock" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Unlock" }));
+    expect(await screen.findByRole("button", { name: "Show API_KEY" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("without a folder, names can still be written down", async () => {

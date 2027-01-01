@@ -97,6 +97,14 @@ export function ImportDialog({ project, have, onClose }: { project: string; have
   );
 }
 
+/** Opens the vault without leaving the project. */
+export function DoorDialog({ onClose }: { onClose: () => void }) {
+  const { status } = useVault();
+  const open = status?.state === "open";
+  useEffect(() => { if (open) onClose(); }, [open, onClose]);
+  return <Shell title="Open the vault" about="Values can be shown and copied while it is open." onClose={onClose}>{status && <VaultDoor status={status} />}</Shell>;
+}
+
 export function ExampleDialog({ project, onClose }: { project: string; onClose: () => void }) {
   const { run } = useVault();
   const { data, error } = useOnce<ExamplePlan>(() => ipc.envExample(project, false), project);

@@ -49,7 +49,7 @@ export function CredentialForm({ start, project, projects, onClose }: { start?: 
           <form aria-label="Credential" className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
             <div>
               <label htmlFor="credential-name" className={LABEL}>Name</label>
-              <Input id="credential-name" autoFocus={!start} value={name} onChange={(e) => setName(e.target.value)} placeholder="STRIPE_KEY" maxLength={120} spellCheck={false} autoComplete="off" className="font-mono text-[13px]" />
+              <Input id="credential-name" autoFocus={!start} value={name} onChange={(e) => setName(e.target.value)} placeholder="STRIPE_KEY" maxLength={100} spellCheck={false} autoComplete="off" className="font-mono text-[13px]" />
             </div>
             {projects && (
               <div>

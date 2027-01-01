@@ -78,6 +78,10 @@ mod os {
                         )),
                     };
                 }
+                if (*found).CredentialBlob.is_null() {
+                    CredFree(found.cast());
+                    return Ok(None);
+                }
                 let blob = std::slice::from_raw_parts_mut(
                     (*found).CredentialBlob,
                     (*found).CredentialBlobSize as usize,
@@ -310,6 +314,25 @@ mod os {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        /// Runs on a real Windows (CI): every mark is there, and only our own copy is taken off.
+        #[test]
+        fn a_copy_is_marked_and_cleared_only_while_it_is_still_ours() {
+            if Open::now().is_none() {
+                return; // a build machine without a desktop has no clipboard
+            }
+            Clip.put("first\u{1F511}").unwrap();
+            for mark in SECRET_MARKS.iter().chain(&HISTORY_MARKS) {
+                // SAFETY: only asks whether a format is there.
+                assert!(
+                    unsafe { IsClipboardFormatAvailable(format(mark)) } != 0,
+                    "{mark}"
+                );
+            }
+            assert!(matches!(Clip.clear_if("second"), Cleared::NotOurs));
+            assert!(matches!(Clip.clear_if("first\u{1F511}"), Cleared::Yes));
+            assert!(matches!(Clip.clear_if("first\u{1F511}"), Cleared::NotOurs));
+        }
 
         /// Runs on a real Windows (CI): the key survives the round trip and is really deleted.
         #[test]

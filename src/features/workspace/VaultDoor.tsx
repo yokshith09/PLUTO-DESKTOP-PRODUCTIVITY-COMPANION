@@ -48,7 +48,7 @@ function Create({ needsPassword }: { needsPassword: boolean }) {
   return (
     <Card icon={<KeyRound aria-hidden className="size-4 text-primary" />} title="Make your vault">
       <form aria-label="Make your vault" className="space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <p className="text-[12.5px] text-muted-foreground">One encrypted file on this computer for the passwords and keys your projects use. Nothing is sent anywhere. Your computer keeps the key to it, and the vault locks itself after 15 minutes without use.</p>
+        <p className="text-[12.5px] text-muted-foreground">One encrypted file on this computer for the passwords and keys your projects use. Nothing is sent anywhere. {withPassword ? "Only your password opens it" : "This computer keeps the key to it"}, and it locks itself after 15 minutes without use.</p>
         {needsPassword
           ? <p className="text-[12.5px] text-muted-foreground">This computer has no place to keep the key, so the vault needs a password.</p>
           : <label className="flex items-start gap-2.5 text-[13px]"><input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={wanted} onChange={(e) => setWanted(e.target.checked)} /><span>Also ask for a vault password<span className="block text-[12px] text-muted-foreground">Safer when others can use your computer, and the vault can be opened again after Windows is reinstalled.</span></span></label>}

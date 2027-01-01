@@ -230,7 +230,7 @@ async fn a_stored_value_is_found_nowhere_but_where_it_was_asked_for() {
     // A crash while a value is in hand.
     let crash = std::panic::catch_unwind(|| {
         let value = Secret::new(VALUES[0].into());
-        None::<u8>.unwrap_or_else(|| panic!("crashed holding {value:?}"));
+        panic!("crashed holding {value:?}");
     })
     .unwrap_err();
     let message = crash.downcast_ref::<String>().unwrap();
@@ -265,6 +265,16 @@ async fn a_stored_value_is_found_nowhere_but_where_it_was_asked_for() {
         .await
         .unwrap()
         .is_empty());
+    // An export put back brings the names without values, so no vault is missed and a new one
+    // can be made.
+    let document = serde_json::from_str(&export).unwrap();
+    data::import(&db, &*clock, document).await.unwrap();
+    let back = credentials::list(&db, &*clock, vault.stored())
+        .await
+        .unwrap();
+    assert!(back.len() == 2 && back.iter().all(|c| !c.stored && c.changed_at.is_none()));
+    assert!(!credentials::any_stored(&db).await.unwrap());
+    vault.create(None, false).unwrap();
 }
 
 #[test]

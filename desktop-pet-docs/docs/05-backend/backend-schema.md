@@ -255,3 +255,6 @@ Migration `002_bin_and_reminders.sql` adds `notes.deleted_at` (Bin, 30-day reten
 
 ### Amendment D6-A5 (v1.4) — usage tracking pulled forward
 Migration `003_usage_tracking.sql` adds `app_sessions`, `domain_sessions` and `domains` (§3.9), opt-in and domain-only per ADR-019. Schema version is now `3`. The settings `tracking.apps` (default false) and `tracking.exclude_apps` (default `[]`) are added; no settings table change.
+
+### Amendment 2026-12-31 — the developer workspace (migration 015)
+Three tables, keyed by the project's name as tasks and notes are: `setup_steps` (text, one-line command, done, position), `setup_tools` (program and the version asked for) and `credentials` (project, name, `changed_at`, `rotate_by`, `reminder_id`). `credentials` holds **names and dates only**. Values are in `vault.bin`, outside the database, and are never in an export; an import clears `changed_at`, because no value comes with it. What the vault protects: `desktop-pet-docs/VAULT_THREAT_MODEL.md`.
