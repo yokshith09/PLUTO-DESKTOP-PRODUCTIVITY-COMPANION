@@ -226,6 +226,23 @@ class PrepareTests(unittest.TestCase):
             self.assertEqual(len(row["inputs"]), 3)                      # base + the user's picture + the guide
             self.assertEqual(Image.open(row["inputs"][-1]["path"]).size, (400 * 4, 420))
 
+    def test_a_special_strip_is_checked_and_may_be_left_out(self):
+        with tempfile.TemporaryDirectory() as t:
+            strips, out = Path(t, "s"), Path(t, "o")
+            strips.mkdir()
+            write_strips(strips)
+            pack.assemble(strips, out, "mochi", "Mochi", "Mochi, the cat")
+            strip(8).save(out / "special.webp", lossless=True)
+            self.assertTrue(any("needs a special" in p for p in pack.check(out)))
+            (out / "pluto.json").write_text(json.dumps({"special": {"name": "Hop", "line": "Hop!", "pose": "jump", "trigger": "click", "every": 5}}))
+            self.assertEqual(pack.check(out), [])
+            strip(8, size=(186, 120)).save(out / "special.webp", lossless=True)
+            self.assertEqual(pack.check(out), [])
+            strip(8, size=(192, 120)).save(out / "special.webp", lossless=True)
+            self.assertTrue(any("touches the cell edge" in p for p in pack.check(out)))
+            strip(7).save(out / "special.webp", lossless=True)
+            self.assertTrue(any("expected 1536x208" in p for p in pack.check(out)))
+
     def test_prepare_without_a_picture_invents_the_character(self):
         with tempfile.TemporaryDirectory() as t:
             m = pack.prep.prepare(Path(t, "run"), "Mochi", "mochi", None)

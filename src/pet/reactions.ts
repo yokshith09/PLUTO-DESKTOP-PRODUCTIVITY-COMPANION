@@ -7,7 +7,7 @@ import { BREAK_MINUTES, endLine } from "@/lib/focus";
  * What the pet does when something happens. One row per moment: add a row to react to
  * something new. `priority` decides who wins when two arrive together (higher plays first).
  */
-export interface Reaction { pose: BearPose; bubble: string; ms: number; priority: number; action?: { id: string; label: string }; go?: string }
+export interface Reaction { pose: BearPose; bubble: string; ms: number; priority: number; action?: { id: string; label: string }; go?: string; /** Play the character's own special frames instead of the pose. */ special?: boolean }
 
 /** What a reaction may look at: today's open tasks as they were just before the event. */
 export interface ReactionContext { openToday: TaskRow[] }

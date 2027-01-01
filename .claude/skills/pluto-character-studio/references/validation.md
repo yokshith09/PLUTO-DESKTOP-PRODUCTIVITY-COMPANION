@@ -19,14 +19,15 @@ Five gates, in order. A character that fails one goes back, it is not patched la
 - [ ] The last frame leads into the first.
 
 ## 4. Pack
+Modelled characters: `studio.py make` does this. Generated strips:
 ```
 python3 skills/pluto-character/scripts/pack.py build <strips> <out> --id <id> --name <Name> --extras <pluto.json>
 python3 skills/pluto-character/scripts/pack.py check <out>/<id>
 ```
-Look at `qa/contact-sheet.png` and the GIFs. The check measures feet, centre, size, empty cells; it cannot see a wrong face. You must.
+Look at `qa/contact-sheet.png` and the GIFs. The check measures feet, centre, size, empty cells; it cannot see a wrong face. You must. `studio.py play <packs> out.html` shows every character moving at the speed of the app.
 
 ## 5. In the app
-- [ ] `packs/<id>/` holds `pet.json`, `pluto.json`, `spritesheet.webp`, and all three are in `src-tauri/tauri.conf.json` under `bundle.resources`; `src/features/character/bundle.test.ts` lists the id.
+- [ ] `packs/<id>/` holds `pet.json`, `pluto.json`, `spritesheet.webp` and `special.webp` (the special's own eight frames in one row, 1536x208), and all four are in `src-tauri/tauri.conf.json` under `bundle.resources`; `src/features/character/bundle.test.ts` lists the id.
 - [ ] `pnpm vitest run src/features/character src/pet` and `cargo test -p pluto-core pets` pass.
 - [ ] Accessories sit on the head (wardrobe). A head that is not a head (star, jellyfish) needs a look.
 - [ ] Watched on a real Windows and macOS desktop, at 100% and 150% scaling, on a light and a dark wallpaper. Until then: **Unverified**.

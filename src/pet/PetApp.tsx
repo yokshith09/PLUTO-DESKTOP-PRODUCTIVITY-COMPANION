@@ -112,6 +112,8 @@ export function PetApp() {
   // The pet's own details (`pluto.json`): its poses for some moments and its one special.
   const { data: library = [] } = useQuery({ queryKey: ["pets", "library"], queryFn: ipc.petsList, staleTime: 60_000 });
   const pack = packId ? library.find((p) => p.id === packId) : undefined;
+  // The special move's own frames, fetched ahead so it starts at once; without them the pose is played.
+  const { data: specialSheet } = useQuery({ queryKey: ["pets", "special", packId], queryFn: () => ipc.petsSpecial(packId ?? ""), enabled: !!packId && pack?.special?.strip === true, staleTime: Infinity, retry: false });
   const packRef = useRef(pack);
   packRef.current = pack;
   // Call mode: on a call the pet fades back and only reminders get through.
@@ -499,7 +501,7 @@ export function PetApp() {
       {/* key: a new reaction restarts its animation even when the pose repeats. One key for the
           whole typing sequence, so the laptop comes out once and isn't pulled out again. */}
       {packId && sheet ? (
-        <SpritePet key={playing ? `${playing.pose}-${playing.bubble}` : undefined} sheet={sheet} row={walk && !playing ? (walk === "right" ? "running-right" : "running-left") : ROW_FOR_POSE[pose]} rest={pose === "sleep"} size={size} label={`${packId} (${pose})`} wear={worn} className={cn("pointer-events-none mx-auto", PACK_MOTION[pose])} />
+        <SpritePet key={playing ? `${playing.pose}-${playing.bubble}` : undefined} sheet={sheet} special={playing?.special ? specialSheet : undefined} row={walk && !playing ? (walk === "right" ? "running-right" : "running-left") : ROW_FOR_POSE[pose]} rest={pose === "sleep"} size={size} label={`${packId} (${pose})`} wear={worn} className={cn("pointer-events-none mx-auto", !(playing?.special && specialSheet) && PACK_MOTION[pose])} />
       ) : (
         <Bear key={playing ? `${playing.pose}-${playing.bubble}` : typing !== "off" ? "typing" : walk ? `walk-${walk}` : pose} pose={walk && !playing ? "turn" : pose} wear={worn} animated className={cn("pointer-events-none size-full", walk === "left" && !playing && "-scale-x-100")} />
       )}
