@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "focus-done": "wave"
+  },
+  "special": {
+    "name": "Mushroom Bloom",
+    "pose": "cheer",
+    "line": "Give it time. Things grow.",
+    "trigger": "daily",
+    "every": 3
+  }
+}

@@ -1,17 +1,23 @@
 // In-memory stand-in for the Rust shell, used only by `vite dev` outside Tauri.
 import { daysAgo, ymd } from "../lib/dates";
 import { repeatDays, taskOccurs } from "../lib/repeat";
-import { remainingMs } from "../lib/focus";
+import { remainingMs, workedMs } from "../lib/focus";
 import { makeSyllabus } from "./mockSyllabus";
 import { makeClasses } from "./mockClasses";
+import { makeWorkspace } from "./mockWorkspace";
+import type { UpdateStatus } from "./types";
 import type {
-  AppUsage, DomainUsage, TimeRange, UsageSummary, PetPack,
-  AppError, BinNote, DailyLog, LogEntry, Meeting, MeetingInput, MeetingSummary, Reminder, Label, PlutoEvent, Note, NoteColor, NoteSummary, Task, TaskEvent, TaskRow, TaskStatus, WorkUpdate, FocusSession,
+  AppUsage, DomainUsage, TimeRange, UsageDay, UsagePart, UsageSpan, UsageSummary, PetPack,
+  AppError, BinNote, DailyLog, LogEntry, Meeting, MeetingInput, MeetingSummary, Reminder, Label, PlutoEvent, Note, NoteColor, NoteSummary, Task, TaskEvent, TaskRow, TaskStatus, WorkUpdate, FocusSession, FocusSpan,
 } from "./types";
 
 type Args = Record<string, unknown> | undefined;
 
 const HOUR = 3_600_000;
+
+/** A character of collection 2: it brings its own frames for its special (`special.webp`). */
+const made = (id: string, name: string, kind: string, special: NonNullable<PetPack["special"]>): PetPack =>
+  ({ id, display_name: name, description: `${name}, ${kind}`, rows: 9, format: "webp", source: "builtin", reactions: {}, special: { ...special, strip: true } });
 
 /** The characters in packs/ that ship inside the app (besides the drawn bear). */
 const BUILTIN_PACKS: PetPack[] = [
@@ -19,6 +25,17 @@ const BUILTIN_PACKS: PetPack[] = [
   { id: "pip", display_name: "Pip", description: "Pip, the penguin", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "bolt", display_name: "Bolt", description: "Bolt, the robot", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "ghosty", display_name: "Ghosty", description: "Ghosty, the ghost", rows: 9, format: "webp", source: "builtin", reactions: {} },
+  made("axie", "Axie", "a tiny pastel axolotl", { name: "Bubble Bloom", line: "Blub! Make a wish, quick.", pose: "cheer", trigger: "click", every: 6 }),
+  made("echo", "Echo", "a retro cassette tape", { name: "Rewind", line: "Hold on, best part again!", pose: "party", trigger: "click", every: 5 }),
+  made("ember", "Ember", "a small pastel dragon", { name: "Spark Breath", line: "Stand back. Tiny dragon.", pose: "cheer", trigger: "tasks", every: 5 }),
+  made("lumi", "Lumi", "a small golden firefly", { name: "Light Trail", line: "Follow the light!", pose: "party", trigger: "tasks", every: 5 }),
+  made("mallow", "Mallow", "a soft marshmallow", { name: "Toast Mode", line: "Golden. Just like that.", pose: "cheer", trigger: "daily", every: 4 }),
+  made("moony", "Moony", "a sleepy crescent moon", { name: "Full Moon", line: "Mmm... just a moment longer.", pose: "cheer", trigger: "daily", every: 3 }),
+  made("nib", "Nib", "a small walking pencil", { name: "Doodle Dash", line: "Hang on, I have an idea.", pose: "work", trigger: "tasks", every: 6 }),
+  made("prickles", "Prickles", "a small round cactus", { name: "Desert Bloom", line: "Don't tell anyone I'm fun.", pose: "cheer", trigger: "daily", every: 3 }),
+  made("sunny", "Sunny", "a little sunflower", { name: "Sunshine Bloom", line: "There you are, sun!", pose: "party", trigger: "daily", every: 2 }),
+  made("waddles", "Waddles", "a round baby penguin", { name: "Penguin Slide", line: "Meant to do that.", pose: "party", trigger: "tasks", every: 4 }),
+  made("wobble", "Wobble", "a lopsided, squishy oddball", { name: "Wobble Flip", line: "Which way is up again?", pose: "party", trigger: "click", every: 4 }),
 ];
 
 export function createMock() {
@@ -42,6 +59,7 @@ export function createMock() {
   const exams: { id: string; course_id: string | null; title: string; on_date: string; at_time?: string; place?: string }[] = [];
   const syllabus = makeSyllabus(courses, exams, fail, () => `s${++seq}`);
   const timetable = makeClasses(courses, fail, () => `k${++seq}`, (name) => { const c = { id: `c${++seq}`, name }; courses.push(c); return c; });
+  const workspace = makeWorkspace(fail, () => `w${++seq}`);
   const taskCourse = new Map<string, string>();
   const noteCourse = new Map<string, string>();
   const L = (...ids: string[]) => labels.filter((l) => ids.includes(l.id));
@@ -140,6 +158,16 @@ export function createMock() {
   const taskEvents = new Map<string, TaskEvent[]>();
   // Focus sessions (FR-05): like the core, one runs at a time.
   const focus: FocusSession[] = [];
+  // Sample history for the Hours tab and the Time tab: three weeks of sessions, none today, so the
+  // Focus tile starts empty as before.
+  for (let back = 1; back <= 24; back++) {
+    if (back % 7 === 3 || back % 5 === 0) continue;
+    (back % 3 === 0 ? [["t1", 9.25, 50], ["t7", 14, 25], ["t3", 16.5, 25]] as const : [["t1", 10, 50], [null, 15.25, 25]] as const).forEach(([task, hour, minutes], i) => {
+      const at = daysAgo(back).getTime() + hour * HOUR;
+      const paused = i === 0 && back % 4 === 0 ? 6 * 60_000 : 0;
+      focus.push({ id: `h${back}-${i}`, kind: "FOCUS", task_id: task, label: "", planned_ms: minutes * 60_000, started_at: at, paused_at: null, paused_ms: paused, ended_at: at + minutes * 60_000 + paused, outcome: "DONE", local_date: ymd(daysAgo(back)) });
+    });
+  }
   const running = () => focus.find((f) => f.ended_at === null) ?? null;
   const endFocus = (f: FocusSession, at: number, outcome: "DONE" | "STOPPED") => {
     if (f.paused_at !== null) { f.paused_ms += at - f.paused_at; f.paused_at = null; }
@@ -180,9 +208,11 @@ export function createMock() {
     "pet.visible": true, "pet.size": "M", "pet.opacity": 100, "pet.always_on_top": true, "pet.typing": false, "pet.hover_card": true, "pet.hide_fullscreen": true, "pet.media": false, "pet.follow_pointer": false, "pet.pack": null, "mcp.enabled": false, "mcp.focus_guard": false,
     "shortcuts.global_open": null, "shortcuts.global_new_note": null, "shortcuts.global_new_task": null, "shortcuts.global_pet": null, "shortcuts.global_quick": null, "shortcuts.global_mic": null,
     "tracking.apps": true, "tracking.exclude_apps": [], "tracking.sites": false, "tracking.safari": false,
+    "updates.check": true, "updates.auto_download": false,
     "advanced.log_level": "info",
   });
   const settings = defaultSettings();
+  const update: UpdateStatus = { phase: "off", current: __APP_VERSION__, version: null, notes: null, percent: null, checked_at: null, error: null };
 
   // Open tabs: a small fixed demo set, so the panel has something to show and close in the
   // mock shell. Real tabs are never stored; this is the design-preview stand-in only.
@@ -244,10 +274,11 @@ export function createMock() {
 
   // ---- sample time tracking ------------------------------------------------------------------
   interface Sess { app: string; category: string; is_browser: boolean; domain?: string; start: number; end: number }
+  // Like the real recording, only one app is in front at a time, so no two of these overlap.
   const APPS: { app: string; category: string; is_browser: boolean; spans: [number, number][] }[] = [
-    { app: "VS Code", category: "Coding", is_browser: false, spans: [[9, 11.5], [13.5, 16.25]] },
-    { app: "Figma", category: "Design", is_browser: false, spans: [[11.5, 12.5], [16.25, 17]] },
-    { app: "Google Chrome", category: "Research", is_browser: true, spans: [[8.5, 9], [12.5, 13.5], [17, 18.25]] },
+    { app: "VS Code", category: "Coding", is_browser: false, spans: [[9, 9.9], [10.1, 11], [13.5, 14.2], [14.6, 15.1], [15.3, 16.25]] },
+    { app: "Figma", category: "Design", is_browser: false, spans: [[11.4, 12.4], [16.25, 16.4], [16.9, 17]] },
+    { app: "Google Chrome", category: "Research", is_browser: true, spans: [[8.5, 9], [12.9, 13.2], [17, 18.25]] },
     { app: "Slack", category: "Communication", is_browser: false, spans: [[9.9, 10.1], [13.2, 13.5], [15.1, 15.3]] },
     { app: "Notion", category: "Notes", is_browser: false, spans: [[16.4, 16.9]] },
     { app: "Windows Terminal", category: "Coding", is_browser: false, spans: [[11, 11.4], [14.2, 14.6]] },
@@ -258,18 +289,25 @@ export function createMock() {
     { domain: "youtube.com", category: "Entertainment", share: 0.2 },
     { domain: "docs.google.com", category: "Notes", share: 0.15 },
   ];
+  // How far back the sample history goes. Browser preview only: `?demo=newtime` shows a Pluto that
+  // started recording two days ago.
+  const historyDays = typeof location !== "undefined" && location.search.includes("demo=newtime") ? 2 : 400;
+  const appCategory = new Map<string, string>();
   function sessionsFor(from: number, to: number): Sess[] {
     const out: Sess[] = [];
-    const first = new Date(from); first.setHours(0, 0, 0, 0);
-    for (let day = first.getTime(); day < to; day += 86_400_000) {
-      const d = new Date(day);
+    const first = new Date(Math.max(from, daysAgo(historyDays, new Date(now())).getTime())); first.setHours(0, 0, 0, 0);
+    for (let d = first; d.getTime() < to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const day = d.getTime();
       const k = (d.getDate() * 7 + d.getMonth() * 3) % 5;
       // Today's sample day is squeezed into the hours that have passed, so the demo data (and the
       // tests that read it) look the same at any time of day. Earlier days use the real hours.
       const squeeze = Math.min(1, ((now() - day) / 3_600_000) / 18.5);
       for (const a of APPS) {
         a.spans.forEach(([s, e], i) => {
-          const trim = ((k + i) % 3) * 0.12;
+          // Older days have some variety: short Saturdays, free Sundays, a day off now and then.
+          const age = Math.round((now() - day) / 86_400_000);
+          if (age > 8 && (d.getDay() === 0 || (d.getDay() === 6 && s > 12) || (d.getDate() * 31 + d.getMonth() * 17) % 13 === 0 || (k === 2 && s > 14))) return;
+          const trim = Math.min(((k + i) % 3) * 0.12, (e - s) / 4);
           const start = day + s * squeeze * 3_600_000, end = Math.min(day + (e - trim) * squeeze * 3_600_000, now());
           if (end <= start) return;
           out.push({ app: a.app, category: a.category, is_browser: a.is_browser, start, end });
@@ -284,7 +322,7 @@ export function createMock() {
         });
       }
     }
-    return out.filter((x) => x.end > from && x.start < to);
+    return out.filter((x) => x.end > from && x.start < to).map((x) => ({ ...x, category: appCategory.get(x.domain ?? x.app) ?? x.category }));
   }
   const clip = (x: Sess, from: number, to: number) => Math.max(0, Math.min(x.end, to) - Math.max(x.start, from));
   function summarize(from: number, to: number): UsageSummary {
@@ -300,12 +338,48 @@ export function createMock() {
       } else {
         const cur = apps.get(x.app) ?? { app: x.app, category: x.category, is_browser: x.is_browser, total_seconds: 0, sessions: 0 };
         cur.total_seconds += sec; cur.sessions += 1; apps.set(x.app, cur);
-        hourly[new Date(x.start).getHours()] = (hourly[new Date(x.start).getHours()] ?? 0) + sec;
+        for (let at = Math.max(x.start, from); at < Math.min(x.end, to);) {
+          const h = new Date(at), next = Math.min(x.end, to, new Date(at).setMinutes(60, 0, 0));
+          hourly[h.getHours()] = (hourly[h.getHours()] ?? 0) + (next - at) / 1000;
+          at = next;
+        }
       }
     }
     const round = <T extends { total_seconds: number }>(v: T): T => ({ ...v, total_seconds: Math.round(v.total_seconds) });
     const a = [...apps.values()].map(round).sort((p, q) => q.total_seconds - p.total_seconds);
-    return { total_seconds: a.reduce((n, v) => n + v.total_seconds, 0), apps: a, domains: [...domains.values()].map(round).sort((p, q) => q.total_seconds - p.total_seconds), hourly_seconds: hourly.map(Math.round) };
+    return { parts: partsOf(spansFor(from, to)), total_seconds: a.reduce((n, v) => n + v.total_seconds, 0), apps: a, domains: [...domains.values()].map(round).sort((p, q) => q.total_seconds - p.total_seconds), hourly_seconds: hourly.map(Math.round) };
+  }
+  /** Like the core: app sessions in order, a browser's split by the sites seen in it. */
+  function spansFor(from: number, to: number): UsageSpan[] {
+    const list = sessionsFor(from, to).map((x) => ({ ...x, start: Math.max(x.start, from), end: Math.min(x.end, to) })).filter((x) => x.end - x.start >= 1000).sort((p, q) => p.start - q.start);
+    return list.flatMap((x): UsageSpan[] => {
+      if (x.domain) return [{ app: x.app, site: x.domain, category: x.category, started_at: x.start, ended_at: x.end }];
+      if (x.is_browser) return []; // the sample sites fill the browser's whole session
+      return [{ app: x.app, site: null, category: x.category, started_at: x.start, ended_at: x.end }];
+    });
+  }
+  function partsOf(spans: UsageSpan[]): UsagePart[] {
+    const by = new Map<string, UsagePart>();
+    for (const s of spans) {
+      const p = by.get(`${s.app}|${s.category}`) ?? { app: s.app, category: s.category, seconds: 0 };
+      p.seconds += (s.ended_at - s.started_at) / 1000; by.set(`${s.app}|${s.category}`, p);
+    }
+    return [...by.values()].map((p) => ({ ...p, seconds: Math.round(p.seconds) })).sort((p, q) => q.seconds - p.seconds);
+  }
+  function daysFor(from: number, to: number): UsageDay[] {
+    const out: UsageDay[] = [];
+    const f = new Date(Math.max(from, daysAgo(historyDays, new Date(now())).getTime()));
+    for (let d = new Date(f.getFullYear(), f.getMonth(), f.getDate()); d.getTime() < Math.min(to, now()); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const spans = spansFor(Math.max(from, d.getTime()), Math.min(to, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()));
+      if (spans.length === 0) continue;
+      const longest = spans.reduce((m, s) => (s.ended_at - s.started_at > m.ended_at - m.started_at ? s : m));
+      out.push({
+        date: ymd(d), total_seconds: Math.round(spans.reduce((n, s) => n + s.ended_at - s.started_at, 0) / 1000), parts: partsOf(spans),
+        switches: spans.filter((s, i) => i > 0 && s.app !== spans[i - 1]?.app).length,
+        longest: { app: longest.app, started_at: longest.started_at, ended_at: longest.ended_at },
+      });
+    }
+    return out;
   }
   function ranges(pred: (x: Sess) => boolean, from: number, to: number): TimeRange[] {
     return sessionsFor(from, to).filter(pred).map((x) => ({ started_at: Math.max(x.start, from), ended_at: Math.min(x.end, to) })).sort((p, q) => p.started_at - q.started_at);
@@ -500,6 +574,10 @@ export function createMock() {
     prefs_get: (a) => prefs.get(String(a.key)) ?? null,
     prefs_set: (a) => { prefs.set(String(a.key), a.value); return null; },
     usage_summary: (a) => summarize(Number(a.from), Number(a.to)),
+    usage_spans: (a) => spansFor(Number(a.from), Number(a.to)),
+    usage_days: (a) => daysFor(Number(a.from), Number(a.to)),
+    app_set_category: (a) => { appCategory.set(String(a.app), String(a.category)); emit("UsageUpdated"); return null; },
+    domain_set_category: (a) => { appCategory.set(String(a.domain), String(a.category)); emit("UsageUpdated"); return null; },
     usage_app_sessions: (a) => ranges((x) => x.app === a.app && !x.domain, Number(a.from), Number(a.to)),
     usage_domain_sessions: (a) => ranges((x) => x.domain === a.domain, Number(a.from), Number(a.to)),
     tracking_status: () => ({ supported: true, running: settings["tracking.apps"] === true, enabled: settings["tracking.apps"] === true }),
@@ -512,6 +590,10 @@ export function createMock() {
     pets_sheet: (a) => {
       const id = String((a as { id?: unknown } | undefined)?.id ?? "");
       return BUILTIN_PACKS.some((p) => p.id === id) ? `/packs/${id}/spritesheet.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
+    },
+    pets_special: (a) => {
+      const id = String((a as { id?: unknown } | undefined)?.id ?? "");
+      return BUILTIN_PACKS.some((p) => p.id === id && p.special?.strip) ? `/packs/${id}/special.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
     },
     pet_open_tabs: () => (settings["tracking.apps"] === true && settings["tracking.sites"] === true ? openTabs : []),
     pet_tabs_report: () => `Chrome (in front): ${openTabs.length} tab-like controls, ${openTabs.length} counted`,
@@ -679,6 +761,7 @@ export function createMock() {
       for (let j = exams.length - 1; j >= 0; j--) if (exams[j]?.course_id === a.id) exams.splice(j, 1);
       return null;
     },
+    ...workspace.handlers,
     classes_list: () => timetable.classes_list(),
     class_add: (a) => timetable.class_add(a),
     class_update: (a) => timetable.class_update(a),
@@ -820,6 +903,13 @@ export function createMock() {
       focus.push(f); emit("FocusChanged", { session: { ...f } }); return { ...f };
     },
     focus_task_total: (a) => focus.filter((f) => f.task_id === a.taskId && f.kind === "FOCUS" && f.ended_at !== null).reduce((sum, f) => sum + Math.max(0, (f.ended_at ?? 0) - f.started_at - f.paused_ms), 0),
+    focus_between: (a): FocusSpan[] => focus
+      .filter((f) => f.kind === "FOCUS" && f.started_at < Number(a.to) && (f.ended_at ?? now()) > Number(a.from))
+      .sort((p, q) => p.started_at - q.started_at)
+      .map((f) => {
+        const task = tasks.find((x) => x.id === f.task_id);
+        return { id: f.id, task_id: f.task_id, title: task?.title ?? f.label, project: task?.project ?? null, started_at: f.started_at, ended_at: f.ended_at ?? f.paused_at ?? now(), worked_ms: workedMs(f, now()), running: f.ended_at === null };
+      }),
     focus_current: () => {
       const r = running();
       if (r && ranOut(r)) { endFocus(r, r.started_at + r.paused_ms + r.planned_ms, "DONE"); return null; }
@@ -879,6 +969,11 @@ export function createMock() {
     pet_menu: () => null,
     notification_test: () => null,
     app_paths: () => ({ data_dir: "C:\\Users\\you\\AppData\\Roaming\\app.pluto.desktop", database: "C:\\Users\\you\\AppData\\Roaming\\app.pluto.desktop\\pluto.db", logs: "C:\\Users\\you\\AppData\\Local\\app.pluto.desktop\\logs" }),
+    // No update key in this build yet; tests and design previews send a `pluto-update` event.
+    update_status: () => update,
+    update_check: () => update,
+    update_download: () => update,
+    update_install: () => update,
     folder_open: () => null,
     settings_reset: () => {
       const defaults = defaultSettings();
@@ -935,6 +1030,7 @@ export function createMock() {
     data_delete_all: (a) => {
       if (a.confirm !== "DELETE") fail("VALIDATION", "Type DELETE to confirm.");
       notes.length = 0; bin.length = 0; tasks.length = 0; reminders.length = 0; labels.length = 0; workUpdates.length = 0; taskEvents.clear(); meetings.length = 0;
+      workspace.clear();
       // Like the core: preferences and settings go too (so the welcome screen shows again). The
       // core's defaults have app tracking off; the demo turns it on.
       prefs.clear();

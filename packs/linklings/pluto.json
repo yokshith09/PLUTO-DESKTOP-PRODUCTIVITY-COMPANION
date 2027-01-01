@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "all-done": "party"
+  },
+  "special": {
+    "name": "Link Pulse",
+    "pose": "cheer",
+    "line": "We felt that. Both of us.",
+    "trigger": "tasks",
+    "every": 5
+  }
+}

@@ -355,6 +355,8 @@ describe("Notes screen (against the in-memory shell)", () => {
     // The tracking switches are in a dialog opened from the page header, not a tile at the bottom.
     await user.click(await screen.findByRole("button", { name: "Tracking and privacy settings" }));
     const sites = await screen.findByRole("switch", { name: "Track websites" });
+    // Off and not usable until the settings are read; then app tracking is on here, so it is.
+    await waitFor(() => expect((sites as HTMLButtonElement).disabled).toBe(false));
     expect(sites.getAttribute("aria-checked")).toBe("false");
     await user.click(sites);
     await waitFor(() => expect(sites.getAttribute("aria-checked")).toBe("true"));
@@ -409,6 +411,7 @@ describe("Notes screen (against the in-memory shell)", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete all…" }));
     const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Your vault is deleted too");
     const confirm = within(dialog).getByRole("button", { name: "Delete everything" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     await user.type(within(dialog).getByRole("textbox", { name: "Type DELETE to confirm" }), "delete");
@@ -477,12 +480,29 @@ describe("Notes screen (against the in-memory shell)", () => {
     await openNotes(user);
     expect(await screen.findByRole("textbox", { name: "Search notes" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /New note/ })).toBeTruthy();
-    const regions = (await screen.findAllByRole("region")).map((r) => r.getAttribute("aria-label"));
+    for (const name of ["Today", "Pinned", "All notes"]) await screen.findByRole("region", { name });
+    const regions = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
     expect(regions).not.toContain("Next 7 days");
     const order = ["Today", "Pinned", "All notes"].map((n) => regions.indexOf(n));
     expect(order.every((n) => n >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(within(screen.getByRole("region", { name: "All notes" })).getByRole("button", { name: "Groceries" })).toBeTruthy();
+  });
+
+  it("Notes never says there are none while they are still being read", async () => {
+    const { ipc } = await import("@/ipc");
+    const notes = await ipc.notesList(false, null, "last_edited");
+    let arrive: (n: typeof notes) => void = () => undefined;
+    vi.spyOn(ipc, "notesList").mockImplementation(() => new Promise((r) => { arrive = r; }));
+    const user = userEvent.setup();
+    render(<App />);
+    await openNotes(user);
+    expect(await screen.findByRole("status", { name: "Loading notes" })).toBeTruthy();
+    expect(screen.queryByText("No notes yet")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /New note/ })).toHaveLength(1);
+    arrive(notes);
+    expect(await screen.findByRole("region", { name: "All notes" })).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading notes" })).toBeNull();
   });
 
   it("the Time page filters by period and category", async () => {

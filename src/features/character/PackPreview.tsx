@@ -33,14 +33,18 @@ function SpecialLine({ special, onTry }: { special: NonNullable<PetPack["special
 /** The Character page preview for a chosen pack: the big pet and a button for each animation it has. */
 export function PackPreview({ pack }: { pack: PetPack }) {
   const [row, setRow] = useState<SpriteRow>("idle");
+  // Counts the presses of Watch, so each one plays the move from the start; 0 is "not playing".
+  const [watching, setWatching] = useState(0);
   const worn = useWorn();
   const { data: sheet, isError } = useQuery({ queryKey: ["pets", "sheet", pack.id], queryFn: () => ipc.petsSheet(pack.id), staleTime: Infinity });
+  const { data: strip } = useQuery({ queryKey: ["pets", "special", pack.id], queryFn: () => ipc.petsSpecial(pack.id), enabled: pack.special?.strip === true, staleTime: Infinity });
+  const special = watching > 0 ? strip : undefined;
   // Packs can have fewer rows than the full nine; only offer the ones that exist.
   const rows = (Object.keys(SPRITE_ROWS) as SpriteRow[]).filter((r) => SPRITE_ROWS[r].row < pack.rows);
   return (
     <>
       <div className="grid min-h-72 w-full flex-1 place-items-center rounded-lg border bg-muted/40 [background-image:radial-gradient(circle_at_center,var(--border)_1px,transparent_1px)] [background-size:16px_16px]">
-        {sheet ? <SpritePet key={pack.id} sheet={sheet} row={row} size={224} wear={worn} label={`${pack.display_name} (${ROW_LABELS[row]})`} />
+        {sheet ? <SpritePet key={`${pack.id}-${watching}`} sheet={sheet} special={special} row={row} size={224} wear={worn} label={`${pack.display_name} (${special ? pack.special?.name : ROW_LABELS[row]})`} />
           : <p className="text-xs text-muted-foreground">{isError ? "Couldn’t load this character." : "Loading…"}</p>}
       </div>
       <div className="flex w-full items-center justify-between">
@@ -50,11 +54,11 @@ export function PackPreview({ pack }: { pack: PetPack }) {
         </div>
         <p className="text-xs text-muted-foreground">{rows.length} animations</p>
       </div>
-      {pack.special && <SpecialLine special={pack.special} onTry={(pose) => { const r = ROW_FOR_POSE[pose as BearPose] ?? "waving"; if (rows.includes(r)) setRow(r); }} />}
+      {pack.special && <SpecialLine special={pack.special} onTry={(pose) => { if (strip) return setWatching((n) => n + 1); const r = ROW_FOR_POSE[pose as BearPose] ?? "waving"; if (rows.includes(r)) setRow(r); }} />}
       <p className="-mb-3 w-full text-[13px] font-semibold">Reactions</p>
       <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Preview animation">
         {rows.map((r) => (
-          <Button key={r} size="sm" variant={r === row ? "default" : "outline"} aria-pressed={r === row} onClick={() => setRow(r)}>
+          <Button key={r} size="sm" variant={!special && r === row ? "default" : "outline"} aria-pressed={!special && r === row} onClick={() => { setWatching(0); setRow(r); }}>
             {ROW_LABELS[r]}
           </Button>
         ))}

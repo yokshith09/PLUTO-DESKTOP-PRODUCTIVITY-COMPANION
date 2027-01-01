@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-added": "review"
+  },
+  "special": {
+    "name": "Desert Bloom",
+    "pose": "cheer",
+    "line": "Don't tell anyone I'm fun.",
+    "trigger": "daily",
+    "every": 3
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "focus-done": "cheer"
+  },
+  "special": {
+    "name": "Fold & Fly",
+    "pose": "jump",
+    "line": "Wait for it... whoosh.",
+    "trigger": "tasks",
+    "every": 5
+  }
+}

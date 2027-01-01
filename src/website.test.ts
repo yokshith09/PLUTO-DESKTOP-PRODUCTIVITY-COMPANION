@@ -109,17 +109,18 @@ describe("website", () => {
     expect(all).not.toMatch(/being tested now|arrive with the \d|coming with the \d/i);
   });
 
-  it("shows the characters that are on the way as not in the app yet, each with its brief's name", () => {
+  it("shows the characters that are on the way as not in the download yet, each with its brief's name and its real special", () => {
     const section = between(pages.characters ?? "", '<section class="coming"', "</section>");
-    expect(section).toContain("Not in the app yet");
-    const cards = [...section.matchAll(/coming\/([a-z]+)\.webp"[^>]*><b>([^<]+)<\/b>/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
+    expect(section).toContain("not in the download yet");
+    const cards = [...section.matchAll(/coming\/([a-z]+)\.webp"[^>]*><\/button><b>([^<]+)<\/b>/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
     expect(new Set(cards.map(([id]) => id)).size).toBe(20);
     for (const [id, name] of cards) {
       const brief = ["collection-1", "collection-2"].map((c) => resolve(root, `desktop-pet-docs/design/${c}/${id}.json`)).find((f) => existsSync(f));
       expect(brief, id).toBeDefined();
       expect((JSON.parse(readFileSync(brief ?? "", "utf8")) as { name: string }).name).toBe(name);
-      // The day one ships in packs/, it moves to the library above and leaves this list.
-      expect(existsSync(resolve(root, "packs", id)), id).toBe(false);
+      // What plays here is what the app plays. Once a release has them, they move to the library above.
+      expect(section).toContain(`data-move="coming/${id}-move.webp"`);
+      expect(readFileSync(site(`coming/${id}-move.webp`)).equals(readFileSync(resolve(root, "packs", id, "special.webp"))), id).toBe(true);
     }
   });
 
@@ -235,6 +236,8 @@ describe("website", () => {
     expect(pages.privacy).toContain('id="count"');
     for (const s of ["A random install number", "active today, or not", "does not store your IP address", "Counting downloads", "Your day stays on your computer"]) expect(pages.privacy, s).toContain(s);
     // No off switch for the count for now (owner, 2026-11-24); the Friends tab will get "show when I'm active".
+    // The look for a new version (FR-36): what is asked, what GitHub sees, how to turn it off.
+    for (const s of ['id="updates"', "asks GitHub", "your internet address (IP)", "Look for new versions", "never restarts by itself"]) expect(pages.privacy, s).toContain(s);
     expect(pages.privacy).not.toContain("Send an anonymous daily count");
     expect(pages.privacy).not.toMatch(/no Pluto server|nothing uploaded, no one watching/);
     expect(read("README.md")).toContain("Do not deploy");

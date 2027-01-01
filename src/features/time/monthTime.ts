@@ -1,4 +1,5 @@
 import type { UsageSummary } from "@/ipc";
+import { byCategory } from "./parts";
 
 /** How strongly a day is drawn: 0 for nothing tracked, then four steps up to the busiest day of the month. */
 export type TimeLevel = 0 | 1 | 2 | 3 | 4;
@@ -8,8 +9,9 @@ export function timeLevel(seconds: number, busiest: number): TimeLevel {
   return Math.max(1, Math.min(4, Math.ceil((seconds / busiest) * 4))) as TimeLevel;
 }
 
-/** A day's time by category, longest first (apps with no category are "Other"). */
-export function dayCategories(summary: Pick<UsageSummary, "apps"> | undefined): [string, number][] {
+/** A day's time by category, longest first (no category is "Other"); a browser's time by the category of its sites when known. */
+export function dayCategories(summary: (Pick<UsageSummary, "apps"> & Partial<Pick<UsageSummary, "parts">>) | undefined): [string, number][] {
+  if (summary?.parts?.length) return byCategory(summary.parts);
   const by = new Map<string, number>();
   for (const a of summary?.apps ?? []) by.set(a.category || "Other", (by.get(a.category || "Other") ?? 0) + a.total_seconds);
   return [...by.entries()].sort((a, b) => b[1] - a[1]);

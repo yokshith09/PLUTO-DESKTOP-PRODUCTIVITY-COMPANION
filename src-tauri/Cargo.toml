@@ -29,11 +29,16 @@ base64 = "0.22"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
 tracing = "0.1"
+zeroize = "1"
 calamine = { version = "0.39.0", default-features = false }
 # The anonymous daily count (src/count.rs): one small HTTPS request a day. rustls with the ring
 # provider (no C toolchain needed on Windows) and the OS's own certificate store.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+# Automatic updates (src/updates.rs). Same HTTPS stack as the line above; no zip support (Pluto's
+# releases aren't zipped). `minisign-verify` is what it checks signatures with.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
+minisign-verify = "0.3"
 sysinfo = { version = "0.37", default-features = false, features = ["system", "disk"] }
 
 # The Windows foreground-app collector (src/tracking.rs). Only the features it calls.
@@ -57,11 +62,13 @@ windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_Security_Credentials",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Memory",
     "Win32_System_Power",
     "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_UI_Accessibility",
@@ -72,11 +79,22 @@ windows-sys = { version = "0.61", features = [
 
 # The macOS foreground-app collector (src/tracking.rs). Same versions Tauri uses.
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSRunningApplication", "NSWorkspace"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSPasteboard", "NSRunningApplication", "NSWorkspace"] }
 core-foundation = "0.10"
 core-graphics = "0.25"
+# The vault's key in the Keychain (src/vault_os.rs). Already in the tree through rustls.
+security-framework = "3.7"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
+# Throwaway update keys, made while the tests run and never written into the repository. The same
+# version the Tauri CLI signs releases with.
+minisign = "0.9"
+chrono-tz = "0.10.4"
 rmcp = { version = "=3.9.0", default-features = false, features = ["client"] }
+
+# Runs the updater for real in tests, without windows. Not on Windows: a test program there has no
+# application manifest, which Tauri's own window code needs to start.
+[target.'cfg(not(windows))'.dev-dependencies]
+tauri = { version = "=2.12.1", features = ["test"] }

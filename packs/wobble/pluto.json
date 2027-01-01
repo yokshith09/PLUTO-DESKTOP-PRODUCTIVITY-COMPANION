@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-deleted": "jump"
+  },
+  "special": {
+    "name": "Wobble Flip",
+    "pose": "party",
+    "line": "Which way is up again?",
+    "trigger": "click",
+    "every": 4
+  }
+}

@@ -52,6 +52,8 @@ jobs:
         run: pnpm tauri build --debug --no-bundle
       - name: Launch smoke test (does the app start on this runner at all?)
         run: pnpm e2e:smoke
+      - name: Shutdown test (Pluto leaves cleanly when Windows shuts down, FR-27)
+        run: pnpm e2e:shutdown
       - name: Stop any WebView2 process the smoke test left behind (R11)
         # WebView2 joins a browser process already running on the same profile folder and then
         # ignores the new launch's flags, including the debugging port the driver needs.

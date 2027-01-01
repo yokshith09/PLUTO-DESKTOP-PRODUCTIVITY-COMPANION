@@ -24,7 +24,7 @@
 //! Unverified on a real Windows PC.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use pluto_core::bus::{EventBus, Recv};
@@ -62,18 +62,38 @@ struct Look {
     idle_ms: u64,
 }
 
+/// The running website timer, kept so the way out can wait for its last write.
+#[derive(Default)]
+pub struct Sites {
+    task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+}
+
+impl Sites {
+    /// After `AppShuttingDown`: wait until the site in front has been written.
+    pub async fn finish(&self) {
+        let task = self
+            .task
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(task) = task {
+            let _ = task.await;
+        }
+    }
+}
+
 pub fn start(
     usage: Arc<UsageService>,
     settings: Arc<SettingsService>,
     clock: Arc<dyn Clock>,
     bus: &EventBus,
-) {
+) -> Sites {
     let (tx, mut looks) = mpsc::unbounded_channel::<Look>();
     if !os::spawn(tx) {
-        return; // this platform can't read address bars yet
+        return Sites::default(); // this platform can't read address bars yet
     }
     let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
+    let task = tauri::async_runtime::spawn(async move {
         let wanted = |all: std::collections::BTreeMap<String, serde_json::Value>| {
             let on = |k: &str| all.get(k).and_then(serde_json::Value::as_bool) == Some(true);
             on("tracking.apps") && on("tracking.sites")
@@ -144,6 +164,7 @@ pub fn start(
                         if journaled {
                             let _ = usage.checkpoint_site(None).await;
                         }
+                        break;
                     }
                     Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {
                         tracker = SiteTracker::default();
@@ -155,6 +176,9 @@ pub fn start(
             }
         }
     });
+    Sites {
+        task: Mutex::new(Some(task)),
+    }
 }
 
 #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]

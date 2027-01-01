@@ -1,7 +1,12 @@
 """python3 -m unittest discover -s .claude/skills/pluto-character-studio/scripts"""
+import ast
+import contextlib
 import copy
+import io
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,6 +71,51 @@ class Collections(unittest.TestCase):
                 cast = f.parent / "cast.py"
                 if cast.exists():
                     self.assertIn(f"\ndef {b['id']}():", cast.read_text(encoding="utf-8"))
+
+    def test_every_modelled_character_has_eight_frames_of_its_own_for_the_special(self):
+        n = 0
+        for moves in (studio.REPO / "desktop-pet-docs/design").glob("collection-*/moves.py"):
+            tree = {f.name: f for f in ast.parse(moves.read_text(encoding="utf-8")).body if isinstance(f, ast.FunctionDef)}
+            for brief in moves.parent.glob("*.json"):
+                with self.subTest(brief.stem):
+                    # [lambda: p, ..., lambda: p][i](): one entry for each frame, the last one calm
+                    lists = [c.func.value for c in ast.walk(tree[brief.stem]) if isinstance(c, ast.Call) and isinstance(c.func, ast.Subscript) and isinstance(c.func.value, ast.List)]
+                    self.assertEqual([len(x.elts) for x in lists], [8]); n += 1
+        self.assertEqual(n, 20)
+
+
+class Make(unittest.TestCase):
+    def test_make_refuses_to_start_on_a_character_that_is_not_ready(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d); (d / "pebble.json").write_text(json.dumps(GOOD)); out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(studio.make(d, d / "work", [], None, 1), 1)
+                (d / "cast.py").write_text("def pebble():\n    pass\n")
+                self.assertEqual(studio.make(d, d / "work", ["rock"], None, 1), 1)
+            self.assertIn("pebble: no function pebble() in cast.py", out.getvalue())
+            self.assertIn("rock: no brief", out.getvalue())
+
+    def test_frames_become_a_pack_of_one_size_even_when_the_special_is_wide(self):
+        """Frames as animate.py writes them (no Blender needed): a walk whose foot hangs low, a special wider than a cell."""
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d); (d / "c").mkdir(); (d / "c/pebble.json").write_text(json.dumps(GOOD)); f = d / "frames/pebble"; f.mkdir(parents=True)
+            for row, n in [*studio.ROWS.items(), ("special", 8)]:
+                for i in range(n):
+                    im = Image.new("RGBA", (364, 354), (0, 0, 0, 0)); w = 170 if row == "special" and i == 4 else 60
+                    ImageDraw.Draw(im).ellipse((182 - w, 100, 182 + w, 300 + (6 if row == "running-right" and i % 2 else 0)), fill=(140, 140, 150, 255)); im.save(f / f"{row}-{i}.png")
+            run = subprocess.run([sys.executable, str(SKILL / "scripts/model/sheet.py"), str(d / "c"), str(d / "frames"), str(d / "packs")], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)        # the check says which special frame is too big ...
+            self.assertEqual([x for x in run.stdout.splitlines() if x.startswith("  -")], ["  - special 5 is 65% of the pet's size to fit its cell; make the move smaller"])
+            sheet = Image.open(d / "packs/pebble/spritesheet.webp").getchannel("A")     # ... and the pet keeps its size
+            box = sheet.crop((0, 0, 192, 208)).point(lambda v: 255 * (v > 8)).getbbox()
+            self.assertAlmostEqual(box[3] - box[1], 168, delta=3)
+            self.assertEqual(Image.open(d / "packs/pebble/special.webp").size, (1536, 208))
+            studio.play(d / "packs", d / "play.html", [])
+            page = (d / "play.html").read_text(encoding="utf-8")
+            self.assertIn('"name": "Pebble"', page); self.assertNotIn("/*DATA*/null", page)
+            Image.new("RGBA", (420, 408), (0, 0, 0, 0)).save(f / "review-5.png")      # one frame made again at another --px
+            run = subprocess.run([sys.executable, str(SKILL / "scripts/model/sheet.py"), str(d / "c"), str(d / "frames"), str(d / "packs")], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1); self.assertIn("pebble: frames of different sizes", run.stderr)
 
 
 class Size(unittest.TestCase):

@@ -43,6 +43,11 @@ pub const MAIN_ONLY: &[&str] = &[
     "dev_git_add_folder",
     "dev_git_remove_folder",
     "assistant_spend",
+    // Updates: only Settings downloads or restarts.
+    "update_status",
+    "update_check",
+    "update_download",
+    "update_install",
 ];
 
 /// System quick controls: the dashboard and the pet (owner 2026-12-04: Quick controls on the
@@ -57,6 +62,11 @@ pub const MAIN_AND_PET: &[&str] = &[
     "mic_toggle",
 ];
 
+/// Whole groups of commands only the dashboard may call: the diary, and the developer workspace
+/// (setup runs programs; the vault and .env commands handle secrets). By prefix, so a new command
+/// in one of these groups is closed to the other windows from the start.
+pub const MAIN_ONLY_GROUPS: &[&str] = &["diary_", "setup_", "vault_", "credential_", "env_"];
+
 /// Commands only the pet may call.
 pub const PET_ONLY: &[&str] = &["pet_answer"];
 
@@ -68,7 +78,7 @@ pub fn allowed(label: &str, command: &str) -> bool {
     if MAIN_AND_PET.contains(&command) {
         return label == "main" || label == "pet";
     }
-    if command.starts_with("diary_") || MAIN_ONLY.contains(&command) {
+    if MAIN_ONLY_GROUPS.iter().any(|g| command.starts_with(g)) || MAIN_ONLY.contains(&command) {
         return label == "main";
     }
     true
@@ -85,6 +95,12 @@ mod tests {
             "data_export",
             "diary_unlock",
             "mcp_connect",
+            "setup_check",
+            "vault_reveal",
+            "vault_copy",
+            "credential_save",
+            "env_write",
+            "update_install",
         ] {
             assert!(allowed("main", cmd), "{cmd}");
             assert!(!allowed("pet", cmd), "{cmd}");

@@ -1,0 +1,6 @@
+{
+  "id": "echo",
+  "displayName": "Echo",
+  "description": "Echo, a retro cassette tape",
+  "spritesheetPath": "spritesheet.webp"
+}

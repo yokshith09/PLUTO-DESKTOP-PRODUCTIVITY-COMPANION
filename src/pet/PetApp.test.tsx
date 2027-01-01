@@ -380,6 +380,18 @@ describe("desktop pet", () => {
     await waitFor(() => expect(screen.getByRole("img", { name: /^boba \(sleep\)/ }).getAttribute("data-rest")).toBe("true"));
   });
 
+  it("plays the character's own special frames when it fires, with its line", async () => {
+    const all = await ipc.settingsGetAll();
+    vi.spyOn(ipc, "settingsGetAll").mockResolvedValue({ ...all, "pet.pack": "boba" });
+    vi.spyOn(ipc, "prefsGet").mockResolvedValue(null);
+    vi.spyOn(ipc, "petsSheet").mockResolvedValue("data:image/webp;base64,AA==");
+    vi.spyOn(ipc, "petsSpecial").mockResolvedValue("data:image/webp;base64,BB==");
+    vi.spyOn(ipc, "petsList").mockResolvedValue([{ id: "boba", display_name: "Boba", description: "", rows: 9, format: "webp", source: "builtin", reactions: {}, special: { name: "Bubble", pose: "jump", line: "Bubble time!", trigger: "daily", every: 2, strip: true } }]);
+    renderPet();
+    await waitFor(() => expect(screen.getAllByText("Bubble time!").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByRole("img", { name: /^boba \(/ }).getAttribute("data-row")).toBe("special"));
+  });
+
   it("poses that share a picture row still move differently", () => {
     const shared = ["ring", "toss", "catch"] as const;
     expect(new Set(shared.map((p) => PACK_MOTION[p])).size).toBe(3);

@@ -54,13 +54,13 @@ export function DataSection() {
         <Row label="Stored on this computer" hint={paths?.database ?? ""}>
           <Button variant="outline" size="sm" onClick={() => void ipc.folderOpen("data").catch((e: unknown) => notify.error(errorMessage(e)))}>Open folder</Button>
         </Row>
-        <Row label="Export everything" hint="Saves your notes, tasks, reminders, logs and settings to one file you keep.">
+        <Row label="Export everything" hint="Saves your notes, tasks, reminders, logs and settings to one file you keep. Values in your vault are not in it, only their names.">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void doExport()}>Export…</Button>
         </Row>
         <Row label="Import from a file" hint="Restores an export into an empty Pluto. It never mixes with data that is already here.">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => setImporting(true)}>Import…</Button>
         </Row>
-        <Row label="Delete all data" hint="Erases every note, task, reminder, log and setting on this computer. This can’t be undone.">
+        <Row label="Delete all data" hint="Erases every note, task, reminder, log and setting on this computer, and the vault with every value in it. This can’t be undone.">
           <Button variant="destructive" size="sm" disabled={busy} onClick={() => setDeleting(true)}>Delete all…</Button>
         </Row>
       </Section>
@@ -82,7 +82,7 @@ export function DataSection() {
         <DialogContent className="max-w-sm gap-3 p-5">
           <DialogTitle className="text-base font-semibold">Delete everything?</DialogTitle>
           <DialogDescription className="text-[13px] text-muted-foreground">
-            Every note, task, reminder, daily log, tracked time and setting will be erased from this computer. Export first if you might want it back. Type <span className="font-mono font-semibold text-foreground">DELETE</span> to confirm.
+            Every note, task, reminder, daily log, tracked time and setting will be erased from this computer. Your vault is deleted too, with every password and key in it. Export first if you might want the rest back; an export does not hold vault values. Type <span className="font-mono font-semibold text-foreground">DELETE</span> to confirm.
           </DialogDescription>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (word === "DELETE") void doDelete(); }}>
             <Input value={word} onChange={(e) => setWord(e.target.value)} aria-label="Type DELETE to confirm" autoComplete="off" spellCheck={false} />

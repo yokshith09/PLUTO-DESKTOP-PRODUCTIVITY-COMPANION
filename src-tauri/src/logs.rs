@@ -4,7 +4,7 @@
 
 use std::path::Path;
 use std::str::FromStr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use pluto_core::bus::{EventBus, Recv};
 use pluto_core::events::Event;
@@ -14,8 +14,21 @@ use serde_json::Value;
 
 /// Keeps the log writer alive for the life of the app.
 pub struct Logs {
-    _guard: LogGuard,
+    guard: Mutex<Option<LogGuard>>,
     level: LevelHandle,
+}
+
+impl Logs {
+    /// Write out what is still waiting and stop. Last thing on the way out: Windows ends the
+    /// process right after, and lines are written on their own thread.
+    pub fn close(&self) {
+        drop(
+            self.guard
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take(),
+        );
+    }
 }
 
 /// Start the log file and the crash-report hook. `None` if the folder can't be used (Pluto still
@@ -26,7 +39,7 @@ pub fn init(dir: &Path) -> Option<Logs> {
     let (guard, level) = logging::init_reloadable(dir, LogLevel::Info).ok()?;
     tracing::info!(version = pluto_core::VERSION, "Pluto started");
     Some(Logs {
-        _guard: guard,
+        guard: Mutex::new(Some(guard)),
         level,
     })
 }

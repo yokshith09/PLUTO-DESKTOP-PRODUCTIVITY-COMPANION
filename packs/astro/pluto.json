@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-done": "party"
+  },
+  "special": {
+    "name": "Starburst",
+    "pose": "party",
+    "line": "Three, two, one... STAR!",
+    "trigger": "tasks",
+    "every": 5
+  }
+}

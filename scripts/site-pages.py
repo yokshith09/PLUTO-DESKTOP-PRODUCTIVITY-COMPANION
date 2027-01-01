@@ -6,6 +6,7 @@ are written to website/<name>.html and committed, so the site itself needs no bu
 """
 import html
 import json
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +39,7 @@ PAGES = {
                 "Pluto is free today, with no account. A paid plan with Pluto's own AI is coming soon.",
                 "page", "pricing"),
     "privacy": ("Privacy: Pluto",
-                "Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and the one anonymous count it sends.",
+                "Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and what it goes online for.",
                 "page", "privacy"),
     "download": ("Download Pluto",
                  "Download Pluto for Windows or macOS. Free, no account. How to install it and what to expect the first time you open it.",
@@ -114,7 +115,10 @@ def coming(ids: tuple[str, ...] | None = None) -> str:
         b = json.loads((ROOT / "desktop-pet-docs/design" / folder / f"{i}.json").read_text(encoding="utf-8"))
         kind = html.escape(b["kind"][0].upper() + b["kind"][1:])
         special = "" if ids else f"<i>Special: {html.escape(b['special']['name'])}</i>"
-        items.append((i, f'        <li><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"><b>{html.escape(b["name"])}</b><span>{kind}</span>{special}</li>'))
+        # Its own special, played on the card: the eight frames of the pack itself (site.js, newFriends).
+        shutil.copyfile(ROOT / "packs" / i / "special.webp", OUT / "coming" / f"{i}-move.webp")
+        name = html.escape(b["name"])
+        items.append((i, f'        <li><button type="button" class="pic" data-move="coming/{i}-move.webp" aria-label="Watch {name}: {html.escape(b["special"]["name"])}"><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"></button><b>{name}</b><span>{kind}</span>{special}</li>'))
     if ids:
         items.sort(key=lambda x: ids.index(x[0]))
     return "\n".join(x[1] for x in items)

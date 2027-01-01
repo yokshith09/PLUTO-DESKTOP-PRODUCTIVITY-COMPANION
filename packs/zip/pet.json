@@ -1,0 +1,6 @@
+{
+  "id": "zip",
+  "displayName": "Zip",
+  "description": "Zip, a small robot that delivers parcels",
+  "spritesheetPath": "spritesheet.webp"
+}

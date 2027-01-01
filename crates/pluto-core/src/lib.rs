@@ -36,14 +36,18 @@ pub mod retention;
 pub mod scheduler;
 pub mod settings;
 pub mod settings_service;
+pub mod shutdown;
 pub mod sites;
 pub mod spaces;
 pub mod syllabus;
 pub mod tantrum;
 pub mod task_plans;
 pub mod tasks;
+pub mod updates;
 pub mod usage;
 pub mod usage_collector;
+pub mod vault;
+pub mod workspace;
 
 /// The version of the core, taken from the workspace package version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

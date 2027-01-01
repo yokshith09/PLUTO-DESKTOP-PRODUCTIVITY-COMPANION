@@ -1286,6 +1286,7 @@ fn summary_serializes_with_the_documented_field_names() {
         }],
         domains: vec![],
         hourly_seconds: vec![0; 24],
+        parts: vec![],
     };
     let v = serde_json::to_value(&s).unwrap();
     assert_eq!(v["total_seconds"], json!(5));
@@ -1479,4 +1480,215 @@ fn hour_buckets_keep_every_millisecond_across_a_dst_night_and_in_half_hour_zones
         );
         assert!(buckets.iter().all(|&ms| (0..=2 * 3_600_000).contains(&ms)));
     }
+}
+
+// ---- days, spans and categories (Time tab, FR-115) --------------------------------------------
+
+fn chrome(from: i64, to: i64) -> AppSession {
+    app_session("Google Chrome", "Research", true, from, to)
+}
+
+fn total_of(parts: &[UsagePart]) -> i64 {
+    parts.iter().map(|p| p.seconds).sum()
+}
+
+#[tokio::test]
+async fn a_browsers_time_is_split_by_site_and_still_adds_up_to_the_total() {
+    let f = fixture();
+    f.usage
+        .record_app_session(chrome(T0, T0 + 60 * MIN))
+        .await
+        .unwrap();
+    f.usage
+        .record_app_session(code(T0 + 60 * MIN, T0 + 90 * MIN))
+        .await
+        .unwrap();
+    // 10 to 30 on YouTube, 25 to 40 on GitHub (they overlap by 5), and GitHub again while VS Code
+    // was in front: that part is not browser time at all.
+    for (site, a, b) in [
+        ("youtube.com", 10, 30),
+        ("github.com", 25, 40),
+        ("github.com", 55, 80),
+    ] {
+        f.usage
+            .record_domain_session("Google Chrome", site, T0 + a * MIN, T0 + b * MIN)
+            .await
+            .unwrap();
+    }
+    let spans = f.usage.spans(T0, T0 + 24 * HOUR).await.unwrap();
+    let brief: Vec<_> = spans
+        .iter()
+        .map(|s| {
+            (
+                s.site.as_deref().unwrap_or("-"),
+                s.category.as_str(),
+                (s.started_at - T0) / MIN,
+                (s.ended_at - T0) / MIN,
+            )
+        })
+        .collect();
+    assert_eq!(
+        brief,
+        [
+            ("-", "Research", 0, 10),
+            ("youtube.com", "Entertainment", 10, 30),
+            ("github.com", "Coding", 30, 40),
+            ("-", "Research", 40, 55),
+            ("github.com", "Coding", 55, 60),
+            ("-", "Coding", 60, 90),
+        ]
+    );
+    let s = f.usage.summary(T0, T0 + 24 * HOUR).await.unwrap();
+    assert_eq!(total_of(&s.parts), s.total_seconds);
+    assert_eq!(s.apps[0].total_seconds, 3600, "the app list is unchanged");
+}
+
+#[tokio::test]
+async fn days_split_at_midnight_and_leave_empty_days_out() {
+    let f = fixture();
+    f.usage
+        .record_app_session(code(T0 + 23 * HOUR, T0 + 23 * HOUR + 30 * MIN))
+        .await
+        .unwrap();
+    f.clock.advance_ms(3 * 24 * HOUR);
+    // 23:40 to 00:20, over the next midnight, then nothing for a day.
+    f.usage
+        .record_app_session(code(T0 + 47 * HOUR + 40 * MIN, T0 + 48 * HOUR + 20 * MIN))
+        .await
+        .unwrap();
+    let days = f.usage.days(T0, T0 + 4 * 24 * HOUR).await.unwrap();
+    let brief: Vec<_> = days
+        .iter()
+        .map(|d| (d.date.as_str(), d.total_seconds / 60))
+        .collect();
+    assert_eq!(
+        brief,
+        [("2026-10-03", 30), ("2026-10-04", 20), ("2026-10-05", 20)]
+    );
+    // The longest stretch of a day never reaches into the next one.
+    assert_eq!(
+        days[2].longest.as_ref().map(|l| (l.started_at, l.ended_at)),
+        Some((T0 + 48 * HOUR, T0 + 48 * HOUR + 20 * MIN))
+    );
+}
+
+#[tokio::test]
+async fn days_follow_the_clock_changes() {
+    let f = fixture();
+    f.clock.set_tz(chrono_tz::America::New_York);
+    // 1 November 2026: New York goes back at 2 am, so the day has 25 hours. It begins at 04:00 UTC.
+    let start = chrono::DateTime::parse_from_rfc3339("2026-11-01T04:00:00Z")
+        .unwrap()
+        .timestamp_millis();
+    f.clock.set_now_ms(start + 30 * HOUR);
+    f.usage
+        .record_app_session(code(start - 10 * MIN, start + 10 * MIN))
+        .await
+        .unwrap();
+    f.usage
+        .record_app_session(code(
+            start + 25 * HOUR - 15 * MIN,
+            start + 25 * HOUR + 5 * MIN,
+        ))
+        .await
+        .unwrap();
+    let days = f.usage.days(start - HOUR, start + 30 * HOUR).await.unwrap();
+    let brief: Vec<_> = days
+        .iter()
+        .map(|d| (d.date.as_str(), d.total_seconds / 60))
+        .collect();
+    assert_eq!(
+        brief,
+        [("2026-10-31", 10), ("2026-11-01", 25), ("2026-11-02", 5)]
+    );
+}
+
+#[tokio::test]
+async fn switches_and_the_longest_stretch_are_counted_as_explained() {
+    let f = fixture();
+    let slack = |a, b| app_session("Slack", "Communication", false, a, b);
+    for s in [
+        code(T0, T0 + 20 * MIN),
+        // A 40 second look at Slack: two switches, but the stretch in VS Code goes on.
+        slack(T0 + 20 * MIN, T0 + 20 * MIN + 40 * S),
+        code(T0 + 20 * MIN + 40 * S, T0 + 50 * MIN),
+        // Three minutes there ends it.
+        slack(T0 + 50 * MIN, T0 + 53 * MIN),
+        code(T0 + 53 * MIN, T0 + 60 * MIN),
+        // Back from lunch in another app: not a switch.
+        slack(T0 + 100 * MIN, T0 + 110 * MIN),
+    ] {
+        f.usage.record_app_session(s).await.unwrap();
+    }
+    let days = f.usage.days(T0, T0 + 24 * HOUR).await.unwrap();
+    assert_eq!(days[0].switches, 4);
+    assert_eq!(
+        days[0].longest,
+        Some(UsageStretch {
+            app: "VS Code".into(),
+            started_at: T0,
+            ended_at: T0 + 50 * MIN
+        })
+    );
+}
+
+#[tokio::test]
+async fn an_apps_category_can_be_changed_for_the_past_and_put_back() {
+    let f = fixture();
+    let now = f.clock.now_ms();
+    f.usage
+        .record_app_session(code(now - 3 * HOUR, now - 2 * HOUR))
+        .await
+        .unwrap();
+    f.usage.set_live(Some(code(now - 30 * MIN, now)));
+    let seen = |s: &UsageSummary| (s.apps[0].category.clone(), s.parts[0].category.clone());
+    let mut sub = f.bus.subscribe();
+    f.usage.set_app_category("VS Code", "Notes").await.unwrap();
+    assert!(matches!(
+        drain(&mut sub).await[..],
+        [Event::UsageUpdated { .. }]
+    ));
+    let s = f.usage.summary(T0, now + 1).await.unwrap();
+    assert_eq!(seen(&s), ("Notes".into(), "Notes".into()));
+    assert_eq!(s.parts.len(), 1, "the live stretch follows the choice too");
+    assert_eq!(s.parts[0].seconds, 90 * 60);
+
+    f.usage.set_app_category("VS Code", "Coding").await.unwrap();
+    let s = f.usage.summary(T0, now + 1).await.unwrap();
+    assert_eq!(seen(&s), ("Coding".into(), "Coding".into()));
+
+    let err = f
+        .usage
+        .set_app_category("VS Code", "Fun")
+        .await
+        .unwrap_err();
+    assert_eq!(err.field.as_deref(), Some("category"));
+
+    // Deleting tracked time also forgets which apps were sorted.
+    f.usage.set_app_category("VS Code", "Notes").await.unwrap();
+    f.usage.delete_all().await.unwrap();
+    assert_eq!(count(&f.db, "user_preferences").await, 0);
+}
+
+#[tokio::test]
+async fn the_site_in_front_right_now_already_counts_as_its_category() {
+    let f = fixture();
+    let now = f.clock.now_ms();
+    f.usage.set_live(Some(chrome(now - 40 * MIN, now)));
+    f.usage
+        .checkpoint_site(Some(&DomainSession {
+            browser: "Google Chrome".into(),
+            domain: "youtube.com".into(),
+            started_at: now - 30 * MIN,
+            ended_at: now,
+        }))
+        .await
+        .unwrap();
+    let s = f.usage.summary(T0, now + 1).await.unwrap();
+    let parts: Vec<_> = s
+        .parts
+        .iter()
+        .map(|p| (p.category.as_str(), p.seconds / 60))
+        .collect();
+    assert_eq!(parts, [("Entertainment", 30), ("Research", 10)]);
 }

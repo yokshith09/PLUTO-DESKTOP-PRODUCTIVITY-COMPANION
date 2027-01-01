@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "reminder": "wave"
+  },
+  "special": {
+    "name": "Toast Mode",
+    "pose": "cheer",
+    "line": "Golden. Just like that.",
+    "trigger": "daily",
+    "every": 4
+  }
+}

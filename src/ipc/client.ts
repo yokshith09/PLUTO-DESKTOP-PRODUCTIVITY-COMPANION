@@ -15,11 +15,12 @@ import type {
   CalendarView,
   Resources,
   LaunchReport,
-  UsageSummary, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
-  TaskStatus, TaskView, WorkUpdate, LinkInput, TaskPlan, RepeatDay, FocusSession, FocusStart, RetentionRules, RetentionCounts, Meeting, MeetingFilters, MeetingInput, MeetingSummary,
+  UpdateStatus, UsageSummary, UsageDay, UsageSpan, TimeRange, TrackingStatus, OpenTab, PetPack, BinNote, DailyLog, Reminder, ReminderInput, ReminderPatch, Label, LabelCount, Note, NoteInput, NotePatch, NoteSort, NoteSummary, Task, TaskEdit, TaskEvent, TaskFilters, TaskRow,
+  TaskStatus, TaskView, WorkUpdate, LinkInput, TaskPlan, RepeatDay, FocusSession, FocusSpan, FocusStart, RetentionRules, RetentionCounts, Meeting, MeetingFilters, MeetingInput, MeetingSummary,
   TimetableClass, ClassInput, ClassPreview, Course, CourseCard, CourseDetail, CourseLinks, SyllabusEdit, DayInfo, DiaryEntry, DiaryHit, DiaryStatus, Exam, WeeklyReport, AssistantCall, BinMeeting,
 } from "./types";
 import type { Settings, SettingsKey } from "./settings";
+import { workspaceIpc } from "./workspace";
 
 /** One settings file an assistant reads (Claude Code and the Claude app are two places of one assistant). */
 export type AssistantPlace = { label: string; path: string; installed: boolean; connected: boolean; manual: string };
@@ -174,6 +175,12 @@ export const ipc = {
   taskQuickAdd: (title: string) => call<Task>("task_quick_add", { title }),
   dailyLogGet: (date: string) => call<DailyLog | null>("daily_log_get", { date }),
   usageSummary: (from: number, to: number) => call<UsageSummary>("usage_summary", { from, to }),
+  /** Every stretch in the range in order: app, site if known, category. */
+  usageSpans: (from: number, to: number) => call<UsageSpan[]>("usage_spans", { from, to }),
+  /** Each local day in the range with something recorded; days without are left out. */
+  usageDays: (from: number, to: number) => call<UsageDay[]>("usage_days", { from, to }),
+  appSetCategory: (app: string, category: string) => call<null>("app_set_category", { app, category }),
+  domainSetCategory: (domain: string, category: string) => call<null>("domain_set_category", { domain, category }),
   usageAppSessions: (app: string, from: number, to: number) => call<TimeRange[]>("usage_app_sessions", { app, from, to }),
   usageDomainSessions: (domain: string, from: number, to: number) => call<TimeRange[]>("usage_domain_sessions", { domain, from, to }),
   trackingStatus: () => call<TrackingStatus>("tracking_status"),
@@ -183,6 +190,7 @@ export const ipc = {
   petsImportZip: () => call<PetPack | null>("pets_import_zip"),
   petsRemove: (id: string) => call<unknown>("pets_remove", { id }),
   petsSheet: (id: string) => call<string>("pets_sheet", { id }),
+  petsSpecial: (id: string) => call<string>("pets_special", { id }),
   petCloseTab: (browser: string, windowIndex: number, tabIndex: number) =>
     call<boolean>("pet_close_tab", { browser, windowIndex, tabIndex }),
   /** What Pluto sees in the browser, as text for a bug report (no addresses). */
@@ -205,6 +213,8 @@ export const ipc = {
   /** Focus sessions (FR-05). One runs at a time. */
   focusStart: (input: FocusStart) => call<FocusSession>("focus_start", { input }),
   focusTaskTotal: (taskId: string) => call<number>("focus_task_total", { taskId }),
+  /** Focus sessions that touch the range, each with its task and project. */
+  focusBetween: (from: number, to: number) => call<FocusSpan[]>("focus_between", { from, to }),
   focusCurrent: () => call<FocusSession | null>("focus_current"),
   focusPause: (paused: boolean) => call<FocusSession>("focus_pause", { paused }),
   focusExtend: (minutes: number) => call<FocusSession>("focus_extend", { minutes }),
@@ -257,8 +267,14 @@ export const ipc = {
   participantsSuggest: (prefix: string) => call<string[]>("participants_suggest", { prefix }),
   appPaths: () => call<{ data_dir: string; database: string; logs: string }>("app_paths"),
   folderOpen: (which: "data" | "logs") => call<null>("folder_open", { which }),
+  /** Updates (FR-36): what is known, look now, download, restart into the new version. */
+  updateStatus: () => call<UpdateStatus>("update_status"),
+  updateCheck: () => call<UpdateStatus>("update_check"),
+  updateDownload: () => call<UpdateStatus>("update_download"),
+  updateInstall: () => call<UpdateStatus>("update_install"),
   settingsReset: () => call<null>("settings_reset"),
   notificationTest: () => call<null>("notification_test"),
   notificationSettingsOpen: () => call<null>("notification_settings_open"),
   taskTransition: (id: string, to: TaskStatus) => call<Task>("task_transition", { id, to }),
+  ...workspaceIpc,
 };

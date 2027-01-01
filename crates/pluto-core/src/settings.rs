@@ -104,6 +104,16 @@ pub enum SettingsKey {
     #[serde(rename = "tracking.safari")]
     TrackingSafari,
 
+    // updates (FR-36)
+    /// Ask GitHub once a day whether there is a newer Pluto. On by default; it does nothing in a
+    /// build without an update key.
+    #[serde(rename = "updates.check")]
+    UpdatesCheck,
+    /// Download a newer version as soon as it is found. Off: Pluto asks first. It never restarts
+    /// by itself either way.
+    #[serde(rename = "updates.auto_download")]
+    UpdatesAutoDownload,
+
     // advanced
     #[serde(rename = "advanced.log_level")]
     AdvancedLogLevel,
@@ -170,6 +180,8 @@ impl SettingsKey {
             Self::TrackingExcludeApps => "tracking.exclude_apps",
             Self::TrackingSites => "tracking.sites",
             Self::TrackingSafari => "tracking.safari",
+            Self::UpdatesCheck => "updates.check",
+            Self::UpdatesAutoDownload => "updates.auto_download",
             Self::AdvancedLogLevel => "advanced.log_level",
         }
     }
@@ -203,6 +215,8 @@ impl SettingsKey {
             "tracking.exclude_apps" => Some(Self::TrackingExcludeApps),
             "tracking.sites" => Some(Self::TrackingSites),
             "tracking.safari" => Some(Self::TrackingSafari),
+            "updates.check" => Some(Self::UpdatesCheck),
+            "updates.auto_download" => Some(Self::UpdatesAutoDownload),
             "advanced.log_level" => Some(Self::AdvancedLogLevel),
             _ => None,
         }
@@ -237,6 +251,8 @@ impl SettingsKey {
             Self::TrackingExcludeApps => json!([]),
             Self::TrackingSites => json!(false),
             Self::TrackingSafari => json!(false),
+            Self::UpdatesCheck => json!(true),
+            Self::UpdatesAutoDownload => json!(false),
             Self::AdvancedLogLevel => json!("info"),
         }
     }
@@ -256,7 +272,9 @@ impl SettingsKey {
             | Self::PetFollowPointer
             | Self::TrackingApps
             | Self::TrackingSites
-            | Self::TrackingSafari => {
+            | Self::TrackingSafari
+            | Self::UpdatesCheck
+            | Self::UpdatesAutoDownload => {
                 if !value.is_boolean() {
                     return Err(AppError::validation(self.as_str(), "must be a boolean"));
                 }
@@ -419,6 +437,8 @@ pub fn all_defaults() -> BTreeMap<String, Value> {
         SettingsKey::TrackingExcludeApps,
         SettingsKey::TrackingSites,
         SettingsKey::TrackingSafari,
+        SettingsKey::UpdatesCheck,
+        SettingsKey::UpdatesAutoDownload,
         SettingsKey::AdvancedLogLevel,
     ]
     .iter()
@@ -470,7 +490,13 @@ mod tests {
     #[test]
     fn all_defaults_exist() {
         let defaults = all_defaults();
-        assert_eq!(defaults.len(), 27);
+        assert_eq!(defaults.len(), 29);
+        assert_eq!(defaults["updates.check"], json!(true));
+        assert_eq!(
+            defaults["updates.auto_download"],
+            json!(false),
+            "nothing is downloaded before you agree"
+        );
         assert_eq!(
             defaults["pet.follow_pointer"],
             json!(false),
