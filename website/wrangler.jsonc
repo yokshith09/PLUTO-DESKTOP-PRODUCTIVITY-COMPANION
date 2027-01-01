@@ -1,4 +1,4 @@
-// Cloudflare deploys this folder as the website (Workers static assets, no build step).
+// Cloudflare deploys this folder as the website (Workers static assets; the only build step is preview-build.mjs).
 // In Cloudflare: Settings -> Build -> Root directory = "website", Deploy command = "npx wrangler deploy".
 {
   "name": "pluto",
@@ -7,6 +7,8 @@
     "directory": ".",
     "not_found_handling": "404-page"
   },
+  // Leaves _headers out of branch previews, which fail with it. Does nothing for the live site.
+  "build": { "command": "node preview-build.mjs" },
   "workers_dev": true,
   "preview_urls": true,
   // Branch builds run "npx wrangler preview", which refuses to start without this block.

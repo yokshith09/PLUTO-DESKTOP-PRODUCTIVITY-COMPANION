@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("website deploy on Cloudflare (owner 2026-12-03)", () => {
@@ -23,6 +25,42 @@ describe("Cloudflare previews of a branch (2026-12-30)", () => {
     const admin = readFileSync(resolve(__dirname, "../admin/wrangler.toml"), "utf8");
     expect(admin.slice(0, admin.indexOf("["))).toMatch(/^previews = \{\}$/m);
     expect(admin).not.toContain("previews.services");
+  });
+});
+
+describe("branch previews of the website leave out _headers (2027-01-01)", () => {
+  // `wrangler preview` uploads _headers as if it were code, and Cloudflare refuses the whole preview.
+  const site = resolve(__dirname, "../website");
+  const headersLeftAfter = (env: Record<string, string>) => {
+    const dir = mkdtempSync(join(tmpdir(), "pluto-site-"));
+    try {
+      for (const f of ["_headers", "preview-build.mjs"]) copyFileSync(join(site, f), join(dir, f));
+      const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("WORKERS_CI")));
+      const run = spawnSync(process.execPath, ["preview-build.mjs"], { cwd: dir, env: { ...clean, ...env }, encoding: "utf8" });
+      expect(run.status, run.stderr).toBe(0);
+      return existsSync(join(dir, "_headers"));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it("the live site always keeps its security rules", () => {
+    expect(headersLeftAfter({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" })).toBe(true);
+    expect(headersLeftAfter({ WORKERS_CI: "1" })).toBe(true);
+    expect(headersLeftAfter({ WORKERS_CI_BRANCH: "some-branch" })).toBe(true); // somebody's own computer
+    expect(headersLeftAfter({})).toBe(true);
+  });
+
+  it("only Cloudflare's build of another branch drops the file", () => {
+    expect(headersLeftAfter({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "claude/some-branch" })).toBe(false);
+  });
+
+  it("runs before the upload, and neither the script nor wrangler's own working files are published", () => {
+    const conf = JSON.parse(readFileSync(join(site, "wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+    expect(conf.build).toEqual({ command: "node preview-build.mjs" });
+    const ignored = readFileSync(join(site, ".assetsignore"), "utf8").split("\n");
+    expect(ignored).toEqual(expect.arrayContaining(["preview-build.mjs", ".wrangler"]));
+    expect(readFileSync(resolve(__dirname, "../admin/.assetsignore"), "utf8").split("\n")).toContain(".wrangler");
   });
 });
 
