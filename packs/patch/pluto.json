@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-started": "work"
+  },
+  "special": {
+    "name": "Quick Fix",
+    "pose": "work",
+    "line": "There. Good as new.",
+    "trigger": "tasks",
+    "every": 5
+  }
+}

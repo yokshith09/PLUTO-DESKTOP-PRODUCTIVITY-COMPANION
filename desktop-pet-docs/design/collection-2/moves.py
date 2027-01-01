@@ -30,6 +30,7 @@ def waddles(p, row, i):
 
 def mallow(p, row, i):
     p.set(turn=p.turn * .72)
+    if row in ("running", "review"): p.set(fx=dict(hands=-0.14 if row == "running" else -0.3))   # the face stays free
     if row == "idle": p.set(squash=(1, .985, .96, .945, .96, .985)[i], lid=(.36, .45, .7, None, .7, .45)[i])
     if row == "waving": p.set(lean=(0, 3, -3, 3)[i])
     if row == "jumping": p.set(squash=(.76, 1.14, 1.08, 1.04, .80)[i])
@@ -44,7 +45,7 @@ def mallow(p, row, i):
 
 
 def axie(p, row, i):
-    if row.startswith("running-"): p.set(parts=sway(-34, "gill"))
+    if row.startswith("running-"): p.set(turn=p.turn * .70, parts=sway(-34, "gill"))
     if row == "jumping": p.set(sizes=dict(gillL=(1, 1.1, 1.2, 1.1, 1)[i], gillR=(1, 1.1, 1.2, 1.1, 1)[i]))
     if row == "special":
         gills = lambda k: dict(gillL=k, gillR=k)
@@ -146,6 +147,7 @@ def moony(p, row, i):
 
 def echo(p, row, i):
     p.set(turn=p.turn * .72)
+    if row in ("running", "review"): p.set(fx=dict(hands=-0.1 if row == "running" else -0.24))   # the face stays free
     if row == "idle": p.set(parts=dict(reel=10 * i))
     if row in ("running-right", "running-left"): p.set(parts=dict(reel=15 * i * (1 if p.turn > 0 else -1)), tilt=5 * (1 if i % 4 < 2 else -1))
     if row == "jumping": p.set(sizes=dict(tape=(.8, 1.0, 1.35, 1.2, .75)[i]))
@@ -159,6 +161,7 @@ def echo(p, row, i):
 
 
 def nib(p, row, i):
+    if row in ("running", "review"): p.set(fx=dict(hands=-0.08 if row == "running" else -0.26))   # the face stays free
     if row == "failed": p.set(parts=dict(hair=30))
     if row == "waving": p.set(parts=dict(hair=(0, 6, -6, 6)[i]))
     if row == "waiting": a = i / 6 * 6.283; import math; p.set(limbs=dict(legR=dict(step=(.14 * math.sin(a), .05 + .03 * math.cos(a), 10))))

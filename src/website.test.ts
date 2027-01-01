@@ -109,17 +109,18 @@ describe("website", () => {
     expect(all).not.toMatch(/being tested now|arrive with the \d|coming with the \d/i);
   });
 
-  it("shows the characters that are on the way as not in the app yet, each with its brief's name", () => {
+  it("shows the characters that are on the way as not in the download yet, each with its brief's name and its real special", () => {
     const section = between(pages.characters ?? "", '<section class="coming"', "</section>");
-    expect(section).toContain("Not in the app yet");
-    const cards = [...section.matchAll(/coming\/([a-z]+)\.webp"[^>]*><b>([^<]+)<\/b>/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
+    expect(section).toContain("not in the download yet");
+    const cards = [...section.matchAll(/coming\/([a-z]+)\.webp"[^>]*><\/button><b>([^<]+)<\/b>/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
     expect(new Set(cards.map(([id]) => id)).size).toBe(20);
     for (const [id, name] of cards) {
       const brief = ["collection-1", "collection-2"].map((c) => resolve(root, `desktop-pet-docs/design/${c}/${id}.json`)).find((f) => existsSync(f));
       expect(brief, id).toBeDefined();
       expect((JSON.parse(readFileSync(brief ?? "", "utf8")) as { name: string }).name).toBe(name);
-      // The day one ships in packs/, it moves to the library above and leaves this list.
-      expect(existsSync(resolve(root, "packs", id)), id).toBe(false);
+      // What plays here is what the app plays. Once a release has them, they move to the library above.
+      expect(section).toContain(`data-move="coming/${id}-move.webp"`);
+      expect(readFileSync(site(`coming/${id}-move.webp`)).equals(readFileSync(resolve(root, "packs", id, "special.webp"))), id).toBe(true);
     }
   });
 

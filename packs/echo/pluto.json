@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-done": "party"
+  },
+  "special": {
+    "name": "Rewind",
+    "pose": "party",
+    "line": "Hold on, best part again!",
+    "trigger": "click",
+    "every": 5
+  }
+}

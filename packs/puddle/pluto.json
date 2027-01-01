@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-done": "jump"
+  },
+  "special": {
+    "name": "Rain Dance",
+    "pose": "party",
+    "line": "Puddles are just happy floors.",
+    "trigger": "click",
+    "every": 5
+  }
+}

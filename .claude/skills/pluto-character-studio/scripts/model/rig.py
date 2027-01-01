@@ -47,9 +47,10 @@ def pose(p):
 
 
 def about(tone=None, front=None, brow=None):
-    """Called first in a cast function. tone: eyelid colour; front: (y, z, x) where hands work in front of the belly."""
+    """Called first in a cast function. tone: eyelid colour; front: (y, z, x) where hands work in front of the belly;
+    a pose can move them up or down for one row with fx=dict(hands=-.2)."""
     if tone: face["tone"] = tone
-    if front: face["front"] = front
+    if front: face["front"] = (front[0], front[1] + now.fx.get("hands", 0), front[2])
     if brow: face["brow"] = brow
 
 
@@ -213,7 +214,7 @@ def row(name, i):
         p.set(turn=26, prop="laptop", nod=5 + 2 * k, lid=.30, look=(-.15 + .3 * ((i // 2) % 2), -.45), mouth="flat" if i < 3 else "smile", parts=sway(3 * (k * 2 - 1)),
               limbs=dict(armL=dict(at="type", up=.09 * k), armR=dict(at="type", up=.09 * (1 - k))))
     elif name == "review":
-        p.set(turn=22, prop="page", nod=4, tilt=4 + 1.5 * s, look=((-.6, -.3, 0, .3, .6, 0)[i], -.4), lid=.24 if i != 5 else .8, brows="up", mouth="flat", parts=sway(2 * s),
+        p.set(turn=22, prop="page", nod=4, tilt=4 + 1.5 * s, look=((-.6, -.3, 0, .3, .6, 0)[i], -.4), lid=.24, eyes="closed" if i == 5 else "open", brows="up", mouth="flat", parts=sway(2 * s),
               limbs=dict(armL=dict(at="hold", up=.01 * s), armR=dict(at="hold", up=.01 * s)))
     elif name != "special":
         raise ValueError(f"no row called {name}")

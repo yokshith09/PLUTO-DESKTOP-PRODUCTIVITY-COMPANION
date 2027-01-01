@@ -19,7 +19,7 @@ describe("Settings, Updates (FR-36)", () => {
   it("says updates start later while this build has no key, and offers nothing to press", async () => {
     const news = vi.fn();
     wrap(status({ phase: "off" }), news);
-    expect(await screen.findByText("Automatic updates start with the next release.")).toBeTruthy();
+    expect(await screen.findByText("This version does not update itself. New versions are on the website.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show" }));

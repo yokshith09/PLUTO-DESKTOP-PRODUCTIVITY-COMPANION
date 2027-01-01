@@ -6,6 +6,7 @@ are written to website/<name>.html and committed, so the site itself needs no bu
 """
 import html
 import json
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,7 +115,10 @@ def coming(ids: tuple[str, ...] | None = None) -> str:
         b = json.loads((ROOT / "desktop-pet-docs/design" / folder / f"{i}.json").read_text(encoding="utf-8"))
         kind = html.escape(b["kind"][0].upper() + b["kind"][1:])
         special = "" if ids else f"<i>Special: {html.escape(b['special']['name'])}</i>"
-        items.append((i, f'        <li><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"><b>{html.escape(b["name"])}</b><span>{kind}</span>{special}</li>'))
+        # Its own special, played on the card: the eight frames of the pack itself (site.js, newFriends).
+        shutil.copyfile(ROOT / "packs" / i / "special.webp", OUT / "coming" / f"{i}-move.webp")
+        name = html.escape(b["name"])
+        items.append((i, f'        <li><button type="button" class="pic" data-move="coming/{i}-move.webp" aria-label="Watch {name}: {html.escape(b["special"]["name"])}"><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"></button><b>{name}</b><span>{kind}</span>{special}</li>'))
     if ids:
         items.sort(key=lambda x: ids.index(x[0]))
     return "\n".join(x[1] for x in items)

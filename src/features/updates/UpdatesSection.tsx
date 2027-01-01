@@ -59,7 +59,7 @@ function Main({ status: s, later, putOff, run }: {
   const you = `You have Pluto ${s.current}.`;
   switch (s.phase) {
     case "off":
-      return <Row label={`Pluto ${s.current}`} hint="Automatic updates start with the next release."><span /></Row>;
+      return <Row label={`Pluto ${s.current}`} hint="This version does not update itself. New versions are on the website."><span /></Row>;
     case "store":
       return <Row label={`Pluto ${s.current}`} hint="The Microsoft Store keeps Pluto up to date."><span /></Row>;
     case "available":

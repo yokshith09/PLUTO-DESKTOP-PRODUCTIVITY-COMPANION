@@ -40,7 +40,7 @@ Then `studio.py play <work>/packs out.html` makes one page with everybody moving
 
 ## Learned the hard way
 - A raised arm disappears behind a big head: aim it **out**, not up.
-- A mouth hides behind a laptop: lower `front` z until the mouth is free.
+- A mouth or an eye hides behind the laptop or the clipboard: lower `front` z, or only for that row with `fx=dict(hands=-.2)`.
 - Python's own words are taken: a character called `zip` needs `from builtins import zip as pairs` in `cast.py`.
 - One wide pose makes the character small in all rows, because one size fits all of them. `sheet.py` says which frame limits it ("limited by width of waving 1"): fix that frame. The special may be wide; it is fitted on its own.
 - Thin lines vanish at 128 px. Nothing thinner than a fingertip.

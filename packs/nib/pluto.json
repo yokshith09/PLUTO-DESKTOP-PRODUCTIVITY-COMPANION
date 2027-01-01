@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-added": "cheer"
+  },
+  "special": {
+    "name": "Doodle Dash",
+    "pose": "work",
+    "line": "Hang on, I have an idea.",
+    "trigger": "tasks",
+    "every": 6
+  }
+}

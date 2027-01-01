@@ -1,0 +1,50 @@
+# Automatic updates: how they work and the one thing only the owner can do
+
+*Built 2026-12-31 (FR-36). **Switched off** until the key below exists. Unverified on a real PC: no installed Pluto has updated itself yet.*
+
+## What a user sees
+
+1. Once a day, and on **Settings, Updates, Check now**, Pluto asks GitHub for one small file (`latest.json` of the newest published release).
+2. If there is a newer version, the pet says so once. **Download**, then **Restart now** or **Later**. It never restarts by itself.
+3. After the update the pet says one line about what is new; the page **What's new** has the rest.
+
+A package is installed only if it is signed with your key, signed for exactly the version announced, and newer than the one running. It is checked after the download and again just before installing.
+
+## The one thing only you can do: make the key pair (10 minutes, once)
+
+The key proves an update came from you. **Never send it to anybody, paste it into a chat or put it in this repository.** Whoever has it can put software on every Pluto user's computer.
+
+1. On your PC, in the project folder:
+
+   ```
+   pnpm tauri signer generate -w "%USERPROFILE%\.tauri\pluto.key"
+   ```
+
+   Choose a long password when it asks. You get two files: `pluto.key` (private) and `pluto.key.pub` (public).
+2. Open `pluto.key.pub`, copy its one line, and put it between the quotes after `"pubkey":` in `src-tauri/tauri.conf.json`. The public half is safe to publish. A test fails if it was not pasted whole.
+3. On GitHub: **Settings, Secrets and variables, Actions, New repository secret**. Add two:
+   - `TAURI_SIGNING_PRIVATE_KEY`: everything inside `pluto.key`
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password
+4. Save `pluto.key` and the password in two safe places that are not this PC only (a password manager and a USB stick).
+
+**If the key is lost, no installed Pluto can ever update itself again**: everybody has to download a new installer by hand. If it is stolen, publish a version with a new public key at once, signed with the old one.
+
+## What happens at the next release
+
+The release workflow sees the key, signs the installers, and adds `latest.json` and the signatures to the draft. Nobody gets anything until you **publish** the draft. If only one half of the key is in place, the workflow warns and builds normal installers.
+
+**The first update needs two releases.** Versions up to 0.7.4 have no updater, so people install the next one by hand. The one after that is the first that arrives by itself.
+
+## Test before you rely on it
+
+1. Publish version A with the key in it, install it on your PC.
+2. Publish version B. On the PC: Settings, Updates, **Check now**, Download, Restart now.
+3. Check: Pluto comes back as version B; notes, time and settings are still there; the pet says what is new.
+4. Repeat on a Mac. Not tested at all there: an unsigned app may be stopped by macOS after an update.
+
+## Good to know
+
+- This is not a Windows certificate. Windows can still show "unknown publisher" at the first install.
+- A Microsoft Store build must not update itself. It is built with `PLUTO_STORE_BUILD=1`, which removes all of this.
+- Every version needs an entry in `src/features/whatsnew/notes.json`; a test fails without one.
+- Code: rules in `crates/pluto-core/src/updates.rs`, the rest in `src-tauri/src/updates.rs`, `scripts/updates/latest-json.mjs`, `.github/workflows/release.yml`.

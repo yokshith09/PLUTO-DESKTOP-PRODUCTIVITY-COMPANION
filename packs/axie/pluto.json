@@ -1,0 +1,12 @@
+{
+  "reactions": {
+    "task-added": "wave"
+  },
+  "special": {
+    "name": "Bubble Bloom",
+    "pose": "cheer",
+    "line": "Blub! Make a wish, quick.",
+    "trigger": "click",
+    "every": 6
+  }
+}
