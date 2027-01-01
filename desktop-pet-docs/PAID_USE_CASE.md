@@ -126,6 +126,18 @@ At a 2% buying rate, 20 buyers need about 1,000 visitors. The 2% is [Guessing].
 
 **Beside it, when three characters move well:** a "coming soon" Steam page. It costs [$100](https://partner.steamgames.com/doc/gettingstarted/appfee). The usual page gets [111 wishlists in two weeks; the top quarter gets 407](https://howtomarketagame.com/2021/12/12/how-many-wishlists-can-you-expect-when-you-launch-your-games-coming-soon-steam-page/). Go on above 400, stop below 150. A wishlist is interest, not payment.
 
+## Opening the test (the page is built, 1 January 2027)
+
+The page is `website/early.html`. It is closed: nothing links to it and it can't take money. To open it, the owner:
+
+1. Does the server steps in `server/README.md`, so visits are counted. Without that number, "nobody paid" and "nobody came" look the same.
+2. Opens an account with a company that sells in your name and handles tax in every country (a *merchant of record*). Makes two products with exactly these prices: **$9.99 once** and **$39 once, no renewal**. Checks there how refunds work and how long you can give them.
+3. Decides the date both are promised for. A promise, not a hope: everyone gets their money back if it passes.
+4. Puts the two payment links into `PAY` and the date into `READY_BY` in `scripts/site-pages.py`, runs `python3 scripts/site-pages.py`, commits, merges. Half-filled settings stop the build.
+5. Pays once with a real card for each, sees the money arrive, and refunds it.
+
+Keep the money untouched until the thing is delivered. Visits and Buy presses are on the admin site; payments are in the payment account.
+
 ## What I could not verify
 
 - **I opened no revenue page myself.** Search summaries of TrustMRR contradicted each other. My first search credited Clautel with $34,000 a month; its founder page says $152 ever. I used the product's own page each time, but errors may remain.

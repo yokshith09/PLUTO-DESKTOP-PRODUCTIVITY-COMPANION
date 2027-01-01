@@ -299,6 +299,12 @@
       a.click();
       URL.revokeObjectURL(a.href);
     });
+    const o = w.offers;
+    if (o && o.visit > 0) {
+      grid.append(tile(12, "Early offers", "The page with the two things to buy. Payments are in your payment account, not here. Under 500 visits says nothing about the price.",
+        el("p", { class: "big-stat" }, `${fmt(o.visit)} ${o.visit === 1 ? "visit" : "visits"}`),
+        el("p", { class: "sub" }, `Buy pressed: Limits ${fmt(o.limits)} (${pct(o.limits, o.visit)}), Worklog and memory ${fmt(o.worklog)} (${pct(o.worklog, o.visit)}).`)));
+    }
     grid.append(tile(12, "Paid-plan waitlist", "People who gave their email on the website, and what they would want most.",
       el("p", { class: "big-stat" }, fmt(w.total)),
       el("div", { class: "hbars" }, ...w.wants.map((x) => { const i = el("i"); i.style.width = `${(x.people / most) * 100}%`; return el("div", { class: "hbar" }, el("div", { class: "row" }, el("span", {}, WANT[x.want] || x.want), el("b", {}, `${fmt(x.people)} · ${pct(x.people, w.total)}`)), el("div", { class: "track" }, i)); })),

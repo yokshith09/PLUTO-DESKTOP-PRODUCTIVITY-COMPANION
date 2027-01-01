@@ -4,9 +4,13 @@ Run from the repository root: python3 scripts/site-pages.py
 Each page's own content lives in scripts/site-pages/<name>.html (not deployed); the finished pages
 are written to website/<name>.html and committed, so the site itself needs no build step.
 """
+from __future__ import annotations
+
 import html
 import json
+import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +24,44 @@ VERSION = "0.7.4"
 COMING = [("collection-2", i) for i in ("waddles", "ember", "moony", "axie", "nib", "sunny", "lumi", "echo", "mallow", "prickles", "wobble")] + [
     ("collection-1", i) for i in ("patch", "jelli", "mushi", "linklings", "zip", "puddle", "glitchbit", "scrib", "astro")]
 FEW = ("waddles", "patch", "ember", "jelli", "moony", "mushi")
+
+# The payment test (M-PROOF, desktop-pet-docs/PAID_USE_CASE.md). Owner: fill in BOTH payment links
+# and the date together, then run this script. Until then the page exists but nothing links to it,
+# search engines are told to skip it, and nobody can pay. The prices are on the payment company's
+# page too: they must be the same there.
+PAY = {"limits": "", "worklog": ""}
+READY_BY = ""  # the day both are promised for, e.g. "2027-04-30"; refund everybody if it is missed
+
+
+def selling(pay: dict[str, str] | None = None, ready_by: str | None = None) -> bool:
+    """Whether the offers are open. Half-filled settings stop the build: never take money without a date."""
+    pay = PAY if pay is None else pay
+    ready_by = READY_BY if ready_by is None else ready_by
+    filled = [bool(v) for v in pay.values()] + [bool(ready_by)]
+    if not any(filled):
+        return False
+    if not all(filled):
+        raise SystemExit("Early offers: fill in both payment links and READY_BY, or none of them.")
+    if any(not re.fullmatch(r"https://[^\s\"<>]+", v) for v in pay.values()):
+        raise SystemExit("Early offers: a payment link must start with https://")
+    date.fromisoformat(ready_by)
+    return True
+
+
+def early(body: str) -> str:
+    """The early offers page: with Buy buttons when open, and plainly not for sale before that."""
+    if selling():
+        d = date.fromisoformat(READY_BY)
+        when = f"{d.day} {d.strftime('%B %Y')}"
+        buy = {k: f'<a class="btn" href="{html.escape(v)}" data-offer="{k}" rel="noopener">Buy early</a>' for k, v in PAY.items()}
+        note = f"<b>Neither is ready yet.</b> Both are promised for {when}. If yours isn't there by then, or we stop building it, you get all your money back without having to ask."
+    else:
+        buy = {k: '<p class="fine">Not for sale yet.</p>' for k in PAY}
+        note = '<b>Neither is ready, and neither is for sale yet.</b> The delivery date will stand here first. <a href="pricing.html#waitlist">Join the waitlist</a> to hear about it.'
+    # Counted only while it is open: that is also when the privacy page says so.
+    count = f' data-offer-count="{COUNTER}/v1/offer"' if selling() else ""
+    return body.replace("{{COUNT}}", count).replace("{{NOTE}}", note).replace("{{BUY_LIMITS}}", buy["limits"]).replace("{{BUY_WORKLOG}}", buy["worklog"])
+
 
 # name: (title, description, body class, nav key)
 PAGES = {
@@ -38,6 +80,9 @@ PAGES = {
     "pricing": ("Pricing: Pluto",
                 "Pluto is free today, with no account. A paid plan with Pluto's own AI is coming soon.",
                 "page", "pricing"),
+    "early": ("Early offers: Pluto",
+              "Two things we could build next for people who work with AI coding tools. Neither is ready. Tell us which one is worth your money.",
+              "page", ""),
     "privacy": ("Privacy: Pluto",
                 "Pluto keeps your day on your computer: no account, your tasks, notes and diary never uploaded, a diary locked with your password. Here is exactly what it stores, what it reads and what it goes online for.",
                 "page", "privacy"),
@@ -63,6 +108,19 @@ RELEASES = "https://github.com/yokshith09/PLUTO-DESKTOP-PRODUCTIVITY-COMPANION/r
 COUNTER = "https://pluto-api.desktop-productivty.workers.dev"
 DL_WINDOWS = f"{COUNTER}/d/windows"
 DL_MAC = f"{COUNTER}/d/mac"
+
+
+# What the privacy page says once the offers page is open and counted.
+OFFERS_PRIVACY = '''      <div class="prose-block" id="offers" data-reveal>
+        <h2>The early offers page</h2>
+        <p>Our server counts how often <a href="early.html">that page</a> is opened and how often each Buy button is pressed: one number per day, with no cookie, no address and nothing about who it was. Buying happens on the payment company's own page; your card details never reach us.</p>
+      </div>
+
+'''
+
+EARLY_LINK = '''
+    <p class="early-link" data-reveal>Working with Claude Code or Codex? <a href="early.html">Two things you can buy early</a>.</p>
+'''
 
 
 def header(current: str) -> str:
@@ -126,9 +184,13 @@ def coming(ids: tuple[str, ...] | None = None) -> str:
 
 def page(name: str) -> str:
     title, desc, body_class, current = PAGES[name]
-    body = (BODIES / f"{name}.html").read_text().rstrip() + "\n"
+    body = (BODIES / f"{name}.html").read_text(encoding="utf-8").rstrip() + "\n"
     body = body.replace("{{COUNTER}}", COUNTER).replace("{{RELEASES}}", RELEASES).replace("{{DL_WINDOWS}}", DL_WINDOWS).replace("{{DL_MAC}}", DL_MAC)
     body = body.replace("{{VERSION}}", VERSION).replace("{{COMING}}", coming()).replace("{{COMING_FEW}}", coming(FEW))
+    if name == "early":
+        body = early(body)
+    body = body.replace("{{EARLY_LINK}}", EARLY_LINK if selling() else "").replace("{{OFFERS_PRIVACY}}", OFFERS_PRIVACY if selling() else "")
+    robots = '\n  <meta name="robots" content="noindex">' if name == "early" and not selling() else ""
     planet = '\n  <script src="planet.js" type="module"></script>' if "<canvas" in body else ""
     return f'''<!doctype html>
 <html lang="en">
@@ -137,7 +199,7 @@ def page(name: str) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title}</title>
   <meta name="description" content="{desc}">
-  <meta name="theme-color" content="#151c33">
+  <meta name="theme-color" content="#151c33">{robots}
   <meta property="og:title" content="{title}">
   <meta property="og:description" content="{desc}">
   <meta property="og:type" content="website">
@@ -162,6 +224,7 @@ def page(name: str) -> str:
 
 
 if __name__ == "__main__":
+    selling()  # stops here if only some of the offer settings are filled in
     for name in PAGES:
-        (OUT / f"{name}.html").write_text(page(name))
+        (OUT / f"{name}.html").write_text(page(name), encoding="utf-8")
         print("wrote", f"website/{name}.html")

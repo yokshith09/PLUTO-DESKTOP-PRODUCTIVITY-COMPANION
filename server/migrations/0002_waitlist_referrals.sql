@@ -38,6 +38,15 @@ CREATE TABLE IF NOT EXISTS unlocks (
   PRIMARY KEY (id_hash, item)
 ) WITHOUT ROWID;
 
+-- The early offers page: how often it was opened and each Buy button pressed, per day. Only
+-- numbers: nothing about who. Payments are counted by the payment company, not here.
+CREATE TABLE IF NOT EXISTS offer_counts (
+  day   TEXT NOT NULL,
+  what  TEXT NOT NULL,       -- visit | limits | worklog
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, what)
+) WITHOUT ROWID;
+
 -- Codes that didn't match, per install and day: slows down guessing. Deleted by the daily cron.
 CREATE TABLE IF NOT EXISTS referral_tries (
   id_hash TEXT NOT NULL,

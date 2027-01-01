@@ -29,6 +29,25 @@ function textFields(raw, allowed, max = 512) {
   return o;
 }
 
+// server/src/offers.ts
+var OFFER_EVENTS = ["visit", "limits", "worklog"];
+var CORS = { "access-control-allow-origin": "*" };
+async function countOffer(req, db, day, robots) {
+  const what = (await req.text()).slice(0, 20);
+  if (!OFFER_EVENTS.includes(what)) return nothing(400, CORS);
+  const ua = req.headers.get("user-agent") ?? "";
+  if (ua && !robots.test(ua)) {
+    await db.prepare("INSERT INTO offer_counts (day, what, count) VALUES (?, ?, 1) ON CONFLICT(day, what) DO UPDATE SET count = count + 1").bind(day, what).run();
+  }
+  return nothing(204, CORS);
+}
+async function offerReport(db) {
+  const out = { visit: 0, limits: 0, worklog: 0 };
+  const rows = await db.prepare("SELECT what, SUM(count) AS n FROM offer_counts GROUP BY what").all().catch(() => ({ results: [] }));
+  for (const r of rows.results) if (r.what in out) out[r.what] = Number(r.n);
+  return out;
+}
+
 // server/src/referral.ts
 var UNLOCKABLE = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro"];
 var ACTIVE_DAYS = 3;
@@ -127,35 +146,35 @@ function cleanEmail(raw) {
   const e = (raw ?? "").trim().toLowerCase();
   return e.length >= 6 && e.length <= 254 && EMAIL.test(e) && !e.includes("..") ? e : null;
 }
-var CORS = { "access-control-allow-origin": "*" };
+var CORS2 = { "access-control-allow-origin": "*" };
 var oneOf = (list, v, other) => v && list.includes(v) ? v : other;
 async function waitlist(req, db, now, leave) {
   if (req.method === "OPTIONS") {
-    return nothing(204, { ...CORS, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" });
+    return nothing(204, { ...CORS2, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" });
   }
   if (req.method === "GET" && !leave) {
     await db.prepare("SELECT 1 FROM waitlist LIMIT 1").first();
-    return json({ open: true }, 200, CORS);
+    return json({ open: true }, 200, CORS2);
   }
-  if (req.method !== "POST") return nothing(405, CORS);
+  if (req.method !== "POST") return nothing(405, CORS2);
   const body = textFields(await req.text(), leave ? ["email"] : ["email", "want", "page", "agree", "website"], 1024);
-  if (!body) return json({ error: "Bad request." }, 400, CORS);
+  if (!body) return json({ error: "Bad request." }, 400, CORS2);
   const email = cleanEmail(body.email);
-  if (!email) return json({ error: "That email address doesn't look right." }, 400, CORS);
+  if (!email) return json({ error: "That email address doesn't look right." }, 400, CORS2);
   if (leave) {
     await db.prepare("DELETE FROM waitlist WHERE email = ?").bind(email).run();
-    return json({ ok: true }, 200, CORS);
+    return json({ ok: true }, 200, CORS2);
   }
-  if (body.agree !== "yes") return json({ error: "Tick the box so we may email you." }, 400, CORS);
-  if (body.website) return json({ ok: true }, 200, CORS);
+  if (body.agree !== "yes") return json({ error: "Tick the box so we may email you." }, 400, CORS2);
+  if (body.website) return json({ ok: true }, 200, CORS2);
   const iso = now.toISOString();
   const hour = iso.slice(0, 13);
   const busy = await db.prepare("SELECT COUNT(*) AS n FROM waitlist WHERE hour = ?").bind(hour).first();
-  if ((busy?.n ?? 0) >= JOINS_PER_HOUR) return json({ error: "Too many people at once. Try again in an hour." }, 429, CORS);
+  if ((busy?.n ?? 0) >= JOINS_PER_HOUR) return json({ error: "Too many people at once. Try again in an hour." }, 429, CORS2);
   await db.prepare(
     "INSERT INTO waitlist (email, want, page, day, hour) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET want = CASE WHEN excluded.want = 'unsaid' THEN want ELSE excluded.want END"
   ).bind(email, oneOf(WANTS, body.want, "unsaid"), oneOf(WAITLIST_PAGES, body.page, "home"), iso.slice(0, 10), hour).run();
-  return json({ ok: true }, 200, CORS);
+  return json({ ok: true }, 200, CORS2);
 }
 async function waitlistReport(db) {
   const people = (await db.prepare("SELECT email, want, page, day FROM waitlist ORDER BY day DESC, email LIMIT 5000").all()).results;
@@ -232,6 +251,10 @@ async function handle(req, env, opts = {}) {
       });
     }
     if (path === "/v1/waitlist" || path === "/v1/waitlist/leave") return await waitlist(req, env.DB, now, path.endsWith("/leave"));
+    if (path === "/v1/offer") {
+      if (req.method !== "POST") return nothing(405);
+      return await countOffer(req, env.DB, dayOf(now), NOT_A_PERSON);
+    }
     const ref = /^\/v1\/referral\/(status|redeem|claim)$/.exec(path);
     if (ref) {
       if (req.method !== "POST") return nothing(405);
@@ -240,7 +263,7 @@ async function handle(req, env, opts = {}) {
     if (path === "/v1/admin/stats" || path === "/v1/admin/waitlist") {
       if (req.method !== "GET") return nothing(405);
       if (!keyAllowed(req, env) && !await accessAllowed(req, env, now, opts.fetch ?? fetch)) return json({ error: "Sign in first." }, 403);
-      if (path === "/v1/admin/waitlist") return json(await waitlistReport(env.DB));
+      if (path === "/v1/admin/waitlist") return json({ ...await waitlistReport(env.DB), offers: await offerReport(env.DB) });
       const days = Math.min(365, Math.max(7, Number(url.searchParams.get("days")) || 90));
       return json(await stats(env.DB, now, days));
     }
