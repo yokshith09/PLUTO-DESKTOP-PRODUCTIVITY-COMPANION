@@ -52,7 +52,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJGOUJCQkQ2OEVEQTA4ODMKUldTRENOcU8xcnVidjMrRTFlMzFzMDY4ME5wYVBsS1J1MVN4WWNtSnN1bDB5TkFVd1d5RkpYNnUK",
       "endpoints": [
         "https://github.com/yokshith09/PLUTO-DESKTOP-PRODUCTIVITY-COMPANION/releases/latest/download/latest.json"
       ],
