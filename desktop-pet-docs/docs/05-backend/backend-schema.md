@@ -1,7 +1,7 @@
 # Pluto — Backend Schema
 
 **Milestone:** D6 · **Version:** 1.3 · **Date:** 2026-10-03 · **Status:** 🔒 LOCKED (approved 2026-10-03)
-**Executable source of truth:** [`migrations/001_initial.sql`](migrations/001_initial.sql) then [`migrations/002_bin_and_reminders.sql`](migrations/002_bin_and_reminders.sql) — applied against SQLite 3.45.1 inside a runner-owned transaction (STRICT tables, triggers, constraints exercised).
+**Executable source of truth:** [`migrations/001_initial.sql`](../../../crates/pluto-core/migrations/001_initial.sql) then [`migrations/002_bin_and_reminders.sql`](../../../crates/pluto-core/migrations/002_bin_and_reminders.sql) — applied against SQLite 3.45.1 inside a runner-owned transaction (STRICT tables, triggers, constraints exercised).
 **Derives from:** PRD (D2), TRD (D3), ADR-005/007
 **Changes:** v1.1, v1.2 and v1.3 — see [§8 Amendments](#8-amendments).
 

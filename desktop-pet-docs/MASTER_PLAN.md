@@ -2,6 +2,8 @@
 
 > **2027-01-02, night (active: round R, finish and harden; no new features).** The owner's list: notes that lose work, the pet's message that stays, the project drop-down and the company name (done, Unverified on a real PC); course page, habits, admin page, crash-proofing, memory, the full check and a clean repository (cards R-1 to R-8 in [`handover/`](handover/README.md), Antigravity and Copilot). Claude Code: security check, a public home for downloads before the repository goes private, signing and the Store, sign-in on the website with the app. Videos last. 0.8.0 after round R and the owner's yes.
 >
+> **Same night, second part.** PR 16 merged. R-5 and R-8 are partly done by Claude Code (the cards say what is left).
+>
 > **2027-01-02, evening.** In the app now: a Help page, and sign-in with an email code (ON-2, closed until the owner's steps in [`SIGN_IN.md`](SIGN_IN.md)). Friends (ON-3) is what makes an account useful; not started. 0.8.0 still waits for the owner's yes.
 >
 > **2027-01-02, before that.** Still getting 0.8.0 ready. Help page and contact address built; payments guide written (`PAYMENTS.md`), nothing set up. Email codes need a domain first (`ONLINE_PLAN.md`).
@@ -550,7 +552,7 @@ Study hours: **partly solved** (app/site time + categories built; study hours pe
 
 ## Handover round K (2026-11-09)
 
-K-1 Timetable, K-2 Exams-notes-tasks tab, K-3 class reminders (one agent, in order); K-4 deterministic timing tests (any agent, parallel). Briefs in [handover/](handover/README.md). Course page on hold for an outside design ([brief](design/COURSE_PAGE_BRIEF.md)).
+K-1 Timetable, K-2 Exams-notes-tasks tab, K-3 class reminders (one agent, in order); K-4 deterministic timing tests (any agent, parallel). Briefs in [handover/](handover/README.md). Course page on hold for an outside design.
 
 - 2026-11-09: A-8 and the routine tracker (Letters) done. FS-1 and TT-1 previews published, awaiting the owner. Windsurf reactions need the owner's check. Friends and the release on hold.
 

@@ -42,3 +42,22 @@ Pluto is **not certified** against any standard. ISO 27001, SOC 2 and similar ce
 3. **Optional encryption of the whole database** (e.g. SQLCipher) for people without disk encryption. Costs: a password at start or the OS keychain; migration.
 4. **Auto-update with signed updates** (Tauri updater with its own signing key), so fixes reach people.
 5. Replace unmaintained crates when maintained versions are ready (chrono's warning is about maintenance, not a vulnerability).
+
+## Second check, 2027-01-02 (commit c7b833a)
+Done by Claude, by reading code and asking the live servers. Not an outside audit.
+
+| Checked | Result |
+|---|---|
+| Secrets in the whole Git history | None found. The one match is the test of the key maker, which checks that a key is never printed [Certain for the patterns searched] |
+| Packages with known holes | None (`pnpm audit --prod`, `cargo audit` in CI) [Certain] |
+| Live server: admin numbers and list | Refused with no password, a wrong password and a forged Cloudflare login [Certain] |
+| Live server: bad input | Refused with 400 or 404, no details given away [Certain] |
+| Server database queries | Every value is bound; no query is put together from what someone sends [Certain] |
+| Website and admin | Strict rules on what may load; can't be framed; no outside scripts [Certain] |
+| Windows of the app | Pet and note windows can't reach the diary, vault, `.env`, clipboard, export, delete, updates, invites or account [Certain, tested] |
+| Programs Pluto starts | Only known tools, started directly without a shell, output capped, time limit [Certain] |
+| Sign-in | Code works once, five tries, ten minutes, stored scrambled; session key stored as a fingerprint [Certain, tested; never used with real mail] |
+
+**Not checked:** a real attack on a running Windows PC; sign-in with a real server and mail; payments (not built); macOS beyond CI.
+
+**Still open:** installers are not signed; the window list above is a list of what is *refused*, so a new command is open to the pet until somebody adds it (a list of what is *allowed* is safer); tasks and notes are not encrypted on disk; the owner should switch on GitHub's secret scanning and push protection.

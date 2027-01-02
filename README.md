@@ -6,16 +6,24 @@ A lightweight, local-first desktop companion for Windows and macOS: notes, tasks
 
 **Progress:** [Project status](desktop-pet-docs/PROJECT_STATUS.md) · [Roadmap](desktop-pet-docs/ROADMAP.md) · [Decisions](desktop-pet-docs/DECISIONS.md) · [Changelog](desktop-pet-docs/CHANGELOG.md).
 
-**Status:** M1 (Notes + daily work, first release) is active; foundation, notes, tasks and the dashboard are built but not yet verified on a real Windows machine. All documentation (D0–D7) is locked — start at [`desktop-pet-docs/README.md`](desktop-pet-docs/README.md). Feature specs are in [`desktop-pet-docs/docs/features/`](desktop-pet-docs/docs/features/README.md).
+**Status:** see [`FEATURE_STATUS.md`](desktop-pet-docs/FEATURE_STATUS.md) for what is built and what is not. Start reading at [`desktop-pet-docs/README.md`](desktop-pet-docs/README.md).
 
 ## Layout
 
-| Path | What |
-|------|------|
-| `crates/pluto-core/` | All business logic. **Never depends on `tauri`** (ADR-002); enforced by `pnpm check:core-deps` |
-| `src-tauri/` | Thin Tauri v2 shell: windows, tray, OS integration |
-| `src/` | React + TypeScript frontend (`main.html`; `pet.html` is reserved for F1-22) |
-| `desktop-pet-docs/` | Product, architecture, schema and plan documents |
+| Folder | What | Side |
+|---|---|---|
+| `src` | the app's screens (`main.html`) and the pet (`pet.html`), React | front |
+| `website`, `scripts/site-pages` | the public website | front |
+| `admin` | the owner's numbers page | front |
+| `crates/pluto-core` | the app's rules, database and its migrations. **Never depends on `tauri`** (ADR-002); checked by `pnpm check:core-deps` | back |
+| `src-tauri` | windows, tray, Windows and macOS | back |
+| `server` | counting, waitlist, invites, sign-in (Cloudflare Workers, D1) | back |
+| `src/ipc/generated` | types made from Rust for the screens (`pnpm gen:types`) | between |
+| `packs`, `skills/pluto-character` | the characters and the tools that pack them | art |
+| `e2e`, `scripts` | tests on a real window, and build helpers | tools |
+| `desktop-pet-docs` | plan, decisions, specifications | docs |
+
+Cloudflare, Tauri and the workflows find these folders by name, so they stay where they are.
 
 ## Develop
 

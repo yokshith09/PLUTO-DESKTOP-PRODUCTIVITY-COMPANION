@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bell, CheckCircle2, Circle, Moon, NotebookPen, Pause, Play, Plus, Square, Star, Sun, Timer } from "lucide-react";
 import { ipc } from "@/ipc";
-import { PRIORITY } from "@/features/overview/TodayAgenda";
+import { PRIORITY } from "@/features/tasks/priority";
 import { rangeBounds } from "@/features/time/range";
 import { useDailyLog, useReminders, useTodayTasks, useTrackingStatus, useUsage } from "@/hooks/usePluto";
 import { ymd } from "@/lib/dates";

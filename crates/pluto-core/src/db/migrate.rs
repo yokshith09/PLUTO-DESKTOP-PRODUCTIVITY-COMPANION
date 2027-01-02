@@ -22,93 +22,63 @@ pub struct Migration {
 pub static MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/001_initial.sql"
-        ),
+        sql: include_str!("../../migrations/001_initial.sql"),
     },
     Migration {
         version: 2,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/002_bin_and_reminders.sql"
-        ),
+        sql: include_str!("../../migrations/002_bin_and_reminders.sql"),
     },
     Migration {
         version: 3,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/003_usage_tracking.sql"
-        ),
+        sql: include_str!("../../migrations/003_usage_tracking.sql"),
     },
     Migration {
         version: 4,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/004_task_plans.sql"
-        ),
+        sql: include_str!("../../migrations/004_task_plans.sql"),
     },
     Migration {
         version: 5,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/005_focus_sessions.sql"
-        ),
+        sql: include_str!("../../migrations/005_focus_sessions.sql"),
     },
     Migration {
         version: 6,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/006_task_bin.sql"
-        ),
+        sql: include_str!("../../migrations/006_task_bin.sql"),
     },
     Migration {
         version: 7,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/007_projects_and_task_reminders.sql"
-        ),
+        sql: include_str!("../../migrations/007_projects_and_task_reminders.sql"),
     },
     Migration {
         version: 8,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/008_courses_and_exams.sql"
-        ),
+        sql: include_str!("../../migrations/008_courses_and_exams.sql"),
     },
     Migration {
         version: 9,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/009_diary.sql"
-        ),
+        sql: include_str!("../../migrations/009_diary.sql"),
     },
     Migration {
         version: 10,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/010_diary_recovery.sql"
-        ),
+        sql: include_str!("../../migrations/010_diary_recovery.sql"),
     },
     Migration {
         version: 11,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/011_usage_journal.sql"
-        ),
+        sql: include_str!("../../migrations/011_usage_journal.sql"),
     },
     Migration {
         version: 12,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/012_reminder_meeting_bin.sql"
-        ),
+        sql: include_str!("../../migrations/012_reminder_meeting_bin.sql"),
     },
     Migration {
         version: 13,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/013_course_page.sql"
-        ),
+        sql: include_str!("../../migrations/013_course_page.sql"),
     },
     Migration {
         version: 14,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/014_classes.sql"
-        ),
+        sql: include_str!("../../migrations/014_classes.sql"),
     },
     Migration {
         version: 15,
-        sql: include_str!(
-            "../../../../desktop-pet-docs/docs/05-backend/migrations/015_developer_workspace.sql"
-        ),
+        sql: include_str!("../../migrations/015_developer_workspace.sql"),
     },
 ];
 

@@ -1,6 +1,6 @@
 # V2 feature specifications (FR-41 … FR-58)
 
-> Written 2026-10-22 from the owner's V2 issue list ([`../V2_ISSUES.md`](../V2_ISSUES.md)). Same 13 sections as [`FR-requested-features.md`](FR-requested-features.md): 1 metadata · 2 user story · 3 behaviour · 4 plain language · 5 technical design · 6 choices · 7 ordered tasks · 8 tests · 9 edge cases · 10 acceptance · 11 checklist · 12 docs to update · 13 dependencies/exclusions. **Nothing here is built.** Every status is Planned unless stated. Every checklist is unticked. Any feature that needs a real OS stays Unverified until run on Windows. Test IDs are proposals; coverage is "missing" until a test runs.
+> Written 2026-10-22 from the owner's V2 issue list (removed 2027-01-02; in Git history). Same 13 sections as [`FR-requested-features.md`](FR-requested-features.md): 1 metadata · 2 user story · 3 behaviour · 4 plain language · 5 technical design · 6 choices · 7 ordered tasks · 8 tests · 9 edge cases · 10 acceptance · 11 checklist · 12 docs to update · 13 dependencies/exclusions. **Nothing here is built.** Every status is Planned unless stated. Every checklist is unticked. Any feature that needs a real OS stays Unverified until run on Windows. Test IDs are proposals; coverage is "missing" until a test runs.
 
 Common to every spec: **12 Docs** = spec + checklist, FEATURE_ROADMAP, ROADMAP, PROJECT_STATUS, CHANGELOG, DECISIONS, test results, Current Focus.
 

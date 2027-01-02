@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { PRIORITY } from "@/features/overview/TodayAgenda";
+import { PRIORITY } from "@/features/tasks/priority";
 import { Empty } from "@/features/notes/NotesBoard";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { useAllTasks, useTaskActions, useTasksQuery } from "@/hooks/usePluto";

@@ -4,7 +4,7 @@
 
 ## Where we are
 
-- **Since the evening of 2027-01-02: no new features.** Round R finishes what is built (`handover/README.md`). Then 0.8.0.
+- **Since the evening of 2027-01-02: no new features.** Round R finishes what is built (`handover/README.md`); memory and the clean-up have begun. Then 0.8.0.
 - **59 of 101 listed features are built, 5 partly, 18 not started, 19 on hold** (corrected 2027-01-02: the total had missed one built line; sign-in is a new line). On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). On 2027-01-02 the owner moved limits to later. The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
