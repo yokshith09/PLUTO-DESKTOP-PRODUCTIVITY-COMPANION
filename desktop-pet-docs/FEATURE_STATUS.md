@@ -8,9 +8,10 @@
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
 - **Now:** release 0.8.0, with everything that is built (owner 2027-01-02). Then M-PROOF, the payment test; Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
+- **The same picture for the owner:** the artifact "Pluto plan", made from this page on 2027-01-02.
 - **Done by the owner on 2027-01-01:** the update key (public half on `main`), the server's new code and tables. The waitlist is open.
 - **Nobody has watched the new parts on a real PC.** The owner's PC has no room to build from source. The way round it: a draft release, whose installer is a small download (0.7.4's is 9 MB).
-- **Waiting on the owner:** a new name for Axie and a yes to the draft 0.8.0 build; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
+- **Waiting on the owner:** a yes to the draft 0.8.0 build (owner 2027-01-02: not yet, get things ready first); a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
 
 ## Phases
 
@@ -50,7 +51,7 @@ Sizes are relative: S, M, L, XL.
 | 5 | **M-WORKLOG** | PM | A client page as PDF or CSV | M | You send one to a real client | Try it for two weeks |
 | 6 | **M-RESUME** | PM | Open a project where you left it | M | Works on your two projects for a week | Use it |
 | 7 | **M-CHECK** | PM | Chats checked against commits | M | Finds a "done" with no commit, and stays quiet when there is one | None |
-| 8 | **M-CHAR** | P3 | Nine reactions and one special for each of the twenty. **Made** | S left | Each has been watched on a real desktop | Watch them; a new name for Axie before it ships |
+| 8 | **M-CHAR** | P3 | Nine reactions and one special for each of the twenty. **Made** | S left | Each has been watched on a real desktop | Watch them |
 | 9 | **M-MEM2** | PM | Cursor, OpenCode, Antigravity, files from ChatGPT and Claude | M | One chat from each is found | None |
 | 10 | **M-TIME, M-DEV1, M-VAULT** | PT, P5e | Time analytics, project setup, the vault. **Code done** | S left | The checklists in `ROADMAP_2026-12.md` pass on a real PC | Read `VAULT_THREAT_MODEL.md` before putting a real key in |
 | 11 | **ON-0, ON-1** | P9 | Invites page; share a character as a file. No sign-in | M | See `ONLINE_PLAN.md` | Server live 2027-01-01. Left: a release, then two real computers |

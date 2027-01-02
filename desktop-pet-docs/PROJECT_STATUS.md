@@ -9,7 +9,7 @@ Every claim is tagged with how it was checked. **Fact** = seen in code, tests, G
 
 ## 00. Checkpoint 2026-11-19 (progress card: phases, milestones, features, release)
 
-> **2027-01-02 (latest).** PR 14 merged. **Active: release 0.8.0**, with everything built so far; its "What's new" text is in `notes.json`. Blocked on the owner: a new name for Axie (a registered trademark for software) and a yes to the version bump. Limits moved to later.
+> **2027-01-02 (latest).** PR 14 merged. **Active: release 0.8.0**, with everything built so far; its "What's new" text is in `notes.json`. Axie, a registered trademark for software, is now called Gilly. No build before the owner's yes; checklist "0.8.0" in `UPDATES.md`. Limits moved to later.
 >
 > **2027-01-02 (earlier).** PR 13 merged. Built, Unverified on a real PC: twenty characters in one order, one friend unlocks the next (server, app, website; a test keeps the four lists the same); the privacy page says exactly what sign-in would keep; the pricing page lists the planned paid features. Research: `REVENUE_RESEARCH.md`. **Owner, new:** paste the new `server/dist/pluto-api.js` into `pluto-api` after the merge (no SQL needed). Until then the live server answers by the old rule; no release asks it yet. Also built: the Microsoft Store package (`MICROSOFT_STORE.md`), installed, started and updated on a CI machine only. **Next:** the owner's Store account and the draft release.
 >

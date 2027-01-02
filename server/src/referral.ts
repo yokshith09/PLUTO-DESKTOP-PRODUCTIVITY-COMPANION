@@ -16,7 +16,7 @@ import { json, textFields } from "./http";
  */
 /** First to last. The app has the same list in the same order; a test compares them. */
 export const LADDER = [
-  "linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro", "axie",
+  "linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro", "gilly",
   "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble",
 ] as const;
 export const ACTIVE_DAYS = 3;

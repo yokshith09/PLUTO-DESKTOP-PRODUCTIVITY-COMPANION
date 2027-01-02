@@ -23,7 +23,7 @@ VERSION = "0.7.4"
 # from the briefs; the pictures are made by scripts/site-coming.py.
 # In the order invites unlock them: the owner's own numbers (a test compares it with the app and the server).
 COMING = [("collection-1", i) for i in ("linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro")] + [
-    ("collection-2", i) for i in ("axie", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble")]
+    ("collection-2", i) for i in ("gilly", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble")]
 FEW = ("waddles", "patch", "ember", "jelli", "moony", "mushi")
 
 # The payment test (M-PROOF, desktop-pet-docs/PAID_USE_CASE.md). Owner: fill in BOTH payment links
