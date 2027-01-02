@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRecoveryKeyHint } from "@/features/settings/protection";
 import { useRoutineReminder } from "@/features/routine/useRoutine";
 import { useDailyGreeting } from "@/features/companion/useCompanion";
 import { useWellbeingNudges } from "@/features/wellbeing/useWellbeing";
@@ -12,6 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useBin, useBusSync, useLabels, useNoteActions, useNotes, useSettings } from "@/hooks/usePluto";
 import { useAgenda } from "@/features/overview/TodayAgenda";
 import { useTheme } from "@/hooks/useTheme";
+import { useTidyMemory } from "@/hooks/useTidyMemory";
 import { errorMessage, ipc, onCommand, takePendingCommand, type NoteSort } from "@/ipc";
 import { AssistantsPage } from "@/features/assistants/AssistantsPage";
 import { BinPage } from "@/features/bin/BinPage";
@@ -58,10 +60,12 @@ function Screen() {
   const [quickOpen, setQuickOpen] = useState(false);
 
   useBusSync();
+  useTidyMemory(page);
   const theme = useTheme();
   const firstRun = useFirstRun();
   const tour = usePref(TOUR_PREF, parseTour);
   const role = usePref(ROLE_PREF, parseRole);
+  useRecoveryKeyHint(!firstRun.loading && !firstRun.show);
   // FR-85: "You have N daily routine tasks pending", once a day at the chosen time.
   useRoutineReminder();
   // FR-93/94: hello once a day, and birthdays.

@@ -213,6 +213,7 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) -> bool {
 static BUILDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn front<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    crate::count::used();
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();

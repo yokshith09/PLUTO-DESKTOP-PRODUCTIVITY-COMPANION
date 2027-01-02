@@ -2,6 +2,10 @@
 
 > **2027-01-02, night (active: round R, finish and harden; no new features).** The owner's list: notes that lose work, the pet's message that stays, the project drop-down and the company name (done, Unverified on a real PC); course page, habits, admin page, crash-proofing, memory, the full check and a clean repository (cards R-1 to R-8 in [`handover/`](handover/README.md), Antigravity and Copilot). Claude Code: security check, a public home for downloads before the repository goes private, signing and the Store, sign-in on the website with the app. Videos last. 0.8.0 after round R and the owner's yes.
 >
+> **Same night, fourth part.** Page memory, admin page (R-3) and uninstalls built. Antigravity takes R-1 (one fix), R-2, R-4, R-5, R-6, then R-7 and R-8 (`handover/README.md`).
+>
+> **Same night, third part.** PR 17 merged. Encrypted database on Windows, open and used counted apart, workflow ready for a public downloads repository: built, Unverified. Next: the owner's secrets, then 0.8.0.
+>
 > **Same night, second part.** PR 16 merged. R-5 and R-8 are partly done by Claude Code (the cards say what is left).
 >
 > **2027-01-02, evening.** In the app now: a Help page, and sign-in with an email code (ON-2, closed until the owner's steps in [`SIGN_IN.md`](SIGN_IN.md)). Friends (ON-3) is what makes an account useful; not started. 0.8.0 still waits for the owner's yes.

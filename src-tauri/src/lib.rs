@@ -35,6 +35,7 @@ mod spend;
 mod store;
 mod tabs;
 mod tantrum;
+mod tidy;
 mod tracking;
 mod tray;
 mod typing;
@@ -139,21 +140,11 @@ fn forward_events(app: AppHandle, bus: &EventBus) {
     });
 }
 
-/// WebView2 ignores `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` once the app passes its own browser
-/// arguments, and wry always does. The end-to-end driver hands its debugging flags over that
-/// variable, so on Windows we append it to each window's arguments ourselves (R11). Unset in
-/// normal use, so this changes nothing for users.
-fn forward_webview_args(context: &mut tauri::Context) {
+/// The same browser flags for every window: WebView2 opens no second window with different ones.
+fn use_webview_args(context: &mut tauri::Context) {
     #[cfg(windows)]
-    if let Some(extra) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-    {
-        for window in &mut context.config_mut().app.windows {
-            window.additional_browser_args = Some(format!(
-                "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection {extra}"
-            ));
-        }
+    for window in &mut context.config_mut().app.windows {
+        window.additional_browser_args = Some(tidy::webview_args());
     }
     #[cfg(not(windows))]
     let _ = context;
@@ -163,12 +154,28 @@ fn forward_webview_args(context: &mut tauri::Context) {
 /// single-instance rule (owner 2026-11-02). `None` means start the app as usual.
 pub fn bridge_main() -> Option<i32> {
     let args = std::env::args().collect::<Vec<_>>();
-    store::check(&args).or_else(|| mcp::bridge_main(&args))
+    store::check(&args)
+        .or_else(|| count::removed_main(&args))
+        .or_else(|| mcp::bridge_main(&args))
+}
+
+/// The data can't be opened. Say why in a system message and stop: there is no window to say it in,
+/// and carrying on would mean starting empty.
+fn cannot_start(message: &str) -> ! {
+    tracing::error!("couldn't open the database, so Pluto stopped");
+    #[cfg(any(windows, target_os = "macos"))]
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Pluto can't start")
+        .set_description(message)
+        .show();
+    eprintln!("{message}");
+    std::process::exit(1);
 }
 
 pub fn run() {
     let mut context = tauri::generate_context!();
-    forward_webview_args(&mut context);
+    use_webview_args(&mut context);
     let app = tauri::Builder::default()
         // A second launch focuses the existing window and exits (R0-01).
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -397,6 +404,9 @@ pub fn run() {
             tabs::pet_close_tab,
             tabs::pet_tabs_report,
             ipc::data_export,
+            ipc::data_protection,
+            tidy::memory_tidy,
+            ipc::data_recovery_save,
             ipc::data_import,
             ipc::data_delete_all,
             ipc::open_url,
@@ -449,6 +459,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             if let WindowEvent::Focused(focused) = event {
                 tracking::mac::set_focused(window.label(), *focused);
+            }
+            // The dashboard left open overnight is used again when somebody comes back to it.
+            if window.label() == "main" && matches!(event, WindowEvent::Focused(true)) {
+                count::used();
             }
             // Closing the main window hides it; the process keeps running (R0-03).
             if window.label() == pet::LABEL {
@@ -536,7 +550,19 @@ pub fn run() {
 
             let bus = EventBus::default();
             let clock = Arc::new(SystemClock::new());
-            let db = Arc::new(Database::open(&data_dir.join("pluto.db"), bus.clone())?);
+            // Encrypted on Windows, where the system keeps the key without asking (owner
+            // 2027-01-02). Not on a Mac yet: until Pluto is signed by an Apple developer account,
+            // macOS would ask for the login password after every update before Pluto could start.
+            let keys = vault_os::key_store();
+            let keys = cfg!(windows).then_some(&*keys);
+            let (db, protection) =
+                match pluto_core::db::cipher::open(&data_dir.join("pluto.db"), keys, bus.clone()) {
+                    Ok(opened) => opened,
+                    Err(error) => cannot_start(&error.message),
+                };
+            tracing::info!(encrypted = protection.encrypted, "opened the database");
+            app.manage(protection);
+            let db = Arc::new(db);
 
             let settings = Arc::new(SettingsService::new(db.clone(), clock.clone()));
             app.manage(settings.clone());

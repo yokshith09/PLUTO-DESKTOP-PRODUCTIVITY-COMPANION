@@ -42,7 +42,7 @@ fn pipe_name() -> String {
 
 /// Pluto's data folder as the app computes it, without starting Tauri (the bridge must stay
 /// small and fast): `PLUTO_DATA_DIR`, else the OS's application-data folder.
-fn data_dir() -> Option<PathBuf> {
+pub(crate) fn data_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("PLUTO_DATA_DIR").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(dir));
     }

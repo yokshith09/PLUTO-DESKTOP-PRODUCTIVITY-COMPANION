@@ -7,12 +7,20 @@
   <title>Pluto admin</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="admin.css">
+  <script src="theme.js"></script>
   <script src="admin.js" defer></script>
 </head>
 <body>
   <header class="bar">
     <h1>Pluto admin</h1>
     <p class="demo-note" id="demo-note" hidden>Demo data: not real numbers.</p>
+    <label class="range">Theme
+      <select id="theme">
+        <option value="auto">Same as computer</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
     <label class="range">Show
       <select id="days">
         <option value="30">30 days</option>

@@ -27,6 +27,7 @@ export type { CourseWeek } from "./CourseWeek";
 export type { Credential } from "./Credential";
 export type { CredentialInput } from "./CredentialInput";
 export type { DailyLog } from "./DailyLog";
+export type { DataProtection } from "./DataProtection";
 export type { DayInfo } from "./DayInfo";
 export type { Decision } from "./Decision";
 export type { DecisionInput } from "./DecisionInput";

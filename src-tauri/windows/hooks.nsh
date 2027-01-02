@@ -88,3 +88,13 @@
   Pop $R1
   Pop $R0
 !macroend
+
+; Removing Pluto: the program itself tells our counting server once, before its files go, that this
+; install is gone (src-tauri/src/count.rs, `removed_main`; the privacy page says so). It sends
+; what the daily count sends and nothing else, gives up after five seconds, and an update,
+; which also runs this uninstaller, doesn't count.
+!macro NSIS_HOOK_PREUNINSTALL
+  ${If} $UpdateMode <> 1
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --uninstalled'
+  ${EndIf}
+!macroend

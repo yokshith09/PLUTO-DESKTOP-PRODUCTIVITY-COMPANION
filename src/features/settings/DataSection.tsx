@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { errorMessage, ipc } from "@/ipc";
 import { Row, Section } from "./parts";
+import { ProtectionRow } from "./protection";
 
 const kb = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
@@ -54,7 +55,8 @@ export function DataSection() {
         <Row label="Stored on this computer" hint={paths?.database ?? ""}>
           <Button variant="outline" size="sm" onClick={() => void ipc.folderOpen("data").catch((e: unknown) => notify.error(errorMessage(e)))}>Open folder</Button>
         </Row>
-        <Row label="Export everything" hint="Saves your notes, tasks, reminders, logs and settings to one file you keep. Values in your vault are not in it, only their names.">
+        <ProtectionRow />
+        <Row label="Export everything" hint="Saves your notes, tasks, reminders, logs and settings to one readable file you keep; it is not encrypted. Values in your vault are not in it, only their names.">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void doExport()}>Export…</Button>
         </Row>
         <Row label="Import from a file" hint="Restores an export into an empty Pluto. It never mixes with data that is already here.">

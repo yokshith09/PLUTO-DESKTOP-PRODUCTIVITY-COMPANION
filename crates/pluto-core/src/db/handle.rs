@@ -16,10 +16,11 @@ use std::thread::JoinHandle;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use tokio::sync::{oneshot, OwnedSemaphorePermit, Semaphore};
 
-use super::{open_and_migrate, open_connection};
+use super::{open_and_migrate_with, open_connection_with};
 use crate::bus::{EventBus, Recv};
 use crate::error::{AppError, Result};
 use crate::events::Event;
+use crate::vault::Key;
 
 const READERS: usize = 2;
 
@@ -46,10 +47,15 @@ pub struct Database {
 impl Database {
     /// Open (creating and migrating if needed) the database at `path`.
     pub fn open(path: &Path, bus: EventBus) -> Result<Self> {
-        let conn = open_and_migrate(path)?;
+        Self::open_with(path, None, bus)
+    }
+
+    /// The same for an encrypted database (`super::cipher` decides which one it is).
+    pub(super) fn open_with(path: &Path, key: Option<&Key>, bus: EventBus) -> Result<Self> {
+        let conn = open_and_migrate_with(path, key)?;
         let readers = (0..READERS)
             .map(|_| {
-                let reader = open_connection(path)?;
+                let reader = open_connection_with(path, key)?;
                 reader.pragma_update(None, "query_only", true)?;
                 Ok(reader)
             })

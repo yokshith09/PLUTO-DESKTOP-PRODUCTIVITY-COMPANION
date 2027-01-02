@@ -30,16 +30,17 @@ pub async fn note_window_open<R: Runtime>(app: AppHandle<R>, id: String) -> Resu
         let _ = window.set_focus();
         return Ok(());
     }
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("main.html".into()))
+    let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("main.html".into()))
         .title("Pluto note")
         .inner_size(720.0, 640.0)
         .min_inner_size(420.0, 360.0)
-        .initialization_script(format!("window.__PLUTO_NOTE__ = \"{id}\";"))
-        .build()
-        .map_err(|error| {
-            tracing::warn!(%error, "couldn't open a note window");
-            AppError::io("Pluto couldn't open the note in its own window.")
-        })?;
+        .initialization_script(format!("window.__PLUTO_NOTE__ = \"{id}\";"));
+    #[cfg(windows)]
+    let window = window.additional_browser_args(&crate::tidy::webview_args());
+    window.build().map_err(|error| {
+        tracing::warn!(%error, "couldn't open a note window");
+        AppError::io("Pluto couldn't open the note in its own window.")
+    })?;
     Ok(())
 }
 

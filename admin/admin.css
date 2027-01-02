@@ -10,16 +10,15 @@
   --good: #0a7d32; --serious: #c2410c;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.05);
 }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --bg: #111111; --surface: #1a1a19; --raised: #1f1f1e; --line: rgb(255 255 255 / 0.09); --grid: rgb(255 255 255 / 0.07);
-    --text: #f0efec; --text-2: #c3c2b7; --text-3: #94938c;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
-    --seq-0: #1d2633; --seq-1: #1f3d63; --seq-2: #285a93; --seq-3: #3a7cc6; --seq-4: #6aa6ec;
-    --good: #3fbf6a; --serious: #f07a45;
-    --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  }
+/* admin.js always sets data-theme: light, dark, or what the computer uses. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface: #1a1a19; --raised: #1f1f1e; --line: rgb(255 255 255 / 0.09); --grid: rgb(255 255 255 / 0.07);
+  --text: #f0efec; --text-2: #c3c2b7; --text-3: #94938c;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --seq-0: #1d2633; --seq-1: #1f3d63; --seq-2: #285a93; --seq-3: #3a7cc6; --seq-4: #6aa6ec;
+  --good: #3fbf6a; --serious: #f07a45;
+  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
@@ -40,18 +39,29 @@ main { max-width: 1320px; margin: 0 auto; padding: 18px 24px 48px; }
 .tile h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
 .tile .sub { margin: 2px 0 10px; color: var(--text-2); font-size: 12.5px; }
 .tile .foot { margin-top: auto; padding-top: 8px; color: var(--text-3); font-size: 12px; }
-@media (max-width: 1100px) { .tile { grid-column: span min(var(--span, 4), 6); } .tile.kpi { grid-column: span 4; } .tile.wide { grid-column: span 12; } }
+@media (max-width: 1100px) { .tile { grid-column: span min(var(--span, 4), 6); } .tile.kpi { grid-column: span 6; } .tile.wide { grid-column: span 12; } }
 @media (max-width: 720px) { main { padding: 14px; } .tile, .tile.kpi { grid-column: span 12; } }
-@media (min-width: 721px) and (max-width: 1100px) { .tile.kpi { grid-column: span 4; } }
 
-/* KPI tiles: hero number, change, and a sparkline */
+/* Headline numbers, each with what it means */
 .kpi .label { color: var(--text-2); font-size: 12.5px; }
 .kpi .value { font-size: 1.9rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 2px; }
-.kpi .change { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.kpi .change b { font-weight: 600; color: var(--text); }
-.kpi .change .up::before { content: "▲ "; color: var(--good); font-size: 10px; }
-.kpi .change .down::before { content: "▼ "; color: var(--serious); font-size: 10px; }
-.kpi svg { margin-top: 8px; width: 100%; height: 34px; }
+.kpi .means { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); }
+.chg { margin-left: 8px; font-size: 11.5px; font-weight: 400; color: var(--text-2); }
+.chg.up::before { content: "▲ "; color: var(--good); font-size: 9px; }
+.chg.down::before { content: "▼ "; color: var(--serious); font-size: 9px; }
+
+/* Today, this week, this month */
+.fit { overflow-x: auto; }
+table.data.periods { font-size: 15px; margin-top: 0; }
+table.data.periods td { font-weight: 600; white-space: nowrap; padding: 8px 6px; }
+table.data.periods tbody th { text-align: left; color: var(--text); font-weight: 600; border-top: 1px solid var(--line); }
+table.data.periods small { display: block; font-size: 12px; font-weight: 400; color: var(--text-2); }
+
+.says { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13.5px; }
+.words { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 8px 0 0; font-size: 13.5px; }
+.words dt { font-weight: 600; }
+.words dd { margin: 0; color: var(--text-2); max-width: 80ch; }
+@media (max-width: 720px) { .words { grid-template-columns: 1fr; gap: 2px; } .words dd { margin-bottom: 8px; } }
 
 /* Charts */
 svg.chart { width: 100%; height: 220px; display: block; overflow: visible; }
@@ -90,7 +100,7 @@ svg .cross { stroke: var(--text-3); stroke-dasharray: 3 3; }
 .heat td.wk { text-align: left; background: none; color: var(--text-2); }
 .heat td.l3, .heat td.l4 { color: #fff; }
 /* In dark mode the scale runs dark to light, so the lightest cells need dark text. */
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .heat td.l4 { color: #0b0b0b; } }
+[data-theme="dark"] .heat td.l4 { color: #0b0b0b; }
 
 /* Tables (every chart can be read as a table) */
 details.as-table { margin-top: 8px; }
@@ -112,3 +122,4 @@ table.data th { color: var(--text-2); font-weight: 600; border-top: 0; }
 .tip b { display: block; margin-bottom: 3px; }
 .tip p { margin: 0; display: flex; justify-content: space-between; gap: 14px; }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+@media (max-width: 720px) { .periods .chg { display: block; margin-left: 0; } table.data.periods { font-size: 13px; } table.data.periods small { display: none; } }

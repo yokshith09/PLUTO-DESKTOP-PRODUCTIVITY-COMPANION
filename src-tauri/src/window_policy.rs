@@ -17,6 +17,9 @@ pub const MAIN_ONLY: &[&str] = &[
     // Whole-data actions.
     "data_export",
     "data_import",
+    "data_protection",
+    "memory_tidy",
+    "data_recovery_save",
     "data_delete_all",
     "settings_reset",
     "retention_apply",
@@ -101,6 +104,7 @@ mod tests {
         for cmd in [
             "clipboard_list",
             "data_export",
+            "data_recovery_save",
             "diary_unlock",
             "mcp_connect",
             "setup_check",

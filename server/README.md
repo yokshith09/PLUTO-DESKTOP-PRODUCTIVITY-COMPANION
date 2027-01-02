@@ -7,7 +7,8 @@ PW "Revised plan". What visitors are told: `website/privacy.html` ("The one thin
 | Route | Who calls it | What it does |
 |---|---|---|
 | `POST /v1/hello` | the app, first open | registers the install (scrambled number, OS, version, first day and hour), marks it active today, returns its token |
-| `POST /v1/ping` | the app, once a day while open | marks the install active today; refused without the token from hello |
+| `POST /v1/ping` | the app, once a day while open, and once more with `used: true` on a day somebody opened the window or picked up the pet | marks the install open (and used) today; refused without the token from hello |
+| `POST /v1/removed` | the Windows uninstaller, once | the install stops counting as active, and counts as removed; a later hello or ping takes it back |
 | `GET /d/windows`, `/d/mac` | website Download buttons | +1 download for that day and OS (not for crawlers, previews, prefetches), then redirect to the installer |
 | `GET /v1/waitlist` | the website's Pricing page | says whether the waitlist is open (the form stays hidden until it is) |
 | `POST /v1/waitlist` | the same form | saves an email address, only with the consent tick; at most 200 an hour in all |
@@ -16,8 +17,8 @@ PW "Revised plan". What visitors are told: `website/privacy.html` ("The one thin
 | `GET /v1/admin/waitlist` | the admin site | who joined and what they want most |
 | `GET /v1/admin/stats?days=N` | the admin site (`/api/v1/admin/stats`) | the dashboard's numbers; only through Cloudflare Access |
 
-Stored: see `migrations/0001_init.sql` (counting) and `0002_waitlist_referrals.sql` (waitlist,
-invites). No IP addresses, no cookies, nothing from inside the app. The waitlist table holds email
+Stored: see `migrations/0001_init.sql` (counting) `0002_waitlist_referrals.sql` (waitlist,
+invites) `0003_used.sql` (used beside open) and `0004_removed.sql` (uninstalls). `dist/tables.sql` is all four; pasting it again changes nothing. No IP addresses, no cookies, nothing from inside the app. The waitlist table holds email
 addresses and is not linked to installs.
 Daily records are folded into per-day totals after 35 days by the daily cron.
 

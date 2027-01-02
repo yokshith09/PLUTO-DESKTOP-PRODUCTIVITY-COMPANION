@@ -3,10 +3,10 @@
     "version": "0.8.0",
     "title": "Twenty new characters, a clearer Time page and updates from inside Pluto",
     "lines": [
-      "Invite friends and unlock twenty new characters, one for each friend who really uses Pluto.",
-      "Drag the pet and let go while moving to throw it. If you switch it on, it also takes short walks.",
+      "Invite friends to unlock twenty new characters, one for each friend who really uses Pluto. Let go of the pet while moving to throw it.",
       "The Time page tells your day in a sentence, with a timeline and a comparison with your usual day.",
       "Projects have a setup checklist, an Hours tab and an encrypted vault for keys.",
+      "On Windows your notes, tasks and time are now encrypted on your disk. Save your recovery key under Settings, Your data.",
       "Help is now inside Pluto, and Pluto can download its own updates. You choose when it restarts."
     ]
   },

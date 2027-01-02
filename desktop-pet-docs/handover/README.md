@@ -2,33 +2,51 @@
 
 **Round R (2027-01-02): finish and harden what is built. No new features.** Owner: "Make them do the work. You just supervise and guide and fix the errors." Claude Code reviews every pull request, fixes what is left, and merges the docs. **Nobody releases, nobody merges.**
 
-| Order | Antigravity CLI | Copilot CLI |
+| Order | Card | State |
 |---|---|---|
-| 1 | [R-1](R-1.md) Course page: add from the overview, exam switch | [R-4](R-4.md) One error must not close Pluto |
-| 2 | [R-2](R-2.md) Habits: tick past days, better pictures | [R-5](R-5.md) Use less memory |
-| 3 | [R-3](R-3.md) Admin page in plain words, "open" and "used" | [R-6](R-6.md) Say when memory is almost full |
-| 4, after 1 to 3 are merged | [R-7](R-7.md) Every button, every page | wait |
-| 5, alone | wait | [R-8](R-8.md) Clean repository |
+| 1 | [R-1](R-1.md) Course page | Pull request 19, reviewed by Claude Code: good, one fix left (step 1 of the prompt) |
+| 2 | [R-2](R-2.md) Habits: tick past days, better pictures | open |
+| 3 | [R-4](R-4.md) One error must not close Pluto | open |
+| 4 | [R-5](R-5.md) Use less memory | partly done by Claude Code; the card says what is left |
+| 5 | [R-6](R-6.md) Say when memory is almost full | open |
+| - | [R-3](R-3.md) Admin page | **done by Claude Code, don't build it** |
+| 6, after 1 to 5 are merged | [R-7](R-7.md) Every button, every page | waits |
+| 7, alone | [R-8](R-8.md) Clean repository | waits |
 
-The two columns touch different files. R-3 and R-4 both edit `src-tauri/src/count.rs`: R-4 only wraps its loop, R-3 changes what is sent; if they conflict, keep both.
+Since 2027-01-02 Antigravity takes all of them, one after the other (owner). Copilot has none.
 
 **Claude Code keeps:** the security check, moving the public downloads before the repository goes private, signing and the Store, sign-in on the website together with the app, and every merge. **The owner keeps:** secrets, releases, running SQL and deploying.
 
 ## Paste this
 
-Start each CLI in the Pluto folder, on an up-to-date `main`. First message, Antigravity:
+Start Antigravity in the Pluto folder. One message for everything:
 
 ```
-Read AGENTS.md, desktop-pet-docs/handover/README.md and desktop-pet-docs/handover/R-1.md. Do exactly R-1, nothing else, on the branch antigravity/r-1. Write the tests first. Run pnpm typecheck, pnpm lint and pnpm test before every push. Open a draft pull request and write desktop-pet-docs/handover/reports/R-1.md. Do not merge, do not change the version. If something is unclear, write the question in the pull request and stop.
+Read AGENTS.md and desktop-pet-docs/handover/README.md first; its 12 rules always apply. Finish the open round-R cards, one at a time, in the order below. Each card has its own brief (desktop-pet-docs/handover/R-<n>.md), its own branch and its own draft pull request.
+
+Step 1. Branch antigravity/r-1 (pull request 19): a note added from the course overview must save the text as the title only, with an empty body, the way the Plan tab does; now it appears twice. Change its test. Push.
+Step 2. R-2 on antigravity/r-2.
+Step 3. R-4 on antigravity/r-4.
+Step 4. R-5 on antigravity/r-5. Read "Done by Claude Code" in the card first and don't build that part again.
+Step 5. R-6 on antigravity/r-6.
+Then stop and write "ready for review". R-3 is done: skip it. Don't start R-7 and R-8 until I say that everything before them is merged.
+
+For every card:
+- git fetch, then make the branch from the latest origin/main, never from another card's branch.
+- Write the tests first. Before every push run pnpm typecheck, pnpm lint and pnpm test. Write the test numbers from before and after in the report. Tests that already failed on main on this computer: name them, never change or skip them.
+- This computer has little free space. If cargo can't build, push and read the result of the GitHub checks. A card isn't finished while a check is red because of it.
+- Open a draft pull request and write desktop-pet-docs/handover/reports/R-<n>.md.
+- If a brief is unclear or leaves a choice open, write the question at the top of the pull request and go on with the next card. Don't guess and don't wait.
+
+Never: merge, push to main, change the version, start a release, change .github/workflows (R-5 may change v2-ram.yml), put a key or password anywhere, or add a library, a setting, a page or a server address the brief doesn't name.
 ```
 
-First message, Copilot:
+When it says it is ready, tell Claude Code "review the pull requests". After they are merged, the second message:
 
 ```
-Read AGENTS.md, desktop-pet-docs/handover/README.md and desktop-pet-docs/handover/R-4.md. Do exactly R-4, nothing else, on the branch copilot/r-4. Write the tests first. This computer may not have room for a Rust build: if cargo runs out of space, push to the draft pull request and read the result of the GitHub checks instead. Write desktop-pet-docs/handover/reports/R-4.md. Do not merge, do not change the version. If something is unclear, write the question in the pull request and stop.
+Everything before R-7 is merged. Read AGENTS.md and desktop-pet-docs/handover/README.md again. Do R-7 on antigravity/r-7 by the same rules, and stop. R-8 comes after R-7 is merged, alone.
 ```
 
-For the next card change the number in all places. When a pull request is up, tell Claude Code "review R-1".
 
 ---
 
@@ -51,6 +69,7 @@ For the next card change the number in all places. When a pull request is up, te
 
 ```
 pnpm typecheck && pnpm lint && pnpm test
+# Windows, once: cargo needs Perl now (the encrypted database builds OpenSSL):  winget install StrawberryPerl.StrawberryPerl
 cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
 pnpm check:core-deps

@@ -161,6 +161,11 @@ fn backups(db: &Path) -> Vec<(u32, PathBuf)> {
     found
 }
 
+/// Every numbered backup beside `db`, newest first.
+pub(super) fn backup_files(db: &Path) -> Vec<PathBuf> {
+    backups(db).into_iter().map(|(_, p)| p).collect()
+}
+
 pub fn latest_backup(db: &Path) -> Option<PathBuf> {
     backups(db).into_iter().next().map(|(_, p)| p)
 }
