@@ -4,6 +4,10 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- **Help inside the app** (sidebar): answers to what goes wrong, how things work, a search box, buttons to the right page, and our address. Works without a connection. It replaces the Guide list in Settings, whose Help row opens it.
+- **Sign in with a code by email (ON-2), optional and closed.** Settings, Profile, Account: address, 18 or over, a six-digit code, signed-in computers, sign out everywhere, delete account, and the list of what is kept. No password. The key stays in Credential Manager or the Keychain, never in a file, log or export; "Delete all data" forgets it too. Server `pluto-online` (`server/src/online.ts`) with its own database: no address, code or key is stored readable, five tries a code, limits per address and for everybody. Opens only when the owner has set its secrets and `PLUTO_ONLINE_URL` is given to the build. Steps: `SIGN_IN.md`. Unverified with real mail.
+- Privacy page and `SECURITY.md`: sign-in by email code, and that Resend delivers it. The quiz no longer says Pluto has no server.
+- Docs: India's prices follow one rule; the feature total is corrected.
 - **Help page** on the website (`help.html`, in the menu and every footer) with the contact address `pluto.desktop@gmail.com`; the app's Settings, Help opens it or starts an email that carries only the version. The privacy page says what is kept when somebody writes. `SECURITY.md` has the address too.
 - Website: first opening on a Mac explained for macOS 15 and newer (Privacy & Security, Open Anyway); a right-click no longer works there.
 - Docs: `PAYMENTS.md`, taking payments with Razorpay without leaking a secret, and two things to settle with them first.

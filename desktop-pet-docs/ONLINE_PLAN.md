@@ -86,7 +86,9 @@ The count sees every install. Sign-in sees only the few who want friends: a smal
 
 > **2027-01-02 (owner):** wants codes, recovery and news by email from Pluto's address. That moves the email code up. It can't be sent from `pluto.desktop@gmail.com`: a mail service sends only for a domain we control. So: buy a domain, set its SPF, DKIM and DMARC records, then send from it. No passwords, so nothing to recover. Holding addresses changes the privacy page and the "stolen database" list below; store the address only while it is needed to sign in. Open to the owner (`DECISIONS.md`).
 
-**Start with GitHub through the browser.** It fits "ask developers to sign in", costs nothing, and lets us store no email and no GitHub name. Add the email code when real students are turned away. If holding the least data matters more, take the key pair instead.
+> **Built 2027-01-02, closed:** the email code, with Resend, as the only way in (`SIGN_IN.md`). The address itself is never stored, only scrambled, so the list in section 2 and the "stolen database" list hold, with "email address" in place of "GitHub account". GitHub sign-in is not built and can be added beside it. The gates in section 8 still hold before it opens.
+
+**The earlier advice, replaced: start with GitHub through the browser.** It fits "ask developers to sign in", costs nothing, and lets us store no email and no GitHub name. Add the email code when real students are turned away. If holding the least data matters more, take the key pair instead.
 
 **How it works**
 

@@ -981,11 +981,13 @@ pub async fn data_delete_all(
     confirm: String,
     core: State<'_, Core>,
     vault: State<'_, crate::vault::Home>,
+    paths: State<'_, AppPaths>,
 ) -> Result<()> {
     // The vault first: if its file can't be deleted, the person hears it while everything that
     // says what is in it is still there.
     if confirm == data::CONFIRM_WORD {
         crate::vault::destroy(&vault).await?;
+        crate::account::forget_here(&paths.data_dir)?;
     }
     data::delete_all(&core.db, &*core.clock, &confirm).await
 }

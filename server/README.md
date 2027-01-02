@@ -21,6 +21,12 @@ invites). No IP addresses, no cookies, nothing from inside the app. The waitlist
 addresses and is not linked to installs.
 Daily records are folded into per-day totals after 35 days by the daily cron.
 
+## The account server
+
+`pluto-online` is a second Worker with its own database (`src/online.ts`, `online/`): sign-in with a
+code by email, optional, closed until the owner sets its secrets. Routes are listed at the top of
+the file; the owner's steps and what is protected: `desktop-pet-docs/SIGN_IN.md`.
+
 ## Invites: the rules
 
 - Only **characters** unlock, only the twenty new ones, and the first five stay free.

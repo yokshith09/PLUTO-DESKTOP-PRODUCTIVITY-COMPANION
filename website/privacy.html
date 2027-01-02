@@ -57,7 +57,7 @@
           <li><b>Windows:</b> <code>%APPDATA%\app.pluto.desktop</code></li>
           <li><b>macOS:</b> <code>~/Library/Application Support/app.pluto.desktop</code></li>
         </ul>
-        <p>It is never uploaded. There is no Pluto account, and Pluto's server holds none of it: only the anonymous count described below.</p>
+        <p>It is never uploaded. You need no account, and Pluto's server holds none of it: only the anonymous count described below.</p>
       </div>
 
       <div class="prose-block" data-reveal>
@@ -98,12 +98,12 @@
 
       <div class="prose-block" id="signin" data-reveal>
         <h2>If you sign in one day</h2>
-        <p><b>There is no sign-in yet, and nothing in this part is collected today.</b> We plan one for friends, study groups, sharing characters and projects you work on together. It will be optional: everything in Pluto today keeps working without it. This is the whole list of what our server would keep, and why:</p>
+        <p><b>Sign-in isn't open yet, and nothing in this part is collected today.</b> We plan one for friends, study groups, sharing characters and projects you work on together. It will be optional: everything in Pluto today keeps working without it. This is the whole list of what our server would keep, and why:</p>
         <ul>
-          <li><b>A scrambled number for the account you sign in with</b> (GitHub first), to know you when you come back. Not your email, and not your GitHub name.</li>
+          <li><b>A scrambled form of your email address</b>, to know you when you come back. Not the address itself. You sign in with a code we email you; there is no password.</li>
           <li><b>The name you type</b>, and a friend code, so friends can find you. You can change both.</li>
           <li><b>The day you joined, the day you last used it</b>, that you said you are 18 or over, and which version of these words you agreed to.</li>
-          <li><b>One scrambled sign-in key for each computer</b>, so you stay signed in.</li>
+          <li><b>For each computer, one scrambled sign-in key</b>, so you stay signed in, whether it is Windows or a Mac, and the day it was last used. Unused for 90 days, it is deleted.</li>
           <li><b>Your friends, requests and blocks.</b></li>
           <li><b>"Studying until 15:40"</b>, only while you have switched that on. Each time replaces the last one; no history is kept.</li>
           <li><b>Study groups you join:</b> the group's name, its members, and the exam names and dates you add to it.</li>
@@ -112,6 +112,7 @@
           <li><b>Characters you choose to share</b>, with the maker's name you give.</li>
           <li><b>Reports</b> you send about someone, until 90 days after they are closed.</li>
         </ul>
+        <p>To deliver the code, your address goes to <b>Resend</b>, a mail service. It keeps a record of the emails it sent, under its own privacy statement. Our own record of a code goes after a day. If you delete your account, our server deletes it at once; Cloudflare, where the server runs, can keep a backup for up to 30 days.</p>
         <p>Never, signed in or not: your time tracking, hours, apps, sites, notes, diary, own tasks, clipboard, chats with assistants, files, or saved passwords and keys. We could read what is on the list above, because it isn't locked so that only your friends can open it, so we say so here. You will be able to download it or delete your account in Settings. We won't sell it or show ads. If the list changes before sign-in arrives, this page changes first.</p>
       </div>
 
@@ -123,7 +124,7 @@
       <div class="prose-block" id="waitlist" data-reveal>
         <h2>The waitlist</h2>
         <p>If you join the waitlist for the paid plan on this website, our server keeps the email address you typed, what you said you would want most, the page you joined from and the day. We use it only to email you about Pluto's paid plan. We don't sell it or pass it on, it isn't linked to the app or its daily count, and your IP address isn't stored.</p>
-        <p>The app never asks for your email address. To have yours deleted, type it here:</p>
+        <p>This list has nothing to do with the app. To have your address deleted, type it here:</p>
         <p class="wait-closed" data-wait-closed>This opens together with the waitlist.</p>
         <form class="wait wait-leave" data-waitlist-leave="https://pluto-api.desktop-productivty.workers.dev/v1/waitlist" novalidate hidden>
           <label>Email

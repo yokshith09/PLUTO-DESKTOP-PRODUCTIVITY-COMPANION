@@ -71,6 +71,8 @@ jobs:
         run: pnpm tauri build --no-bundle
         env:
           PLUTO_COUNT_URL: ${{ vars.PLUTO_COUNT_URL }}
+          # The account server (src-tauri/src/account.rs). Unset: no signing in.
+          PLUTO_ONLINE_URL: ${{ vars.PLUTO_ONLINE_URL }}
       - name: Make the package for Partner Center
         if: github.event_name == 'workflow_dispatch'
         env:
