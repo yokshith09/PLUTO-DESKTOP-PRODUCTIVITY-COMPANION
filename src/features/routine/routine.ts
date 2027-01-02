@@ -1,4 +1,4 @@
-import { ymd } from "@/lib/dates";
+import { daysBetween, ymd } from "@/lib/dates";
 
 /**
  * Daily routine (FR-85): a checklist that starts fresh every day. Pure functions only; the hook
@@ -117,6 +117,35 @@ export const removeItem = (s: RoutineState, id: string): RoutineState =>
   ({ ...s, items: s.items.filter((i) => i.id !== id), done: s.done.filter((d) => d !== id) });
 export const toggle = (s: RoutineState, id: string): RoutineState =>
   ({ ...s, done: s.done.includes(id) ? s.done.filter((d) => d !== id) : [...s.done, id] });
+
+/** True when `day` is a valid date equal to `today` or up to `HISTORY_DAYS` days earlier. */
+export function isWithinHistory(day: string, today: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const age = daysBetween(day, today);
+  return !Number.isNaN(age) && age >= 0 && age <= HISTORY_DAYS;
+}
+
+/**
+ * Tick or untick a routine on `day` (today or up to `HISTORY_DAYS` ago). Future days, days older
+ * than `HISTORY_DAYS`, invalid dates, or unknown habits return `s` unchanged.
+ */
+export function toggleOn(s: RoutineState, day: string, id: string): RoutineState {
+  if (!isWithinHistory(day, s.day)) return s;
+  const known = s.items.some((i) => i.id === id) || Object.prototype.hasOwnProperty.call(s.names, id);
+  if (!known) return s;
+  if (day === s.day) return toggle(s, id);
+  const prev = s.history[day] ?? [];
+  if (prev.includes(id)) {
+    return { ...s, history: { ...s.history, [day]: prev.filter((x) => x !== id) } };
+  }
+  const prevPlanned = s.planned[day];
+  return {
+    ...s,
+    history: { ...s.history, [day]: [...prev, id] },
+    planned: prevPlanned && !prevPlanned.includes(id) ? { ...s.planned, [day]: [...prevPlanned, id] } : s.planned,
+    reasons: s.reasons[day]?.[id] !== undefined ? setReason(s, day, id, null).reasons : s.reasons,
+  };
+}
 
 /** Items not ticked today. */
 export const pending = (s: RoutineState): RoutineItem[] => s.items.filter((i) => !s.done.includes(i.id));

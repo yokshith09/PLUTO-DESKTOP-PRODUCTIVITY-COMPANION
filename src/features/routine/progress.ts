@@ -1,5 +1,5 @@
 import { ymd } from "@/lib/dates";
-import type { RoutineState } from "./routine";
+import { HISTORY_DAYS, type RoutineState } from "./routine";
 
 /**
  * The routine tracker's numbers (FR-114, U-8; owner 2026-11-04: show what is missed most, but
@@ -13,11 +13,113 @@ export interface DayStat {
   done: string[];
 }
 
-const addDays = (day: string, n: number): string => {
+const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const LONG_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+
+export const shiftDay = (day: string, n: number): string => {
   const d = new Date(`${day}T12:00:00`);
   d.setDate(d.getDate() + n);
   return ymd(d);
 };
+
+/** Locale-independent short date, e.g. "Tue 29 Dec". */
+export function shortDayLabel(day: string): string {
+  const d = new Date(`${day}T12:00:00`);
+  return `${SHORT_DAYS[d.getDay()] ?? ""} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()] ?? ""}`;
+}
+
+/** Locale-independent month heading, e.g. "November 2026". */
+export function monthTitle(month: string): string {
+  const [y = 0, m = 1] = month.split("-").map(Number);
+  return `${LONG_MONTHS[m - 1] ?? ""} ${y}`;
+}
+
+/** Every calendar day YYYY-MM-DD in the given month (accepts "YYYY-MM" or "YYYY-MM-DD"). */
+export function monthDays(month: string): string[] {
+  const [y = 0, m = 1] = month.split("-").map(Number);
+  const count = new Date(y, m, 0).getDate();
+  const prefix = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`;
+  return Array.from({ length: count }, (_, i) => `${prefix}-${String(i + 1).padStart(2, "0")}`);
+}
+
+/** Shift a "YYYY-MM" month key by `n` months. */
+export function shiftMonth(month: string, n: number): string {
+  const [y = 0, m = 1] = month.split("-").map(Number);
+  const d = new Date(y, m - 1 + n, 1, 12);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export interface YearCell { day: string; week: number; row: number }
+export interface YearGrid {
+  weekCount: number;
+  days: string[];
+  cells: YearCell[];
+  months: { week: number; label: string }[];
+}
+
+/** Every kept day (HISTORY_DAYS of them) and `today`, in Monday-first week columns (no future days). */
+export function yearWeeks(today: string): YearGrid {
+  const start = shiftDay(today, -HISTORY_DAYS);
+  const lead = (new Date(`${start}T12:00:00`).getDay() + 6) % 7;
+  const days: string[] = [];
+  const cells: YearCell[] = [];
+  let cur = start;
+  let i = lead;
+  while (cur <= today) {
+    days.push(cur);
+    cells.push({ day: cur, week: Math.floor(i / 7), row: i % 7 });
+    cur = shiftDay(cur, 1);
+    i += 1;
+  }
+  const months: { week: number; label: string }[] = [];
+  let seen = "";
+  for (const c of cells) {
+    if (c.row !== 0 || c.day.slice(0, 7) === seen) continue;
+    seen = c.day.slice(0, 7);
+    // Too close to the next label: drop the first, partly shown month.
+    if (months.length === 1 && c.week - (months[0]?.week ?? 0) < 3) months.pop();
+    months.push({ week: c.week, label: SHORT_MONTHS[Number(c.day.slice(5, 7)) - 1] ?? "" });
+  }
+  const lastCell = cells[cells.length - 1];
+  return { weekCount: lastCell ? lastCell.week + 1 : 0, days, cells, months };
+}
+
+/** Longest run of consecutive done days within the ordered `days` list (ignores future days). */
+export function longestRun(s: RoutineState, id: string, days: readonly string[], today: string): number {
+  let best = 0;
+  let cur = 0;
+  for (const d of days) {
+    if (d > today) break;
+    if (dayStat(s, d, today).done.includes(id)) {
+      cur += 1;
+      if (cur > best) best = cur;
+    } else {
+      cur = 0;
+    }
+  }
+  return best;
+}
+
+/** Locale-independent tooltip and accessible label for one habit day dot or square. */
+export function habitDayLabel(
+  title: string,
+  day: string,
+  today: string,
+  done: boolean,
+  reason: string | undefined,
+  interactive: boolean,
+): string {
+  const head = `${title}, ${shortDayLabel(day)}`;
+  if (day > today) return `${head}: still to come`;
+  if (done) return interactive ? `${head}: done. Press to undo.` : `${head}: done`;
+  if (day === today) return interactive ? `${head}: still open today. Press to tick.` : `${head}: still open today`;
+  const note = reason ? `, ${reason}` : "";
+  return interactive ? `${head}: not done${note}. Press to tick.` : `${head}: not done${note}`;
+}
 
 export function dayStat(s: RoutineState, day: string, today: string): DayStat {
   if (day === today) return { day, planned: [...new Set([...s.items.map((i) => i.id), ...s.done])], done: s.done };
@@ -31,7 +133,7 @@ export const nameOf = (s: RoutineState, id: string): string => s.names[id] ?? s.
 export function rangeTotals(s: RoutineState, today: string, end: string, days: number): { done: number; planned: number; days: number } {
   let done = 0, planned = 0, counted = 0;
   for (let i = 0; i < days; i++) {
-    const st = dayStat(s, addDays(end, -i), today);
+    const st = dayStat(s, shiftDay(end, -i), today);
     if (!st.planned) continue;
     counted += 1;
     planned += st.planned.length;
@@ -42,7 +144,7 @@ export function rangeTotals(s: RoutineState, today: string, end: string, days: n
 
 /** The last 7 days (today included) against the 7 before. */
 export function weekVsWeek(s: RoutineState, today: string) {
-  return { thisWeek: rangeTotals(s, today, today, 7), lastWeek: rangeTotals(s, today, addDays(today, -7), 7) };
+  return { thisWeek: rangeTotals(s, today, today, 7), lastWeek: rangeTotals(s, today, shiftDay(today, -7), 7) };
 }
 
 export interface HabitRate { id: string; title: string; done: number; planned: number; rate: number; last7: number }
@@ -53,7 +155,7 @@ export function habitRates(s: RoutineState, today: string, window = 30): HabitRa
     .map((item) => {
       let done = 0, planned = 0, last7 = 0;
       for (let i = 0; i < window; i++) {
-        const st = dayStat(s, addDays(today, -i), today);
+        const st = dayStat(s, shiftDay(today, -i), today);
         if (!st.planned?.includes(item.id)) continue;
         const ticked = st.done.includes(item.id);
         // Today is still open: a routine not ticked yet does not count against you.
@@ -115,7 +217,7 @@ export function skippedOn(s: RoutineState, day: string, today: string): string[]
 export function reasonTotals(s: RoutineState, today: string, days = 30): { reason: string; count: number }[] {
   const tally = new Map<string, { reason: string; count: number }>();
   for (let i = 1; i <= days; i++) {
-    const day = addDays(today, -i);
+    const day = shiftDay(today, -i);
     for (const [id, text] of Object.entries(s.reasons[day] ?? {})) {
       if (!skippedOn(s, day, today).includes(id)) continue;
       const key = text.toLowerCase();
@@ -173,7 +275,7 @@ export function lettersLine(s: RoutineState, days: string[], today: string): str
 export function weekDays(day: string): string[] {
   const d = new Date(`${day}T12:00:00`);
   const back = (d.getDay() + 6) % 7;
-  return Array.from({ length: 7 }, (_, i) => addDays(day, i - back));
+  return Array.from({ length: 7 }, (_, i) => shiftDay(day, i - back));
 }
 
 /** One habit over some days: done, and how many of those days are over or done (days to come do not count against you). */

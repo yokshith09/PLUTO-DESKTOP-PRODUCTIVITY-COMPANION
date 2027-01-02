@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { REASON_CHOICES, dayStat, lettersLine, encouragement, reasonTip, reasonTotals, skippedOn, habitRates, nameOf, rangeTotals, roomLine, roomToGrow, weekLine, weekVsWeek } from "./progress";
-import { addItem, emptyRoutine, parseRoutine, rollOver, setReason, toggle } from "./routine";
+import {
+  REASON_CHOICES, dayStat, encouragement, habitDayLabel, habitDays, habitRates, lettersLine, longestRun,
+  monthDays, monthTitle, nameOf, rangeTotals, reasonTip, reasonTotals, roomLine, roomToGrow,
+  shiftDay, shiftMonth, shortDayLabel, skippedOn, weekLine, weekVsWeek, yearWeeks,
+} from "./progress";
+import { addItem, emptyRoutine, parseRoutine, rollOver, setReason, toggle, toggleOn } from "./routine";
 
 /** Ten days of three routines: Stretch every day, Read on even days, Water only on the first two. */
 function story() {
@@ -134,5 +138,85 @@ describe("Letters look", () => {
     const days = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
     expect(lettersLine(emptyRoutine("2026-11-10"), days, "2026-11-10")).toBe("A fresh start. Tick a routine today and it shows here.");
     expect(lettersLine(emptyRoutine("2026-11-20"), days, "2026-11-20")).toBe("Nothing was recorded in those days.");
+  });
+});
+
+describe("habit tracker helpers (R-2)", () => {
+  it("formats short dates and month titles from fixed English names", () => {
+    expect(shortDayLabel("2026-12-29")).toBe("Tue 29 Dec");
+    expect(shortDayLabel("2026-11-09")).toBe("Mon 9 Nov");
+    expect(monthTitle("2026-11")).toBe("November 2026");
+    expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+  });
+
+  it("builds exact accessible labels for past, today and future days", () => {
+    expect(habitDayLabel("Water", "2026-12-29", "2026-12-31", true, undefined, true)).toBe("Water, Tue 29 Dec: done. Press to undo.");
+    expect(habitDayLabel("Water", "2026-12-29", "2026-12-31", false, undefined, true)).toBe("Water, Tue 29 Dec: not done. Press to tick.");
+    expect(habitDayLabel("Water", "2026-12-29", "2026-12-31", false, "Busy day", true)).toBe("Water, Tue 29 Dec: not done, Busy day. Press to tick.");
+    expect(habitDayLabel("Water", "2026-12-31", "2026-12-31", false, undefined, false)).toBe("Water, Thu 31 Dec: still open today");
+    expect(habitDayLabel("Water", "2027-01-01", "2026-12-31", false, undefined, false)).toBe("Water, Fri 1 Jan: still to come");
+  });
+
+  it("lists every day in a month, including leap Februaries", () => {
+    const nov = monthDays("2026-11");
+    expect(nov).toHaveLength(30);
+    expect(nov[0]).toBe("2026-11-01");
+    expect(nov.at(-1)).toBe("2026-11-30");
+    expect(monthDays("2024-02")).toHaveLength(29);
+    expect(monthDays("2026-02")).toHaveLength(28);
+  });
+
+  it("lays out the last 365 days ending on today in Monday-first week columns with no future days", () => {
+    const g = yearWeeks("2027-01-03"); // Sunday
+    expect(g.days).toHaveLength(366);
+    expect(new Set(g.days).size).toBe(366);
+    // Days before 2026-01-03 (Saturday) in the first week are left out.
+    expect(g.cells[0]).toEqual({ day: "2026-01-03", week: 0, row: 5 });
+    expect(g.cells.at(-1)?.day).toBe("2027-01-03");
+    expect(g.months.map((m) => m.label)).toEqual(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
+
+    // Drops the first month label when it would touch the second.
+    const nov = yearWeeks("2026-11-12");
+    expect(nov.days).toHaveLength(366);
+    expect(nov.cells[0]).toEqual({ day: "2025-11-12", week: 0, row: 2 });
+    expect(nov.cells.at(-1)?.day).toBe("2026-11-12");
+    expect(nov.months.map((m) => m.label)).toEqual(["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]);
+  });
+
+  it("computes longest run and matches history plus today for month and year totals", () => {
+    let s = story(); // s done Nov 1..10, r done even days, w done Nov 1..2
+    s = toggleOn(s, "2026-10-30", "w");
+    s = toggleOn(s, "2026-10-31", "w");
+    const nov = monthDays("2026-11");
+    const rolling = yearWeeks(TODAY);
+    expect(habitDays(s, "s", nov, TODAY).done).toBe(10);
+    expect(habitDays(s, "r", nov, TODAY).done).toBe(5);
+    expect(habitDays(s, "w", nov, TODAY).done).toBe(2);
+    expect(habitDays(s, "w", rolling.days, TODAY).done).toBe(4);
+    expect(longestRun(s, "s", rolling.days, TODAY)).toBe(10);
+    expect(longestRun(s, "r", rolling.days, TODAY)).toBe(1);
+    expect(longestRun(s, "w", rolling.days, TODAY)).toBe(4);
+    // Future days never add to longest run.
+    const withFuture = { ...s, history: { ...s.history, "2026-11-11": ["s"] } };
+    expect(longestRun(withFuture, "s", rolling.days, TODAY)).toBe(10);
+  });
+
+  it("counts all history plus today across New Year in the rolling year", () => {
+    const newYearToday = "2027-01-03";
+    let s = emptyRoutine(newYearToday);
+    s = addItem(s, "Read", "r");
+    s = toggleOn(s, "2026-01-03", "r"); // the oldest day Pluto keeps
+    s = toggleOn(s, "2026-12-29", "r");
+    s = toggleOn(s, "2026-12-31", "r");
+    s = toggleOn(s, "2027-01-01", "r");
+    s = toggleOn(s, "2027-01-02", "r");
+    s = toggleOn(s, newYearToday, "r");
+    const rolling = yearWeeks(newYearToday);
+    const expected = Object.values(s.history).filter((ids) => ids.includes("r")).length + (s.done.includes("r") ? 1 : 0);
+    expect(habitDays(s, "r", rolling.days, newYearToday).done).toBe(expected);
+    expect(expected).toBe(6);
+    expect(longestRun(s, "r", rolling.days, newYearToday)).toBe(4);
   });
 });

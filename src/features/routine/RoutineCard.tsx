@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ConfirmAction } from "@/components/ConfirmAction";
-import { ArrowDown, ArrowUp, BarChart3, Bell, BellOff, Check, Pencil, Plus, Repeat, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Bell, BellOff, Check, ChevronDown, ChevronRight, Pencil, Plus, Repeat, X } from "lucide-react";
 import { Tile } from "@/features/shell/PageHeader";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { addItem, moveItem, pending, removeItem, renameItem, toggle, weekCount, MAX_ITEMS, TITLE_MAX } from "./routine";
+import { nameOf, shiftDay, skippedOn } from "./progress";
+import { addItem, moveItem, pending, removeItem, renameItem, toggle, toggleOn, weekCount, MAX_ITEMS, TITLE_MAX } from "./routine";
 import { RoutineProgress } from "./RoutineProgress";
 import { useRoutine } from "./useRoutine";
 
@@ -18,8 +19,14 @@ export function RoutineCard({ className }: { className?: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [progress, setProgress] = useState(false);
+  const [expandedYesterday, setExpandedYesterday] = useState<{ day: string; ids: string[] } | null>(null);
+  const [dismissedDay, setDismissedDay] = useState<string | null>(null);
   const left = pending(state).length;
   const total = state.items.length;
+  const yesterday = shiftDay(state.day, -1);
+  const openYesterday = skippedOn(state, yesterday, state.day);
+  const showYesterday = dismissedDay !== state.day && openYesterday.length > 0;
+  const yesterdayList = showYesterday && expandedYesterday?.day === yesterday ? expandedYesterday : null;
 
   const add = () => {
     if (!draft.trim()) return;
@@ -76,6 +83,57 @@ export function RoutineCard({ className }: { className?: string }) {
                   className="h-6 rounded border border-input bg-card px-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </label>
+            )}
+          </div>
+        )}
+
+        {showYesterday && (
+          <div className="rounded-lg border border-border/70 bg-muted/30 px-2.5 py-1.5 text-[12px]">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={!!yesterdayList}
+                onClick={() => setExpandedYesterday(yesterdayList ? null : { day: yesterday, ids: openYesterday })}
+                className="flex flex-1 items-center gap-1 rounded text-left text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {yesterdayList ? <ChevronDown className="size-3.5 shrink-0" aria-hidden /> : <ChevronRight className="size-3.5 shrink-0" aria-hidden />}
+                <span>Yesterday: {openYesterday.length} open</span>
+              </button>
+              {yesterdayList && (
+                <button
+                  type="button"
+                  onClick={() => { setDismissedDay(state.day); setExpandedYesterday(null); }}
+                  className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Close
+                </button>
+              )}
+            </div>
+            {yesterdayList && (
+              <div role="region" aria-label="Open from yesterday" className="mt-1.5 space-y-1 border-t border-border/60 pt-1.5">
+                {yesterdayList.ids.map((id) => {
+                  const title = nameOf(state, id);
+                  const done = (state.history[yesterday] ?? []).includes(id);
+                  return (
+                    <div key={id} className="flex items-center gap-2 py-0.5">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={done}
+                        aria-label={title}
+                        onClick={() => void apply((s) => toggleOn(s, yesterday, id))}
+                        className={cn(
+                          "grid size-4 shrink-0 place-items-center rounded-full border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                          done ? "border-primary bg-primary text-primary-foreground" : "border-input hover:border-primary",
+                        )}
+                      >
+                        {done && <Check className="size-2.5" strokeWidth={3} />}
+                      </button>
+                      <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", done && "text-muted-foreground line-through")}>{title}</span>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
