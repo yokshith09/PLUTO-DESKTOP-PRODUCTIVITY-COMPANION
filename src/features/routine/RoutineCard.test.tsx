@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ipc } from "@/ipc";
 import { ymd } from "@/lib/dates";
 import { RoutineCard } from "./RoutineCard";
-import { useRoutineReminder } from "./useRoutine";
+import { ROUTINE_KEY, useRoutineReminder } from "./useRoutine";
+import { shiftDay } from "./progress";
 
 const notify = vi.hoisted(() => ({ info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 vi.mock("@/lib/notify", () => ({ notify }));
@@ -119,5 +120,82 @@ describe("routine reminder (FR-85)", () => {
     await waitFor(() => expect(s.get().items.map((i) => i.title)).toEqual(["Water", "Evening walk"]));
     await user.click(await screen.findByRole("button", { name: "Move Evening walk up" }));
     await waitFor(() => expect(s.get().items.map((i) => i.title)).toEqual(["Evening walk", "Water"]));
+  });
+});
+
+describe("Yesterday open habits (R-2)", () => {
+  const today = ymd(new Date());
+  const yesterday = shiftDay(today, -1);
+
+  it("shows nothing when yesterday has no record or nothing open", async () => {
+    store({ items: [{ id: "a", title: "Water" }], day: today, done: [], history: {}, planned: {}, names: { a: "Water" }, reasons: {}, remind: { on: true, at: "18:00" }, remindedOn: null });
+    wrap(<RoutineCard />);
+    expect(await screen.findByText("0 of 1 done")).toBeTruthy();
+    expect(screen.queryByText(/Yesterday:/)).toBeNull();
+
+    cleanup();
+    store({ items: [{ id: "a", title: "Water" }], day: today, done: [], history: { [yesterday]: ["a"] }, planned: { [yesterday]: ["a"] }, names: { a: "Water" }, reasons: {}, remind: { on: true, at: "18:00" }, remindedOn: null });
+    wrap(<RoutineCard />);
+    expect(await screen.findByText("0 of 1 done")).toBeTruthy();
+    expect(screen.queryByText(/Yesterday:/)).toBeNull();
+  });
+
+  it("expands yesterday's open list, keeps showing items while ticking, and hides once all are done", async () => {
+    const s = store({
+      items: [{ id: "a", title: "Water" }, { id: "b", title: "Walk" }, { id: "c", title: "Read" }],
+      day: today, done: [],
+      history: { [yesterday]: ["c"] },
+      planned: { [yesterday]: ["a", "b", "c"] },
+      names: { a: "Water", b: "Walk", c: "Read" },
+      reasons: {}, remind: { on: true, at: "18:00" }, remindedOn: null,
+    });
+    const user = userEvent.setup();
+    wrap(<RoutineCard />);
+
+    await user.click(await screen.findByRole("button", { name: "Yesterday: 2 open" }));
+    const region = await screen.findByRole("region", { name: "Open from yesterday" });
+    // Read was already done yesterday so it is not listed.
+    expect(within(region).queryByRole("checkbox", { name: "Read" })).toBeNull();
+
+    await user.click(within(region).getByRole("checkbox", { name: "Water" }));
+    // Keeps showing Water (checked) while Walk is still open.
+    expect(await screen.findByRole("button", { name: "Yesterday: 1 open" })).toBeTruthy();
+    expect(within(region).getByRole("checkbox", { name: "Water" }).getAttribute("aria-checked")).toBe("true");
+    expect((s.prefs.get("ui.routine") as { history: Record<string, string[]> }).history[yesterday]).toContain("a");
+
+    await user.click(within(region).getByRole("checkbox", { name: "Walk" }));
+    await waitFor(() => expect(screen.queryByText(/Yesterday:/)).toBeNull());
+  });
+
+  it("hides after Close for the day and comes back on a new day", async () => {
+    const tomorrow = shiftDay(today, 1);
+    store({
+      items: [{ id: "a", title: "Water" }],
+      day: today, done: [],
+      history: { [yesterday]: [] },
+      planned: { [yesterday]: ["a"] },
+      names: { a: "Water" },
+      reasons: {}, remind: { on: true, at: "18:00" }, remindedOn: null,
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    const { rerender } = render(<QueryClientProvider client={qc}><RoutineCard /></QueryClientProvider>);
+
+    await user.click(await screen.findByRole("button", { name: "Yesterday: 1 open" }));
+    await screen.findByRole("region", { name: "Open from yesterday" });
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText(/Yesterday:/)).toBeNull();
+
+    // A new day arrives with a habit left open from the previous day.
+    qc.setQueryData(ROUTINE_KEY, {
+      items: [{ id: "a", title: "Water" }],
+      day: tomorrow, done: [],
+      history: { [yesterday]: [], [today]: [] },
+      planned: { [yesterday]: ["a"], [today]: ["a"] },
+      names: { a: "Water" },
+      reasons: {}, remind: { on: true, at: "18:00" }, remindedOn: null,
+    });
+    rerender(<QueryClientProvider client={qc}><RoutineCard /></QueryClientProvider>);
+    expect(await screen.findByRole("button", { name: "Yesterday: 1 open" })).toBeTruthy();
   });
 });

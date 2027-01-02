@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_ITEMS, addItem, emptyRoutine, moveItem, msUntil, parseRoutine, pending, pendingMessage, removeItem, renameItem, rollOver, shouldRemind, toggle, weekCount,
+  HISTORY_DAYS, MAX_ITEMS, addItem, emptyRoutine, moveItem, msUntil, parseRoutine, pending, pendingMessage, removeItem, renameItem, rollOver, shouldRemind, toggle, toggleOn, weekCount,
 } from "./routine";
 
 const DAY = "2026-10-23";
@@ -90,5 +90,95 @@ describe("moving a routine", () => {
     expect(moveItem(s, "a", -1)).toBe(s);
     expect(moveItem(s, "c", 1)).toBe(s);
     expect(moveItem(s, "zzz", 1)).toBe(s);
+  });
+});
+
+describe("ticking a past day (R-2)", () => {
+  it("matches toggle when day is today", () => {
+    const s = base();
+    const ticked = toggleOn(s, DAY, "w");
+    expect(ticked.done).toEqual(["w"]);
+    expect(toggleOn(ticked, DAY, "w").done).toEqual([]);
+  });
+
+  it("ticks and unticks yesterday, clears the reason on tick, and keeps planned on untick", () => {
+    let s = rollOver(base(), "2026-10-24");
+    s = { ...s, reasons: { [DAY]: { w: "Too tired", r: "Busy day" } } };
+    const ticked = toggleOn(s, DAY, "w");
+    expect(ticked.history[DAY]).toEqual(["w"]);
+    expect(ticked.planned[DAY]).toEqual(["w", "r", "g"]);
+    expect(ticked.reasons[DAY]).toEqual({ r: "Busy day" });
+    const unticked = toggleOn(ticked, DAY, "w");
+    expect(unticked.history[DAY]).toEqual([]);
+    expect(unticked.planned[DAY]).toEqual(["w", "r", "g"]);
+    expect(unticked.done).toEqual([]);
+  });
+
+  it("adds the id to planned when planned[day] exists and lacks it, keeping ratios at most 100%", () => {
+    let s = rollOver(base(), "2026-10-24");
+    // Pretend "g" was added later and is missing from planned[DAY].
+    s = { ...s, planned: { [DAY]: ["w", "r"] } };
+    const ticked = toggleOn(s, DAY, "g");
+    expect(ticked.history[DAY]).toEqual(["g"]);
+    expect(ticked.planned[DAY]).toEqual(["w", "r", "g"]);
+    const unticked = toggleOn(ticked, DAY, "g");
+    expect(unticked.planned[DAY]).toEqual(["w", "r", "g"]);
+  });
+
+  it("creates a history entry on an untracked past day without inventing planned", () => {
+    const s = base();
+    const past = "2026-10-10";
+    const ticked = toggleOn(s, past, "w");
+    expect(ticked.history[past]).toEqual(["w"]);
+    expect(ticked.planned[past]).toBeUndefined();
+    const unticked = toggleOn(ticked, past, "w");
+    expect(unticked.history[past]).toEqual([]);
+    expect(unticked.planned[past]).toBeUndefined();
+  });
+
+  it("allows ticking a day exactly HISTORY_DAYS ago, and ignores older, future, invalid or unknown habits", () => {
+    const s = base();
+    const atLimit = new Date(`${DAY}T12:00:00`);
+    atLimit.setDate(atLimit.getDate() - HISTORY_DAYS);
+    const limitDay = `${atLimit.getFullYear()}-${String(atLimit.getMonth() + 1).padStart(2, "0")}-${String(atLimit.getDate()).padStart(2, "0")}`;
+    expect(toggleOn(s, limitDay, "w").history[limitDay]).toEqual(["w"]);
+
+    const tooOld = new Date(`${DAY}T12:00:00`);
+    tooOld.setDate(tooOld.getDate() - (HISTORY_DAYS + 1));
+    const oldDay = `${tooOld.getFullYear()}-${String(tooOld.getMonth() + 1).padStart(2, "0")}-${String(tooOld.getDate()).padStart(2, "0")}`;
+    expect(toggleOn(s, oldDay, "w")).toBe(s);
+    expect(toggleOn(s, "2026-10-24", "w")).toBe(s);
+    expect(toggleOn(s, DAY, "unknown")).toBe(s);
+    expect(toggleOn(s, "2026-10-22", "unknown")).toBe(s);
+    expect(toggleOn(s, "2026-10-22", "toString")).toBe(s);
+    expect(toggleOn(s, "not-a-day", "w")).toBe(s);
+  });
+
+  it("allows ticking a removed habit that is still recorded in names", () => {
+    let s = rollOver(base(), "2026-10-24");
+    s = removeItem(s, "w");
+    expect(s.names["w"]).toBe("Drink water");
+    const ticked = toggleOn(s, DAY, "w");
+    expect(ticked.history[DAY]).toEqual(["w"]);
+  });
+
+  it("handles Monday-after-Sunday rollOver then ticking yesterday", () => {
+    let s = emptyRoutine("2026-11-08"); // Sunday
+    s = addItem(s, "Water", "w");
+    s = rollOver(s, "2026-11-09"); // Monday
+    const ticked = toggleOn(s, "2026-11-08", "w");
+    expect(ticked.day).toBe("2026-11-09");
+    expect(ticked.done).toEqual([]);
+    expect(ticked.history["2026-11-08"]).toEqual(["w"]);
+    expect(ticked.planned["2026-11-08"]).toEqual(["w"]);
+  });
+
+  it("counts days across clock changes without shifting", () => {
+    // March spring-forward and November fall-back dates in DST zones.
+    const spring = rollOver(base(), "2026-03-09");
+    const springBase = { ...spring, day: "2026-03-09" };
+    expect(toggleOn(springBase, "2026-03-08", "w").history["2026-03-08"]).toEqual(["w"]);
+    const fallBase = { ...spring, day: "2026-11-02" };
+    expect(toggleOn(fallBase, "2026-11-01", "w").history["2026-11-01"]).toEqual(["w"]);
   });
 });
