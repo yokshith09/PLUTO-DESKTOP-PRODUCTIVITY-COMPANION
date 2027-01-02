@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { plainToNote } from "@/features/notes/format";
 import { useNoteActions, useTaskActions } from "@/hooks/usePluto";
 import { ipc } from "@/ipc";
 import type { CourseCard, CourseDetail, SyllabusEdit } from "@/ipc/types";
@@ -265,7 +264,7 @@ function Summary({ detail, today, hasExam }: { detail: CourseDetail; today: stri
   const addNote = async (text: string): Promise<boolean> => {
     let note: { id: string };
     try {
-      note = await noteActions.create({ title: text, body: plainToNote(text), color: "default", label_ids: [] });
+      note = await noteActions.create({ title: text });
     } catch {
       return false;
     }

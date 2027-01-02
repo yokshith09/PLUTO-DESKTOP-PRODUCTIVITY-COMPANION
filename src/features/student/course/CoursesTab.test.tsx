@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { ipc } from "@/ipc";
-import { plainToNote } from "@/features/notes/format";
 import { ymd } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 import { COURSE_EXAM_PREF, parseCourseExamPrefs } from "./courseLogic";
@@ -447,7 +446,7 @@ describe("the Course page", () => {
     expect(within(week).queryByRole("textbox", { name: /Task title for Task overview course/ })).toBeNull();
   });
 
-  it("adds a note from the overview using plainToNote, links it, refreshes counts, and closes on Escape", async () => {
+  it("adds a note from the overview as title only with an empty body, links it, refreshes counts, and closes on Escape", async () => {
     const c = await seed("Note overview course");
     let noteCount = 0;
     const origDetail = ipc.courseDetail.bind(ipc);
@@ -474,14 +473,10 @@ describe("the Course page", () => {
 
     await waitFor(() => expect(linkSpy).toHaveBeenCalledTimes(1));
     expect(createSpy).toHaveBeenCalledTimes(1);
-    expect(createSpy).toHaveBeenCalledWith({
-      title: "Key definitions",
-      body: plainToNote("Key definitions"),
-      color: "default",
-      label_ids: [],
-    });
+    expect(createSpy).toHaveBeenCalledWith({ title: "Key definitions" });
     const createdNote = await createSpy.mock.results[0]?.value;
     expect(createdNote?.id).toBeTruthy();
+    expect(createdNote?.body).toBe("");
     expect(linkSpy).toHaveBeenCalledWith(createdNote?.id, c.id);
     await waitFor(() => expect(within(week).getByText("1")).toBeTruthy());
     expect((input as HTMLInputElement).value).toBe("");
