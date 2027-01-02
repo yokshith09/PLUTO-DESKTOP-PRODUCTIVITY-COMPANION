@@ -170,4 +170,16 @@ describe("Pluto, end to end", () => {
     }
     console.table(seen);
   });
+
+  // Owner 2027-01-02: memory climbed with every switch. Pluto cleans up once you stop (useTidyMemory).
+  it("gives memory back after a lot of switching on Windows", { skip: process.platform !== "win32" }, async () => {
+    const round = async () => { for (const page of ["Tasks", "Notes", "Time", "Settings", "Today"]) { await click(xSidebar(page)); await driver.sleep(150); } };
+    const seen = [{ when: "before", ...memory() }];
+    for (let i = 0; i < 6; i++) await round();
+    seen.push({ when: "right after 30 switches", ...memory() });
+    await driver.sleep(12_000);
+    seen.push({ when: "12 s later", ...memory() });
+    console.table(seen);
+    assert.ok(seen[2].renderer <= seen[0].renderer + 40, `the pages kept ${seen[2].renderer - seen[0].renderer} MB`);
+  });
 });

@@ -13,6 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useBin, useBusSync, useLabels, useNoteActions, useNotes, useSettings } from "@/hooks/usePluto";
 import { useAgenda } from "@/features/overview/TodayAgenda";
 import { useTheme } from "@/hooks/useTheme";
+import { useTidyMemory } from "@/hooks/useTidyMemory";
 import { errorMessage, ipc, onCommand, takePendingCommand, type NoteSort } from "@/ipc";
 import { AssistantsPage } from "@/features/assistants/AssistantsPage";
 import { BinPage } from "@/features/bin/BinPage";
@@ -59,6 +60,7 @@ function Screen() {
   const [quickOpen, setQuickOpen] = useState(false);
 
   useBusSync();
+  useTidyMemory(page);
   const theme = useTheme();
   const firstRun = useFirstRun();
   const tour = usePref(TOUR_PREF, parseTour);

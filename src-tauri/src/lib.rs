@@ -35,6 +35,7 @@ mod spend;
 mod store;
 mod tabs;
 mod tantrum;
+mod tidy;
 mod tracking;
 mod tray;
 mod typing;
@@ -163,7 +164,9 @@ fn forward_webview_args(context: &mut tauri::Context) {
 /// single-instance rule (owner 2026-11-02). `None` means start the app as usual.
 pub fn bridge_main() -> Option<i32> {
     let args = std::env::args().collect::<Vec<_>>();
-    store::check(&args).or_else(|| mcp::bridge_main(&args))
+    store::check(&args)
+        .or_else(|| count::removed_main(&args))
+        .or_else(|| mcp::bridge_main(&args))
 }
 
 /// The data can't be opened. Say why in a system message and stop: there is no window to say it in,
@@ -412,6 +415,7 @@ pub fn run() {
             tabs::pet_tabs_report,
             ipc::data_export,
             ipc::data_protection,
+            tidy::memory_tidy,
             ipc::data_recovery_save,
             ipc::data_import,
             ipc::data_delete_all,

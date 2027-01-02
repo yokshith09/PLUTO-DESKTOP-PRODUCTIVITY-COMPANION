@@ -18,6 +18,7 @@ pub const MAIN_ONLY: &[&str] = &[
     "data_export",
     "data_import",
     "data_protection",
+    "memory_tidy",
     "data_recovery_save",
     "data_delete_all",
     "settings_reset",

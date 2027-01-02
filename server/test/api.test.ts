@@ -63,6 +63,25 @@ describe("counting server: hello and ping", () => {
     expect(await rows(e, "SELECT day, used FROM daily_used_totals")).toEqual([{ day: "2026-12-02", used: 1 }]);
   });
 
+  it("the uninstaller's goodbye: no longer active, still an install, and undone when it comes back", async () => {
+    const e = env();
+    const { stats } = await import("../src/api");
+    const { token } = (await (await hello(e, ID, "2026-12-01")).json()) as { token: string };
+    await hello(e, ID2, "2026-12-01");
+    const bye = async (extra: object = {}, day = "2026-12-02") =>
+      (await handle(post("/v1/removed", { install_id: ID, os: "windows", version: "0.8.0", token, ...extra }), e, { now: at(day) })).status;
+    // Only with the token, and only the known fields.
+    expect([await bye({ token: "0".repeat(64) }), await bye({ used: true }), await bye({ why: "slow" })]).toEqual([403, 400, 400]);
+    expect((await handle(new Request("https://x/v1/removed"), e)).status).toBe(405);
+    expect([await bye(), await bye()]).toEqual([204, 204]);
+    let s = await stats(e.DB, at("2026-12-02", 12), 7);
+    expect([s.removed.at(-1), s.totals.removed, s.removedKnown, s.totals.mau, s.totals.installs, s.versions[0]?.installs]).toEqual([1, 1, true, 1, 2, 1]);
+    expect(JSON.stringify(await rows(e, "SELECT * FROM removed"))).not.toContain(ID);
+    expect((await ping(e, ID, token, "2026-12-03")).status).toBe(204);
+    s = await stats(e.DB, at("2026-12-03", 12), 7);
+    expect([s.totals.removed, s.totals.mau]).toEqual([0, 2]);
+  });
+
   it("counts as before when the tables for used aren't there yet", async () => {
     const e = env({ DB: d1(["0001_init.sql", "0002_waitlist_referrals.sql"]) });
     const { token } = (await (await hello(e, ID, "2026-12-01")).json()) as { token: string };
@@ -70,7 +89,7 @@ describe("counting server: hello and ping", () => {
     expect(res.status).toBe(204);
     const { stats } = await import("../src/api");
     const s = await stats(e.DB, at("2026-12-02", 12), 7);
-    expect([s.totals.dau, s.totals.usedToday, s.usedSince]).toEqual([1, 0, null]);
+    expect([s.totals.dau, s.totals.usedToday, s.usedSince, s.removedKnown, s.totals.mau]).toEqual([1, 0, null, false, 1]);
     await expect(rollUp(e.DB, at("2027-02-01"))).resolves.toBeUndefined();
   });
 
@@ -172,7 +191,7 @@ describe("counting server: the dashboard's numbers", () => {
     expect(s.installs[i("2026-12-20")]).toBe(1);
     expect(s.active[i("2026-12-20")]).toBe(2);
     expect(s.active[i("2026-12-08")]).toBe(1);
-    expect(s.totals).toEqual({ downloads: 3, installs: 2, dau: 2, wau: 2, wauPrev: 1, mau: 2, usedToday: 0, usedWeek: 0, usedMonth: 0 });
+    expect(s.totals).toEqual({ downloads: 3, installs: 2, dau: 2, wau: 2, wauPrev: 1, mau: 2, usedToday: 0, usedWeek: 0, usedMonth: 0, removed: 0 });
     expect(s.funnel).toEqual({ downloads: 3, installs: 2, active: 2 });
     expect(s.versions).toEqual([{ version: "0.6.2", installs: 1 }, { version: "0.6.1", installs: 1 }]);
     expect(s.os).toEqual([{ os: "windows", installs: 2 }]);

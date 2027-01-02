@@ -248,6 +248,8 @@ export const ipc = {
   workUpdateAdd: (taskId: string, body: string) => call<WorkUpdate>("work_update_add", { taskId, body }),
   workUpdateDelete: (id: string) => call<unknown>("work_update_delete", { id }),
   /** Opens the system "save" dialog and writes the export there. `null` if cancelled. */
+  /** Ask the web engine to let go of what closed pages still hold (Windows; nothing on a Mac). */
+  memoryTidy: () => call<null>("memory_tidy"),
   dataProtection: () => call<DataProtection>("data_protection"),
   /** `false`: the save dialog was cancelled. The key never comes to the page. */
   dataRecoverySave: () => call<boolean>("data_recovery_save"),

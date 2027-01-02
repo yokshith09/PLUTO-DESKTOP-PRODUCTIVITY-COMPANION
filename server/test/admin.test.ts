@@ -24,15 +24,17 @@ describe("admin site", () => {
     const root = document.createElement("main");
     load().render(await stats(env.DB, now, 30), root);
     const text = root.textContent ?? "";
-    expect(text).toContain("Downloads, last 7 days");
-    expect(root.querySelector(".tile.kpi .value")?.textContent).toBe("4");
+    expect(Array.from(root.querySelectorAll(".tile.kpi .value")).map((v) => v.textContent)).toEqual(["1", "1", "–", "4"]);
+    expect(Array.from(root.querySelectorAll(".periods tbody tr")).map((r) => Array.from(r.querySelectorAll("td")).map((c) => c.firstChild?.textContent).join(" "))).toEqual(["4 4 4", "1 1 1", "1 1 1", "– – –", "– – –"]);
+    // One install: say so instead of a share.
+    expect(text).toContain("Too few installs to say much yet: 1.");
     expect(text).toContain("25% of downloads");
     expect(text).toContain("macOS");
     // Nobody has told us about use yet: say so instead of showing a zero.
     expect(text).toContain("Only versions from 0.8.0 tell us this");
     expect(text).toContain("0.6.1");
-    // Active line, downloads by system, new installs, installs per hour.
-    expect(root.querySelectorAll("svg.chart")).toHaveLength(4);
+    // New installs, installs in all, open, downloads by system, installs per hour.
+    expect(root.querySelectorAll("svg.chart")).toHaveLength(5);
     // Every per-day chart can be read as a table.
     expect(root.querySelectorAll("details.as-table").length).toBeGreaterThanOrEqual(4);
   });
@@ -41,11 +43,16 @@ describe("admin site", () => {
     const admin = load();
     const root = document.createElement("main");
     admin.render(admin.demo(90), root);
-    expect(root.querySelectorAll(".tile.kpi")).toHaveLength(6);
+    expect(root.querySelectorAll(".tile.kpi")).toHaveLength(4);
+    // No number without its meaning, and the words the page uses are explained on it.
+    for (const k of Array.from(root.querySelectorAll(".tile.kpi"))) expect(k.querySelector(".means")?.textContent?.length).toBeGreaterThan(20);
+    expect(Array.from(root.querySelectorAll(".words dt")).map((w) => w.textContent)).toEqual(["Download", "Install", "Open", "Used", "Active install", "Removed"]);
+    expect(Array.from(root.querySelectorAll(".periods tbody th")).map((r) => r.firstChild?.textContent)).toEqual(["Website downloads", "New installs", "Open", "Used", "Removed"]);
+    expect(root.querySelector('[aria-label="What this says"]')?.textContent).toMatch(/still opened a week later.*opened on one day.*were removed.*the rest only ran.*not on the newest version seen \(0\.6\.2\).*Busiest day/);
     expect(root.textContent).not.toContain("NaN");
     expect(root.textContent).not.toContain("undefined");
     // Open and used are two lines and two tiles: open alone can just be Pluto starting with the computer.
-    expect(root.querySelectorAll(".tile.kpi .value")[5]?.textContent).toBe("310");
+    expect(root.querySelectorAll(".tile.kpi .value")[2]?.textContent).toBe("310");
     expect(root.querySelector("[aria-label=\"Open and used per day\"] .legend")?.textContent).toBe("OpenUsed");
     // Two series (Windows, macOS) get a legend; retention cells use the one-hue scale.
     expect(root.querySelector("[aria-label=\"Website downloads per day\"] .legend")?.textContent).toContain("Windows");

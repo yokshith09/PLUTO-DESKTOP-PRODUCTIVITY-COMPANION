@@ -244,6 +244,10 @@ async function handle(req, env, opts = {}) {
       if (req.method !== "POST") return nothing(405);
       return await count(req, env, now, path === "/v1/ping");
     }
+    if (path === "/v1/removed") {
+      if (req.method !== "POST") return nothing(405);
+      return await removed(req, env, now);
+    }
     const dl = /^\/d\/(windows|mac)$/.exec(path);
     if (dl) {
       if (req.method !== "GET" && req.method !== "HEAD") return nothing(405);
@@ -296,9 +300,21 @@ async function count(req, env, now, ping) {
     ).bind(id, today, hourOf(now), today, body.os, body.version),
     env.DB.prepare("INSERT OR IGNORE INTO daily_active (day, id_hash) VALUES (?, ?)").bind(today, id)
   ]);
+  await env.DB.prepare("DELETE FROM removed WHERE id_hash = ?").bind(id).run().catch(() => void 0);
   if (body.used) await env.DB.prepare("INSERT OR IGNORE INTO daily_used (day, id_hash) VALUES (?, ?)").bind(today, id).run().catch(() => void 0);
   await activate(env.DB, id, today).catch(() => void 0);
   return ping ? nothing() : json({ token });
+}
+async function removed(req, env, now) {
+  if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
+  const body = parseBody(await req.text(), true);
+  if (!body || body.used) return json({ error: "Bad request." }, 400);
+  const id = await hmac(env.ID_KEY, body.install_id);
+  if (!same(await hmac(env.TOKEN_KEY, id), body.token ?? "")) return json({ error: "Bad token." }, 403);
+  const known = await env.DB.prepare("SELECT 1 AS ok FROM installs WHERE id_hash = ?").bind(id).first();
+  if (!known) return json({ error: "Say hello first." }, 409);
+  await env.DB.prepare("INSERT OR REPLACE INTO removed (id_hash, day) VALUES (?, ?)").bind(id, dayOf(now)).run();
+  return nothing();
 }
 async function invites(req, env, now, route) {
   if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
@@ -388,8 +404,22 @@ async function stats(db, now, days) {
     usedMonth = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -29));
   } catch {
   }
+  const removedDays = zeros();
+  let removedAll = 0;
+  let removedKnown = false;
+  let still = "";
+  try {
+    removedAll = await one("SELECT COUNT(*) AS n FROM removed");
+    removedKnown = removedAll > 0 || usedSince !== null;
+    for (const r of await all("SELECT day, COUNT(*) AS n FROM removed WHERE day >= ? GROUP BY day", from)) {
+      const i = index.get(String(r.day));
+      if (i !== void 0) removedDays[i] = num(r.n);
+    }
+    still = " AND id_hash NOT IN (SELECT id_hash FROM removed)";
+  } catch {
+  }
   const wau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -6));
-  const mau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -29));
+  const mau = await one(`SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?${still}`, addDays(to, -29));
   const wauPrev = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ? AND day < ?", addDays(to, -13), addDays(to, -6));
   const month = addDays(to, -29);
   const sum = (a, start = 0) => a.slice(start).reduce((t, n) => t + n, 0);
@@ -416,6 +446,8 @@ async function stats(db, now, days) {
     active,
     used,
     usedSince,
+    removed: removedDays,
+    removedKnown,
     totals: {
       downloads: await one("SELECT COALESCE(SUM(count), 0) AS n FROM downloads"),
       installs: await one("SELECT COUNT(*) AS n FROM installs"),
@@ -425,11 +457,12 @@ async function stats(db, now, days) {
       mau,
       usedToday: used[used.length - 1] ?? 0,
       usedWeek,
-      usedMonth
+      usedMonth,
+      removed: removedAll
     },
     funnel: { downloads: sum(downloads.windows, lastMonth) + sum(downloads.macos, lastMonth), installs: sum(installs, lastMonth), active: mau },
-    versions: (await all("SELECT version, COUNT(*) AS n FROM installs WHERE last_seen >= ? GROUP BY version ORDER BY n DESC, version DESC", month)).map((r) => ({ version: String(r.version), installs: num(r.n) })),
-    os: (await all("SELECT os, COUNT(*) AS n FROM installs WHERE last_seen >= ? GROUP BY os ORDER BY n DESC", month)).map((r) => ({ os: String(r.os), installs: num(r.n) })),
+    versions: (await all(`SELECT version, COUNT(*) AS n FROM installs WHERE last_seen >= ?${still} GROUP BY version ORDER BY n DESC, version DESC`, month)).map((r) => ({ version: String(r.version), installs: num(r.n) })),
+    os: (await all(`SELECT os, COUNT(*) AS n FROM installs WHERE last_seen >= ?${still} GROUP BY os ORDER BY n DESC`, month)).map((r) => ({ os: String(r.os), installs: num(r.n) })),
     retention: [...weeks.values()].sort((a, b) => a.week.localeCompare(b.week)),
     unusual: {
       newPerHour: (await all("SELECT first_hour AS hour, COUNT(*) AS n FROM installs WHERE first_hour >= ? GROUP BY first_hour ORDER BY first_hour", hourOf(new Date(now.getTime() - 48 * 36e5)))).map((r) => ({ hour: String(r.hour), installs: num(r.n) })),

@@ -5,7 +5,8 @@
 //! after that it pings once per day (UTC, the server's day) while Pluto is open, and once more on a day
 //! somebody used it: opened the dashboard or picked up the pet. Being open alone proves little, since
 //! Pluto can start with the computer. The server learns "open today" and "used today", nothing else:
-//! not when, how often or for what (website/privacy.html, "The one thing we keep").
+//! not when, how often or for what (website/privacy.html, "The one thing we keep"). The Windows
+//! uninstaller says once that Pluto was removed; dragging it to the Mac's bin can't.
 //!
 //! This module is the pure rule plus the small file it keeps (`count.json` beside the database,
 //! deliberately not in the database: a backup restored on another computer must not carry the
@@ -63,6 +64,8 @@ pub enum Action {
     Ping,
     /// Counted as open today; somebody has used it since.
     PingUsed,
+    /// The Windows uninstaller is removing Pluto.
+    Removed,
     /// Counted today already.
     Nothing,
 }
@@ -91,7 +94,7 @@ pub fn body(state: &CountState, action: Action, os: &str, version: &str) -> Opti
     o.insert("version".into(), version.into());
     match action {
         Action::Hello => {}
-        Action::Ping => {
+        Action::Ping | Action::Removed => {
             o.insert("token".into(), state.token.clone()?.into());
         }
         Action::PingUsed => {
@@ -112,6 +115,8 @@ pub enum Reply {
     Counted,
     /// The ping that says "used" worked.
     CountedUsed,
+    /// The server knows it was removed.
+    CountedRemoved,
     /// The server doesn't know this install or its token any more (for example its keys were
     /// changed): forget the token and say hello again next time.
     Forgotten,
@@ -129,6 +134,7 @@ pub fn read_reply(action: Action, status: u16, body: &str) -> Reply {
             .map_or(Reply::TryLater, Reply::Registered),
         (Action::Ping, 200..=204) => Reply::Counted,
         (Action::PingUsed, 200..=204) => Reply::CountedUsed,
+        (Action::Removed, 200..=204) => Reply::CountedRemoved,
         (Action::Ping | Action::PingUsed, 403 | 409) => Reply::Forgotten,
         _ => Reply::TryLater,
     }
@@ -148,6 +154,13 @@ pub fn apply(state: &mut CountState, reply: &Reply, today: NaiveDate) -> bool {
         }
         Reply::CountedUsed => {
             state.last_used_day = Some(today);
+            true
+        }
+        // The file stays when somebody keeps their data. Installed again the same day, Pluto must
+        // say "open" at once, or it would stay "removed" until tomorrow.
+        Reply::CountedRemoved => {
+            state.last_day = None;
+            state.last_used_day = None;
             true
         }
         Reply::Forgotten => {
@@ -251,6 +264,28 @@ mod tests {
             serde_json::from_str(&body(&s, Action::PingUsed, "windows", "0.8.0").unwrap()).unwrap();
         assert_eq!(sent["used"], true);
         assert_eq!(sent.as_object().unwrap().len(), 5);
+    }
+
+    #[test]
+    fn removed_is_said_with_the_same_fields_and_a_new_install_counts_at_once() {
+        let today = day("2027-01-05");
+        let mut s = CountState {
+            token: Some(TOKEN.into()),
+            last_day: Some(today),
+            last_used_day: Some(today),
+            ..CountState::new()
+        };
+        let sent: serde_json::Value =
+            serde_json::from_str(&body(&s, Action::Removed, "windows", "0.8.0").unwrap()).unwrap();
+        assert_eq!(sent.as_object().unwrap().len(), 4);
+        assert!(!apply(&mut s, &read_reply(Action::Removed, 404, ""), today));
+        assert!(apply(&mut s, &read_reply(Action::Removed, 204, ""), today));
+        assert_eq!(next_action(&s, today, false), Action::Ping);
+        // Never said hello: there is nothing to take back.
+        assert_eq!(
+            body(&CountState::new(), Action::Removed, "windows", "0.8.0"),
+            None
+        );
     }
 
     #[test]

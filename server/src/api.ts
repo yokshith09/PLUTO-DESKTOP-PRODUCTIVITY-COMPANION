@@ -12,6 +12,7 @@
  * Routes (the admin site reaches the same Worker under /api on its own host):
  *   POST /v1/hello        first open: registers the install, returns its token
  *   POST /v1/ping         once a day while open: "open today"; once more when used: "used today"
+ *   POST /v1/removed      the Windows uninstaller, once: "removed"
  *   GET  /d/windows|mac   website Download button: +1, then redirect to the installer
  *   GET  /v1/admin/stats  the dashboard's numbers (the owner only)
  *   POST /v1/offer        the early offers page was opened, or a Buy button pressed: +1 (offers.ts)
@@ -130,6 +131,10 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
       if (req.method !== "POST") return nothing(405);
       return await count(req, env, now, path === "/v1/ping");
     }
+    if (path === "/v1/removed") {
+      if (req.method !== "POST") return nothing(405);
+      return await removed(req, env, now);
+    }
     const dl = /^\/d\/(windows|mac)$/.exec(path);
     if (dl) {
       if (req.method !== "GET" && req.method !== "HEAD") return nothing(405);
@@ -190,10 +195,25 @@ async function count(req: Request, env: Env, now: Date, ping: boolean): Promise<
     ).bind(id, today, hourOf(now), today, body.os, body.version),
     env.DB.prepare("INSERT OR IGNORE INTO daily_active (day, id_hash) VALUES (?, ?)").bind(today, id),
   ]);
-  // Counting must work even if these fail (before migration 0002 or 0003 has been run).
+  // Counting must work even if these fail (before migrations 0002 to 0004 have been run).
+  // It runs again, so it isn't removed any more.
+  await env.DB.prepare("DELETE FROM removed WHERE id_hash = ?").bind(id).run().catch(() => undefined);
   if (body.used) await env.DB.prepare("INSERT OR IGNORE INTO daily_used (day, id_hash) VALUES (?, ?)").bind(today, id).run().catch(() => undefined);
   await activate(env.DB, id, today).catch(() => undefined);
   return ping ? nothing() : json({ token });
+}
+
+/** The uninstaller's goodbye: the same proof as a ping. Nothing is deleted, it only stops counting as active. */
+async function removed(req: Request, env: Env, now: Date): Promise<Response> {
+  if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
+  const body = parseBody(await req.text(), true);
+  if (!body || body.used) return json({ error: "Bad request." }, 400);
+  const id = await hmac(env.ID_KEY, body.install_id);
+  if (!same(await hmac(env.TOKEN_KEY, id), body.token ?? "")) return json({ error: "Bad token." }, 403);
+  const known = await env.DB.prepare("SELECT 1 AS ok FROM installs WHERE id_hash = ?").bind(id).first();
+  if (!known) return json({ error: "Say hello first." }, 409);
+  await env.DB.prepare("INSERT OR REPLACE INTO removed (id_hash, day) VALUES (?, ?)").bind(id, dayOf(now)).run();
+  return nothing();
 }
 
 /** Invite a friend: the same proof as a ping (the install number and its token). */
@@ -267,8 +287,12 @@ export interface Stats {
   /** Installs somebody used that day, and the first day any version told us (null: none yet). */
   used: number[];
   usedSince: string | null;
-  /** wauPrev: installs open in the 7 days before this week (for the change on the dashboard). */
-  totals: { downloads: number; installs: number; dau: number; wau: number; wauPrev: number; mau: number; usedToday: number; usedWeek: number; usedMonth: number };
+  /** Installs the Windows uninstaller reported and that haven't come back, per day. */
+  removed: number[];
+  /** Whether anybody can have told us: a version that says goodbye is in use (0.8.0 on). */
+  removedKnown: boolean;
+  /** mau leaves out removed installs. wauPrev: installs open in the 7 days before this week (for the change on the dashboard). */
+  totals: { downloads: number; installs: number; dau: number; wau: number; wauPrev: number; mau: number; usedToday: number; usedWeek: number; usedMonth: number; removed: number };
   /** The last 30 days: website downloads, new installs, and installs open at least once. */
   funnel: { downloads: number; installs: number; active: number };
   versions: { version: string; installs: number }[];
@@ -324,8 +348,23 @@ export async function stats(db: D1Like, now: Date, days: number): Promise<Stats>
     usedWeek = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -6));
     usedMonth = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -29));
   } catch { /* not there yet */ }
+  // Before migration 0004 there is no such table: then nobody is known to have removed it.
+  const removedDays = zeros();
+  let removedAll = 0;
+  let removedKnown = false;
+  let still = "";
+  try {
+    removedAll = await one("SELECT COUNT(*) AS n FROM removed");
+    // Versions that tell us when they are used also tell us when they are removed.
+    removedKnown = removedAll > 0 || usedSince !== null;
+    for (const r of await all("SELECT day, COUNT(*) AS n FROM removed WHERE day >= ? GROUP BY day", from)) {
+      const i = index.get(String(r.day));
+      if (i !== undefined) removedDays[i] = num(r.n);
+    }
+    still = " AND id_hash NOT IN (SELECT id_hash FROM removed)";
+  } catch { /* not there yet */ }
   const wau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -6));
-  const mau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -29));
+  const mau = await one(`SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?${still}`, addDays(to, -29));
   const wauPrev = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ? AND day < ?", addDays(to, -13), addDays(to, -6));
   const month = addDays(to, -29);
   const sum = (a: number[], start = 0) => a.slice(start).reduce((t, n) => t + n, 0);
@@ -347,17 +386,17 @@ export async function stats(db: D1Like, now: Date, days: number): Promise<Stats>
   }
 
   return {
-    from, to, days: list, downloads, installs, active, used, usedSince,
+    from, to, days: list, downloads, installs, active, used, usedSince, removed: removedDays, removedKnown,
     totals: {
       downloads: await one("SELECT COALESCE(SUM(count), 0) AS n FROM downloads"),
       installs: await one("SELECT COUNT(*) AS n FROM installs"),
       dau: active[active.length - 1] ?? 0, wau, wauPrev, mau,
-      usedToday: used[used.length - 1] ?? 0, usedWeek, usedMonth,
+      usedToday: used[used.length - 1] ?? 0, usedWeek, usedMonth, removed: removedAll,
     },
     funnel: { downloads: sum(downloads.windows, lastMonth) + sum(downloads.macos, lastMonth), installs: sum(installs, lastMonth), active: mau },
-    versions: (await all("SELECT version, COUNT(*) AS n FROM installs WHERE last_seen >= ? GROUP BY version ORDER BY n DESC, version DESC", month))
+    versions: (await all(`SELECT version, COUNT(*) AS n FROM installs WHERE last_seen >= ?${still} GROUP BY version ORDER BY n DESC, version DESC`, month))
       .map((r) => ({ version: String(r.version), installs: num(r.n) })),
-    os: (await all("SELECT os, COUNT(*) AS n FROM installs WHERE last_seen >= ? GROUP BY os ORDER BY n DESC", month))
+    os: (await all(`SELECT os, COUNT(*) AS n FROM installs WHERE last_seen >= ?${still} GROUP BY os ORDER BY n DESC`, month))
       .map((r) => ({ os: String(r.os), installs: num(r.n) })),
     retention: [...weeks.values()].sort((a, b) => a.week.localeCompare(b.week)),
     unusual: {

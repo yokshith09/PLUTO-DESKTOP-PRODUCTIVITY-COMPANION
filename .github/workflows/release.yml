@@ -114,13 +114,18 @@ jobs:
         shell: bash
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           pubkey=$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")
-          if [ -n "$KEY" ] && [ -n "$pubkey" ]; then
+          if [ -n "$KEY" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$pubkey" ]; then
             echo "args=--config src-tauri/tauri.updates.conf.json" >> "$GITHUB_OUTPUT"
             echo "Signing for automatic updates."
           elif [ -n "$KEY" ] || [ -n "$pubkey" ]; then
-            echo "::warning::Automatic updates need both the secret TAURI_SIGNING_PRIVATE_KEY and the public key in tauri.conf.json; one is missing, so this release has none."
+            # Stop: an unsigned release could never be updated to automatically, and nobody would notice.
+            [ -n "$pubkey" ] || echo "::error::The public key is missing in tauri.conf.json."
+            [ -n "$KEY" ] || echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is missing (Settings, Secrets and variables, Actions)."
+            [ -n "$KEY_PASSWORD" ] || echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY_PASSWORD is missing (same place)."
+            exit 1
           else
             echo "No update key yet: installers only."
           fi

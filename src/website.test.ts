@@ -257,7 +257,7 @@ describe("website", () => {
   it("tells the truth about the anonymous count and download counting (owner, 2026-11-24)", () => {
     // The page describes parts not built yet; website/README and MASTER_PLAN say not to deploy before they ship.
     expect(pages.privacy).toContain('id="count"');
-    for (const s of ["A random install number", "open today, and used or not", "Not when, how often or for what", "does not store your IP address", "Counting downloads", "Your day stays on your computer"]) expect(pages.privacy, s).toContain(s);
+    for (const s of ["A random install number", "open today, used or not, and removed", "Not when, how often or for what", "does not store your IP address", "Counting downloads", "Your day stays on your computer"]) expect(pages.privacy, s).toContain(s);
     // No off switch for the count for now (owner, 2026-11-24); the Friends tab will get "show when I'm active".
     // The look for a new version (FR-36): what is asked, what GitHub sees, how to turn it off.
     for (const s of ['id="updates"', "asks GitHub", "your internet address (IP)", "Look for new versions", "never restarts by itself"]) expect(pages.privacy, s).toContain(s);
@@ -309,6 +309,8 @@ describe("website", () => {
     const release = readFileSync(resolve(import.meta.dirname, "../.github/workflows/release.yml"), "utf8");
     expect(release).toContain("Pluto-Windows-Setup.exe");
     expect(release).toContain("Pluto-macOS.dmg");
+    // Without its signing secrets a release could never update itself: the build must stop, not warn.
+    expect(release).toMatch(/TAURI_SIGNING_PRIVATE_KEY_PASSWORD is missing[^\n]*\n\s*exit 1/);
   });
   it("hero: just the bear, Pluto and the copy: no app screen, no tiles (owner 2026-12-12)", () => {
     const heroHtml = between(html, '<section class="hero3d"', "</section>");

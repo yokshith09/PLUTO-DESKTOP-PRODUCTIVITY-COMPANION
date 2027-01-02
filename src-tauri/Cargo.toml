@@ -64,6 +64,8 @@ windows = { version = "0.62", features = [
     "Win32_UI_Accessibility",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# Asks the web view to clean up its memory (src/tidy.rs). Same version Tauri uses.
+webview2-com = "0.39"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security",

@@ -50,7 +50,7 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 
 **Before the build (owner)**
 
-- [ ] Both secrets are in GitHub: Settings, Secrets and variables, Actions shows `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Claude can't see this. If one is missing, 0.8.0 builds but can never update itself
+- [ ] Both secrets are in GitHub: Settings, Secrets and variables, Actions shows `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Claude can't see this. If one is missing, the release build stops and names it
 - [ ] `pluto.key` and its password are saved in two places outside this PC
 - [ ] `server/dist/tables.sql` is run in the database `pluto-counts`, then the new `server/dist/pluto-api.js` is pasted into `pluto-api` (in this order)
 - [x] A yes to the version change (2027-01-02); Claude changes it once the two secrets are there
