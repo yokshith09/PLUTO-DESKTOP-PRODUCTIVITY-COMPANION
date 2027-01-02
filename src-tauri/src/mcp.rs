@@ -46,6 +46,9 @@ fn data_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("PLUTO_DATA_DIR").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(dir));
     }
+    if let Some(dir) = crate::store::data_dir() {
+        return Some(dir);
+    }
     let base = if cfg!(windows) {
         PathBuf::from(std::env::var_os("APPDATA")?)
     } else if cfg!(target_os = "macos") {
@@ -1382,7 +1385,20 @@ fn read_text(path: &Path) -> Option<String> {
 
 /// Writes through a temporary file and a rename, so a crash never leaves half a file. The first
 /// time Pluto changes a file, the original is kept next to it as `<name>.pluto-backup`.
-fn write_safely(path: &Path, text: &str) -> std::io::Result<()> {
+pub(crate) fn write_safely(path: &Path, text: &str) -> std::io::Result<()> {
+    write_as(path, text, crate::store::is_private(path))
+}
+
+/// `private`: this is the Microsoft Store copy, and Windows hides every file it *creates* here
+/// from all other programs (`store.rs`). An existing file is changed where it is; a new one is
+/// refused, because the assistant would never see it while Pluto said "connected".
+fn write_as(path: &Path, text: &str, private: bool) -> std::io::Result<()> {
+    if private && !path.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "Windows doesn't let the Store version of Pluto create this file",
+        ));
+    }
     if path.is_file() {
         let backup = path.with_file_name(format!(
             "{}.pluto-backup",
@@ -1395,6 +1411,9 @@ fn write_safely(path: &Path, text: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
+    if private {
+        return std::fs::write(path, text);
+    }
     let tmp = path.with_extension("pluto-tmp");
     std::fs::write(&tmp, text)?;
     std::fs::rename(&tmp, path)
@@ -1402,7 +1421,16 @@ fn write_safely(path: &Path, text: &str) -> std::io::Result<()> {
 
 /// Adds Pluto to every installed place; the labels it was added to.
 fn connect_places(places: &[Place], command: &str) -> Result<Vec<&'static str>, String> {
+    connect_places_as(places, command, crate::store::is_private)
+}
+
+fn connect_places_as(
+    places: &[Place],
+    command: &str,
+    private: impl Fn(&Path) -> bool,
+) -> Result<Vec<&'static str>, String> {
     let mut done = Vec::new();
+    let mut by_hand = Vec::new();
     for place in places.iter().filter(|p| p.installed()) {
         let text = setup::add(
             read_text(&place.path).as_deref(),
@@ -1411,9 +1439,20 @@ fn connect_places(places: &[Place], command: &str) -> Result<Vec<&'static str>, 
             &place.args(),
         )
         .map_err(|why| format!("{}: {why}", place.label))?;
-        write_safely(&place.path, &text)
-            .map_err(|e| format!("{}: Pluto could not save its settings ({e}).", place.label))?;
-        done.push(place.label);
+        match write_as(&place.path, &text, private(&place.path)) {
+            Ok(()) => done.push(place.label),
+            // The others can still be connected; this one's tile offers the text to paste.
+            Err(e) if e.kind() == std::io::ErrorKind::Unsupported => by_hand.push(place.label),
+            Err(e) => {
+                return Err(format!(
+                    "{}: Pluto could not save its settings ({e}).",
+                    place.label
+                ))
+            }
+        }
+    }
+    if done.is_empty() && !by_hand.is_empty() {
+        return Err(format!("{}: Windows doesn't let the Store version of Pluto create this settings file. Open its settings here and paste the setup by hand.", by_hand.join(", ")));
     }
     Ok(done)
 }
@@ -1609,7 +1648,12 @@ pub struct AssistantInfo {
     pub places: Vec<PlaceInfo>,
 }
 
+/// What assistants and hooks start. The Store copy's own path changes with every update, so it
+/// gives its alias.
 fn this_program() -> String {
+    if let Some(alias) = crate::store::program() {
+        return alias;
+    }
     std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "Pluto".into())
@@ -2227,6 +2271,47 @@ mod tests {
         assert!(
             !config.join("Claude").exists(),
             "no folder made for an app not there"
+        );
+    }
+
+    #[test]
+    fn the_store_copy_changes_files_in_place_and_never_says_connected_to_one_nobody_can_see() {
+        let dir = tempfile::tempdir().unwrap();
+        let (home, config) = (dir.path().join("home"), dir.path().join("config"));
+        let app = config.join("Claude/claude_desktop_config.json");
+        std::fs::create_dir_all(app.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(&home).unwrap();
+        let places = places_in("claude", &home, &config, None);
+        let private = |p: &Path| p.starts_with(&config);
+
+        // The Claude app is there but has no settings file yet: refused, with what to do.
+        let why = connect_places_as(&places, "pluto-desktop.exe", private).unwrap_err();
+        assert!(why.starts_with("Claude app:") && why.contains("by hand"));
+        assert!(!app.exists());
+
+        // Claude Code's file is not in AppData, so it still works by itself.
+        std::fs::write(home.join(".claude.json"), "{}").unwrap();
+        let done = connect_places_as(&places, "pluto-desktop.exe", private).unwrap();
+        assert_eq!(done, ["Claude Code"]);
+
+        // An existing file is changed where it is, with the original kept and no file left over.
+        std::fs::write(&app, r#"{"theme":"dark"}"#).unwrap();
+        let done = connect_places_as(&places, "pluto-desktop.exe", private).unwrap();
+        assert_eq!(done, ["Claude Code", "Claude app"]);
+        assert!(std::fs::read_to_string(&app)
+            .unwrap()
+            .contains("pluto-desktop.exe"));
+        let mut names: Vec<_> = std::fs::read_dir(app.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "claude_desktop_config.json",
+                "claude_desktop_config.json.pluto-backup"
+            ]
         );
     }
 

@@ -1,6 +1,6 @@
 # Pluto — Master plan (phases, milestones, features)
 
-> **2027-01-02.** Owner's decisions of 2027-01-01 (see `DECISIONS.md`): characters unlock in a fixed order, one friend each (built); the four small extras on hold; limits and "make your own character" in the paid plan; sign-in stays, with the exact list on the privacy page (written); Microsoft Store package (next). Research on what earns money: [`REVENUE_RESEARCH.md`](REVENUE_RESEARCH.md); the owner decides whether the payment test changes.
+> **2027-01-02.** Owner's decisions of 2027-01-01 (see `DECISIONS.md`): characters unlock in a fixed order, one friend each (built); the four small extras on hold; limits and "make your own character" in the paid plan; sign-in stays, with the exact list on the privacy page (written); Microsoft Store package (built, not submitted). Research on what earns money: [`REVENUE_RESEARCH.md`](REVENUE_RESEARCH.md); the owner decides whether the payment test changes.
 >
 > **2027-01-01, third part.** Update key made, server and waitlist live. Next: a draft release (needs the owner's yes), because the owner can't build from source and nothing since 0.7.4 has been watched on a real PC. Then M-PROOF.
 >

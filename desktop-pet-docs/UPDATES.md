@@ -49,6 +49,6 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 ## Good to know
 
 - This is not a Windows certificate. Windows can still show "unknown publisher" at the first install.
-- A Microsoft Store build must not update itself. It is built with `PLUTO_STORE_BUILD=1`, which removes all of this.
+- A Microsoft Store build must not update itself. Pluto asks Windows whether it was installed as a Store package and leaves all of this out then (`src-tauri/src/store.rs`); there is no separate build.
 - Every version needs an entry in `src/features/whatsnew/notes.json`; a test fails without one.
 - Code: rules in `crates/pluto-core/src/updates.rs`, the rest in `src-tauri/src/updates.rs`, `scripts/updates/latest-json.mjs`, `scripts/updates/make-key.mjs`, `.github/workflows/release.yml`.

@@ -29,6 +29,15 @@ pub const REMINDER_SOUND: &str = if cfg!(target_os = "macos") {
 };
 
 fn show<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, sound: bool) -> Result<()> {
+    // The Store copy must use the name Windows gave its package; the plugin sets its own.
+    if crate::store::family().is_some() {
+        return crate::store::notify(title, body, sound.then_some(REMINDER_SOUND)).map_err(
+            |error| {
+                tracing::warn!(%error, "couldn't show a notification");
+                AppError::io("Pluto couldn't show a notification.")
+            },
+        );
+    }
     let builder = app.notification().builder().title(title).body(body);
     let builder = if sound {
         builder.sound(REMINDER_SOUND)

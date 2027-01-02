@@ -1,6 +1,40 @@
 # Can Pluto go into the Microsoft Store?
 
-*Checked 31 December 2026 against the code at `0a44dd5`. Nobody has built or run a Store package of Pluto yet.*
+*Checked 31 December 2026 against the code at `0a44dd5`. Built since: see the next section.*
+
+## Built on 2 January 2027 (owner: "we will submit to Microsoft Store")
+
+All eight "must" rows below are in the code. The website copy and the Store copy are the same program: Pluto asks Windows while running whether it was installed as a package (`src-tauri/src/store.rs`).
+
+| Need | How it works now |
+|---|---|
+| Your data | The Store copy keeps its data in its own folder. Its first start copies everything from the website copy (notes, tasks, characters, vault) and leaves the original alone. After that the two don't share anything, so **keep only one** |
+| Assistants and git hooks | They get a fixed command that stays the same after an update. After moving from the website copy, press Connect once for each assistant |
+| Settings files in AppData (Claude app, VS Code) | An existing file is changed where it is. If there is none yet, Pluto says so and shows the text to paste, instead of claiming it is connected |
+| Open at login | Uses the package's own start-up task. If you switched it off in Task Manager, only you can switch it on again |
+| Version | One major higher in the Store: 0.8.0 is 1.8.0.0 there |
+| Package | `.github/workflows/store.yml` and `scripts/store/`. Made with Windows' own MakeAppx, not `winapp`: one tool less |
+| Self-update | Off in the Store copy; Settings says the Store does it |
+| Notifications | In the package's own name |
+
+**How it is tested:** every pull request that touches this builds a test package on a Windows machine, installs it beside the website copy's data, starts it, tries each row, then installs the next version over it and tries again (`scripts/store/check.mjs`). **Nobody has used it on a normal PC yet**, and real assistants have not been connected to it.
+
+**Know before you submit:**
+
+- **Removing the Store copy deletes its notes.** Windows does that for every Store app. Export first.
+- The first version in the Store should be one you have tried yourself.
+- Not done, from the "should" rows: a switch for the daily count, hiding brightness, and a message when WebView2 is missing.
+
+**What you do:** steps 1 to 5 in "Your steps". Then, in Partner Center, open *Product identity* and copy four values into GitHub (Settings → Secrets and variables → Actions → Variables):
+
+| Variable | In Partner Center |
+|---|---|
+| `STORE_IDENTITY_NAME` | Package/Identity/Name |
+| `STORE_PUBLISHER` | Package/Identity/Publisher (starts with `CN=`) |
+| `STORE_PUBLISHER_NAME` | Package/Properties/PublisherDisplayName |
+| `STORE_DISPLAY_NAME` | The name you reserved |
+
+They are not secret. Then Actions → **Store package** → Run workflow, download `pluto-store-package`, and upload the `.msix` in it. Microsoft signs it.
 
 ## Yes, with work first
 
@@ -92,7 +126,7 @@ If you ever list the `.exe` instead, you need the offline WebView2 installer (ab
 3. Go to `storedeveloper.microsoft.com`. Start there, because other pages may lead to the old paid sign-up.
 4. Choose **Company**, upload the papers and wait for the email.
 5. Reserve the name. "Pluto" may be taken, so have a second choice.
-6. Say yes to the "must" rows above. Claude does those.
+6. ~~Say yes to the "must" rows above.~~ Done 2 January 2027.
 7. Test the Store build on your PC: old notes appear, login start works, assistants connect, and all three survive an update.
 8. Fill in the listing, prices, privacy link and age questions. Press Submit.
 

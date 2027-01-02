@@ -4,7 +4,7 @@
 
 ## Where we are
 
-- **58 of 99 listed features are built, 3 partly, 20 not started, 18 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). The list groups small things, so read it as a map, not as hours of work.
+- **58 of 99 listed features are built, 4 partly, 19 not started, 18 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
 - **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
@@ -25,7 +25,7 @@
 | **P5** Small features | Quick wins | 5 | 0 | 0 | 0 |
 | **P5b** System desk | The computer's controls beside the pet | 7 | 0 | 0 | 0 |
 | **PW** Website and numbers | People can find Pluto, and you can count them | 4 | 0 | 0 | 0 |
-| **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 1 | 1 | 1 |
+| **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 2 | 0 | 1 |
 | **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 14 | 0 |
 | **PT** Time analytics | A Time tab that explains itself | 1 | 0 | 0 | 0 |
 | **P5e** Developer workspace | Project setup without leaking keys | 4 | 0 | 0 | 0 |
@@ -35,7 +35,7 @@
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
 | **P9** Online | Things that need other people | 0 | 1 | 4 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **58** | **3** | **20** | **18** |
+| **All** | | **58** | **4** | **19** | **18** |
 
 ## Milestones ahead, in the advised order
 
@@ -168,7 +168,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Clean shutdown and restart | Built |
 | What's new after an update | Built |
 | Signed installers (certificates) | On hold |
-| Microsoft Store package (MSIX); the owner submits it (`MICROSOFT_STORE.md`) | Not started |
+| Microsoft Store package (MSIX): built and tested on a CI machine; the owner opens the account and submits it (`MICROSOFT_STORE.md`) | Partly |
 
 ### PM Memory and Pro
 
