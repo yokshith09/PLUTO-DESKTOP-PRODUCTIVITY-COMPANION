@@ -13,4 +13,8 @@ export const GUIDE: GuideEntry[] = [
   { id: "courses", title: "Courses and exams", body: "On the Study page add your courses and exam dates. Pick a course on a task or a note, and the exam countdown shows on Today.", studentOnly: true },
 ];
 
+/** The website's help page and the address people write to (owner 2027-01-02; scripts/site-pages.py has the same address). */
+export const HELP_URL = "https://pluto.desktop-productivty.workers.dev/help";
+export const HELP_MAIL = "pluto.desktop@gmail.com";
+
 export const CREDIT = "Built by QUORBIT TECHNOLOGIES";

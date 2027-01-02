@@ -1,7 +1,7 @@
 # Security
 
 ## Reporting a problem
-Please **don't open a public issue** for a security problem. Use GitHub's private report instead: this repository → **Security** → **Report a vulnerability**. Include what you found, how to reproduce it, and which Pluto version.
+Please **don't open a public issue** for a security problem. Use GitHub's private report instead: this repository → **Security** → **Report a vulnerability**. Include what you found, how to reproduce it, and which Pluto version. No GitHub account? Write to pluto.desktop@gmail.com with "Security" in the subject. Please don't send your `pluto.db` file, passwords or keys.
 
 You'll get an answer within 7 days. Fixes for confirmed problems go into the next release, and the report is credited unless you'd rather not be named.
 

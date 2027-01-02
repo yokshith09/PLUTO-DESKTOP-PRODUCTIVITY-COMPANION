@@ -84,6 +84,8 @@ The count sees every install. Sign-in sees only the few who want friends: a smal
 | Passkey | Free | Hard to steal | Tied to a web domain, awkward in a desktop window |
 | No account: a key made on the PC plus a friend code | Free | Least data of all | Lose the PC, lose the friends. Endless free accounts for a nuisance |
 
+> **2027-01-02 (owner):** wants codes, recovery and news by email from Pluto's address. That moves the email code up. It can't be sent from `pluto.desktop@gmail.com`: a mail service sends only for a domain we control. So: buy a domain, set its SPF, DKIM and DMARC records, then send from it. No passwords, so nothing to recover. Holding addresses changes the privacy page and the "stolen database" list below; store the address only while it is needed to sign in. Open to the owner (`DECISIONS.md`).
+
 **Start with GitHub through the browser.** It fits "ask developers to sign in", costs nothing, and lets us store no email and no GitHub name. Add the email code when real students are turned away. If holding the least data matters more, take the key pair instead.
 
 **How it works**

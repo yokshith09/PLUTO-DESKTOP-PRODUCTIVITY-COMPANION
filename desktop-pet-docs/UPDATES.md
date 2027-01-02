@@ -39,6 +39,34 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 
 **The first update needs two releases.** Versions up to 0.7.4 have no updater, so people install the next one by hand. The one after that is the first that arrives by itself.
 
+## Checklist for 0.8.0
+
+**Before the build (Claude)**
+
+- [x] "What's new" text
+- [ ] Every check green on `main`
+- [x] No other company's name among the characters
+- [x] UI, server, script and Rust tests pass with the version set to 0.8.0 (tried without committing it)
+
+**Before the build (owner)**
+
+- [ ] Both secrets are in GitHub: Settings, Secrets and variables, Actions shows `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Claude can't see this. If one is missing, 0.8.0 builds but can never update itself
+- [ ] `pluto.key` and its password are saved in two places outside this PC
+- [ ] The new `server/dist/pluto-api.js` is pasted into `pluto-api`
+- [ ] A yes to the version change
+
+**Before publishing the draft (owner, on a real PC)**
+
+- [ ] `latest.json` is among the draft's files. If not, don't publish
+- [ ] It installs over 0.7.4; notes, tasks and time are still there
+- [ ] The pet can be dragged, thrown and right-clicked; the dashboard opens, closes and opens again
+- [ ] Time page, a project's setup and Hours tab, the vault with a made-up key
+- [ ] "Get my code" on the invites page answers
+
+**After publishing (Claude)**
+
+- [ ] `VERSION` in `scripts/site-pages.py`, and the website stops saying the characters are "not in the download yet"
+
 ## Test before you rely on it
 
 1. Publish version A with the key in it, install it on your PC.

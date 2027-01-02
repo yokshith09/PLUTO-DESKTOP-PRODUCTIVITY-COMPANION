@@ -1,0 +1,69 @@
+    <section class="page-hero" aria-labelledby="page-h">
+      <h1 id="page-h">Help</h1>
+      <p class="lede">Short answers to what goes wrong most often. Not here? Write to <a href="mailto:{{MAIL}}">{{MAIL}}</a>.</p>
+    </section>
+
+    <section class="faq faq-wide help" aria-label="Answers">
+      <h2>Installing</h2>
+      <details>
+        <summary>Windows says it doesn't recognise Pluto</summary>
+        <p>Pluto isn't code-signed yet, so SmartScreen warns about it. Choose <i>More info</i>, then <i>Run anyway</i>. Only do that with a file you got from <a href="download.html">our Download page</a>.</p>
+      </details>
+      <details>
+        <summary>My Mac won't open Pluto</summary>
+        <p>Pluto isn't signed yet, so macOS stops it the first time. Try to open it once, then go to <i>System Settings, Privacy &amp; Security</i>, scroll down and choose <i>Open Anyway</i>. On macOS 14 or older, right-click Pluto in Applications and choose <i>Open</i> instead. You need an Apple silicon Mac (M1 or newer).</p>
+      </details>
+      <details>
+        <summary>How do I get a newer version?</summary>
+        <p>Download it from <a href="download.html">the Download page</a> and install it over the old one. Your tasks, notes and time stay. To be safe, save a copy first: <i>Settings, Data, Export everything</i>.</p>
+      </details>
+
+      <h2>The pet</h2>
+      <details>
+        <summary>The pet has disappeared</summary>
+        <p>It hides while a game, film or presentation fills the screen, and comes back afterwards. If it doesn't, right-click the Pluto icon near the clock and choose <i>Bring the pet back</i>.</p>
+      </details>
+      <details>
+        <summary>I can't move the pet, or nothing happens when I click it</summary>
+        <p>Older versions could freeze after Pluto's window was closed. Install {{VERSION}} over yours. If it still happens, write to us.</p>
+      </details>
+      <details>
+        <summary>The pet is in my way</summary>
+        <p>On the Character page you can make it smaller or see-through, or switch off <i>Show on desktop</i>. Everything else keeps working without it.</p>
+      </details>
+
+      <h2>Your data</h2>
+      <details>
+        <summary>My time isn't being counted</summary>
+        <p>Time tracking is off until you switch it on: open <i>Time</i>, then <i>Tracking and privacy</i>, and switch on <i>Track app usage</i>. Websites have their own switch below it.</p>
+      </details>
+      <details>
+        <summary>I forgot my diary password</summary>
+        <p>On the locked diary, choose <i>Forgot the password? Use the recovery key</i>. Without that key nobody can open the diary, and that includes us: we don't have a copy of your password, your key or your diary.</p>
+      </details>
+      <details>
+        <summary>How do I move Pluto to a new computer?</summary>
+        <p>On the old one: <i>Settings, Data, Export everything</i>. On the new one: <i>Settings, Data, Import from a file</i>, before you add anything there, because import needs an empty Pluto.</p>
+      </details>
+
+      <h2>Assistants</h2>
+      <details>
+        <summary>My coding assistant can't find Pluto</summary>
+        <p>On the Assistants page, check that Assistants is switched on and that your assistant is connected. Then close the assistant completely and open it again; it looks for Pluto only when it starts.</p>
+      </details>
+    </section>
+
+    <section class="prose" aria-label="Contact">
+      <div class="prose-block" id="contact" data-reveal>
+        <h2>Write to us</h2>
+        <p><a class="btn" href="mailto:{{MAIL}}?subject=Pluto%20help">Write an email</a></p>
+        <p>The address is <b>{{MAIL}}</b>. It helps to say:</p>
+        <ul>
+          <li>your Pluto version (<i>Settings, About Pluto</i>), and Windows or Mac</li>
+          <li>what you did, what you expected, and what happened</li>
+          <li>a screenshot, if nothing private is in it</li>
+        </ul>
+        <p><b>Please don't send</b> your <code>pluto.db</code> file, an export, passwords, keys or card numbers. We never need them, and we will never ask for them. If a message that says it's from Pluto asks, it isn't from us.</p>
+        <p>Found a security problem? Put "Security" in the subject. <a href="privacy.html#contact">What we keep when you write</a>.</p>
+      </div>
+    </section>

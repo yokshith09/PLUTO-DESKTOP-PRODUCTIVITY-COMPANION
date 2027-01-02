@@ -22,6 +22,7 @@ desktop-pet-docs/
 ├── UPDATES.md                ← automatic updates, and the key only the owner can make
 ├── MICROSOFT_STORE.md        ← can Pluto be in the Store: yes, after changes
 ├── ONLINE_PLAN.md            ← P9: friends, groups, sharing; what the server would keep
+├── PAYMENTS.md               ← Razorpay: what to ask first, setup steps, where each secret lives
 ├── VAULT_THREAT_MODEL.md     ← what the key vault protects, and what it can't
 ├── BUSINESS_MODEL.md         ← memory and Pro: free, paid, prices, tests (accepted 2026-12-31)
 ├── MCP_PLAN.md               ← P4 in full: MCP server, tools, safeguards, hooks, tests, open questions

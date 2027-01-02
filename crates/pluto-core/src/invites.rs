@@ -24,7 +24,7 @@ pub const LADDER: [&str; 20] = [
     "mushi",
     "jelli",
     "astro",
-    "axie",
+    "gilly",
     "lumi",
     "waddles",
     "prickles",

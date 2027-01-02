@@ -18,7 +18,7 @@ const LADDER: PetPack[] = [
   made("mushi", "Mushi", "a calm mushroom who likes walks", { name: "Mushroom Bloom", line: "Give it time. Things grow.", pose: "cheer", trigger: "daily", every: 3 }),
   made("jelli", "Jelli", "a jellyfish lit from inside", { name: "Aurora Flow", line: "Breathe in... and glow.", pose: "cheer", trigger: "daily", every: 3 }),
   made("astro", "Astro", "a golden starfish with too much energy", { name: "Starburst", line: "Three, two, one... STAR!", pose: "party", trigger: "tasks", every: 5 }),
-  made("axie", "Axie", "a tiny pastel axolotl", { name: "Bubble Bloom", line: "Blub! Make a wish, quick.", pose: "cheer", trigger: "click", every: 6 }),
+  made("gilly", "Gilly", "a tiny pastel axolotl", { name: "Bubble Bloom", line: "Blub! Make a wish, quick.", pose: "cheer", trigger: "click", every: 6 }),
   made("lumi", "Lumi", "a small golden firefly", { name: "Light Trail", line: "Follow the light!", pose: "party", trigger: "tasks", every: 5 }),
   made("waddles", "Waddles", "a round baby penguin", { name: "Penguin Slide", line: "Meant to do that.", pose: "party", trigger: "tasks", every: 4 }),
   made("prickles", "Prickles", "a small round cactus", { name: "Desert Bloom", line: "Don't tell anyone I'm fun.", pose: "cheer", trigger: "daily", every: 3 }),

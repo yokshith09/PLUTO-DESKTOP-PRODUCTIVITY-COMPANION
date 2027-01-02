@@ -23,7 +23,7 @@ VERSION = "0.7.4"
 # from the briefs; the pictures are made by scripts/site-coming.py.
 # In the order invites unlock them: the owner's own numbers (a test compares it with the app and the server).
 COMING = [("collection-1", i) for i in ("linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro")] + [
-    ("collection-2", i) for i in ("axie", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble")]
+    ("collection-2", i) for i in ("gilly", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble")]
 FEW = ("waddles", "patch", "ember", "jelli", "moony", "mushi")
 
 # The payment test (M-PROOF, desktop-pet-docs/PAID_USE_CASE.md). Owner: fill in BOTH payment links
@@ -90,10 +90,13 @@ PAGES = {
     "download": ("Download Pluto",
                  "Download Pluto for Windows or macOS. Free, no account. How to install it and what to expect the first time you open it.",
                  "page", "download"),
+    "help": ("Help: Pluto",
+             "Help with Pluto: installing it, a pet that disappeared, time that isn't counted, a forgotten diary password, moving to a new computer, and how to write to us.",
+             "page", "help"),
     "404": ("Page not found: Pluto", "This page drifted out of orbit.", "page", ""),
 }
 
-NAV = [("features", "Features"), ("characters", "Pet library"), ("assistants", "Assistants"), ("pricing", "Pricing"), ("privacy", "Privacy")]
+NAV = [("features", "Features"), ("characters", "Pet library"), ("assistants", "Assistants"), ("pricing", "Pricing"), ("privacy", "Privacy"), ("help", "Help")]
 
 COLOURS = [
     ("periwinkle", "Periwinkle", "oklch(0.52 0.19 262)"),
@@ -103,6 +106,8 @@ COLOURS = [
     ("copper", "Copper", "oklch(0.53 0.15 48)"),
 ]
 
+# Where people write to us (owner 2027-01-02).
+MAIL = "pluto.desktop@gmail.com"
 RELEASES = "https://github.com/yokshith09/PLUTO-DESKTOP-PRODUCTIVITY-COMPANION/releases/latest"
 # Download buttons go through the counting server (server/, owner's Cloudflare account): it counts
 # the click, then sends the installer itself (no GitHub page in between).
@@ -148,7 +153,7 @@ def header(current: str) -> str:
   </header>'''
 
 
-FOOTER = '''  <footer class="foot">
+FOOTER = f'''  <footer class="foot">
     <div class="foot-brand">
       <p class="foot-name"><img src="icon.png" alt="" width="28" height="28"> Pluto</p>
       <p>Small companion. Big universe.</p>
@@ -161,6 +166,8 @@ FOOTER = '''  <footer class="foot">
       <a href="pricing.html#waitlist">Paid plan waitlist</a>
       <a href="privacy.html">Privacy</a>
       <a href="download.html">Download</a>
+      <a href="help.html">Help</a>
+      <a href="mailto:{MAIL}">Email us</a>
     </nav>
     <p class="foot-small">© 2026 Quorbit Technologies.</p>
   </footer>'''
@@ -187,7 +194,7 @@ def coming(ids: tuple[str, ...] | None = None) -> str:
 def page(name: str) -> str:
     title, desc, body_class, current = PAGES[name]
     body = (BODIES / f"{name}.html").read_text(encoding="utf-8").rstrip() + "\n"
-    body = body.replace("{{COUNTER}}", COUNTER).replace("{{RELEASES}}", RELEASES).replace("{{DL_WINDOWS}}", DL_WINDOWS).replace("{{DL_MAC}}", DL_MAC)
+    body = body.replace("{{MAIL}}", MAIL).replace("{{COUNTER}}", COUNTER).replace("{{RELEASES}}", RELEASES).replace("{{DL_WINDOWS}}", DL_WINDOWS).replace("{{DL_MAC}}", DL_MAC)
     body = body.replace("{{VERSION}}", VERSION).replace("{{COMING}}", coming()).replace("{{COMING_FEW}}", coming(FEW))
     if name == "early":
         body = early(body)

@@ -59,7 +59,7 @@ var LADDER = [
   "mushi",
   "jelli",
   "astro",
-  "axie",
+  "gilly",
   "lumi",
   "waddles",
   "prickles",

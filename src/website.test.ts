@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { HELP_MAIL, HELP_URL } from "@/features/guide/content";
 import { COLOURS, DEFAULT_COLOUR, PALETTES } from "@/lib/colours";
 
 /**
@@ -13,7 +14,7 @@ import { COLOURS, DEFAULT_COLOUR, PALETTES } from "@/lib/colours";
 const root = resolve(import.meta.dirname, "..");
 const site = (p: string) => resolve(root, "website", p);
 const read = (p: string) => readFileSync(site(p), "utf8");
-const PAGES = ["index", "features", "characters", "assistants", "pricing", "early", "privacy", "download", "404"];
+const PAGES = ["index", "features", "characters", "assistants", "pricing", "early", "privacy", "download", "help", "404"];
 const pages = Object.fromEntries(PAGES.map((p) => [p, read(`${p}.html`)]));
 const html = pages.index ?? "";
 const all = Object.values(pages).join("\n");
@@ -126,6 +127,25 @@ describe("website", () => {
       expect(section).toContain(`data-move="coming/${id}-move.webp"`);
       expect(readFileSync(site(`coming/${id}-move.webp`)).equals(readFileSync(resolve(root, "packs", id, "special.webp"))), id).toBe(true);
     }
+  });
+
+  it("help: one address everywhere, the app opens this page, and it never asks for anything secret", () => {
+    const help = pages.help ?? "";
+    for (const [name, page] of Object.entries(pages)) expect(between(page, '<footer class="foot">', "</footer>"), name).toContain(`href="mailto:${HELP_MAIL}"`);
+    for (const m of all.matchAll(/mailto:([^"?]+)/g)) expect(m[1]).toBe(HELP_MAIL);
+    expect(readFileSync(resolve(root, "SECURITY.md"), "utf8")).toContain(HELP_MAIL);
+    expect(HELP_URL).toBe("https://pluto.desktop-productivty.workers.dev/help");
+    expect(help).toMatch(/Please don't send<\/b> your <code>pluto\.db/);
+    expect(between(help, '<main', "</main>")).not.toMatch(/<form|<input/);
+    // Names on the page are the app's own.
+    const src = (f: string) => readFileSync(resolve(root, f), "utf8");
+    expect(src("src-tauri/src/tray.rs")).toContain('"Bring the pet back"');
+    expect(src("src/features/character/CharacterPage.tsx")).toContain('"Show on desktop"');
+    expect(src("src/features/settings/DataSection.tsx")).toMatch(/"Export everything"[\s\S]*"Import from a file"/);
+    expect(src("src/features/time/TrackingSettings.tsx")).toContain('"Track app usage"');
+    expect(src("src/features/diary/DiaryPage.tsx")).toContain("Forgot the password? Use the recovery key");
+    // Emails sit with Google, and the privacy page says so.
+    expect(pages.privacy).toMatch(/id="contact"[\s\S]*Google \(Gmail\)/);
   });
 
   it("offers exactly the app's colours, with the app's default first (owner, 2026-11-20)", () => {

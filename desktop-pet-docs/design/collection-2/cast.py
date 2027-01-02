@@ -59,7 +59,7 @@ def mallow():
     return dict(top=1.85, wide=1.9, neck=(.4, 1.7))
 
 
-def axie():
+def gilly():
     pink, deep, cream = "#F9BCC8", "#EE6A86", "#FFE9E4"; about(tone="#F3A9B8", front=(-.62, .66, .20), brow="#C04F6C")
     legs = [limb(n, [(x, -.02, .34, .17), (x * 1.09, -.08, .15, .16)]) for x, n in ((-.22, "legL"), (.22, "legR"))]; tail = part("tail", (.10, .28, .42))
     b = melt([ball((0, 0, 1.30), (.72, .56, .54)), ball((0, .02, .58), (.42, .37, .44)), ball((0, 0, .90), (.34, .32, .24)),

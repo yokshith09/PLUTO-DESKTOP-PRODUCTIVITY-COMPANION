@@ -44,7 +44,7 @@ def mallow(p, row, i):
          lambda: p.set(squash=.96, eyes="closed", mouth="o", fx=dict(toast=.35)), lambda: p][i]()
 
 
-def axie(p, row, i):
+def gilly(p, row, i):
     if row.startswith("running-"): p.set(turn=p.turn * .70, parts=sway(-34, "gill"))
     if row == "jumping": p.set(sizes=dict(gillL=(1, 1.1, 1.2, 1.1, 1)[i], gillR=(1, 1.1, 1.2, 1.1, 1)[i]))
     if row == "special":

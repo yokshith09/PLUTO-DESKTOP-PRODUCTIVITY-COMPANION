@@ -4,13 +4,14 @@
 
 ## Where we are
 
-- **58 of 99 listed features are built, 4 partly, 19 not started, 18 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). The list groups small things, so read it as a map, not as hours of work.
+- **58 of 99 listed features are built, 4 partly, 18 not started, 19 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). On 2027-01-02 the owner moved limits to later. The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
-- **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
+- **Now:** release 0.8.0, with everything that is built (owner 2027-01-02). Then M-PROOF, the payment test; Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
+- **The same picture for the owner:** the artifact "Pluto plan", made from this page on 2027-01-02.
 - **Done by the owner on 2027-01-01:** the update key (public half on `main`), the server's new code and tables. The waitlist is open.
 - **Nobody has watched the new parts on a real PC.** The owner's PC has no room to build from source. The way round it: a draft release, whose installer is a small download (0.7.4's is 9 MB).
-- **Waiting on the owner:** a yes to that draft release and a new name for Axie; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
+- **Waiting on the owner:** a yes to the draft 0.8.0 build (owner 2027-01-02: not yet, get things ready first); a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
 
 ## Phases
 
@@ -24,9 +25,9 @@
 | **P4.5** Full screen and tabs | The pet behaves around full-screen apps | 2 | 0 | 0 | 0 |
 | **P5** Small features | Quick wins | 5 | 0 | 0 | 0 |
 | **P5b** System desk | The computer's controls beside the pet | 7 | 0 | 0 | 0 |
-| **PW** Website and numbers | People can find Pluto, and you can count them | 4 | 0 | 0 | 0 |
+| **PW** Website and numbers | People can find Pluto, and you can count them | 5 | 0 | 0 | 0 |
 | **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 2 | 0 | 1 |
-| **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 14 | 0 |
+| **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 13 | 1 |
 | **PT** Time analytics | A Time tab that explains itself | 1 | 0 | 0 | 0 |
 | **P5e** Developer workspace | Project setup without leaking keys | 4 | 0 | 0 | 0 |
 | **P5f** Phone to PC | Send a file without a cloud | 0 | 0 | 1 | 0 |
@@ -35,7 +36,7 @@
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
 | **P9** Online | Things that need other people | 0 | 1 | 4 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **58** | **4** | **19** | **18** |
+| **All** | | **58** | **4** | **18** | **19** |
 
 ## Milestones ahead, in the advised order
 
@@ -50,7 +51,7 @@ Sizes are relative: S, M, L, XL.
 | 5 | **M-WORKLOG** | PM | A client page as PDF or CSV | M | You send one to a real client | Try it for two weeks |
 | 6 | **M-RESUME** | PM | Open a project where you left it | M | Works on your two projects for a week | Use it |
 | 7 | **M-CHECK** | PM | Chats checked against commits | M | Finds a "done" with no commit, and stays quiet when there is one | None |
-| 8 | **M-CHAR** | P3 | Nine reactions and one special for each of the twenty. **Made** | S left | Each has been watched on a real desktop | Watch them; a new name for Axie before it ships |
+| 8 | **M-CHAR** | P3 | Nine reactions and one special for each of the twenty. **Made** | S left | Each has been watched on a real desktop | Watch them |
 | 9 | **M-MEM2** | PM | Cursor, OpenCode, Antigravity, files from ChatGPT and Claude | M | One chat from each is found | None |
 | 10 | **M-TIME, M-DEV1, M-VAULT** | PT, P5e | Time analytics, project setup, the vault. **Code done** | S left | The checklists in `ROADMAP_2026-12.md` pass on a real PC | Read `VAULT_THREAT_MODEL.md` before putting a real key in |
 | 11 | **ON-0, ON-1** | P9 | Invites page; share a character as a file. No sign-in | M | See `ONLINE_PLAN.md` | Server live 2027-01-01. Left: a release, then two real computers |
@@ -156,6 +157,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Feature | Status |
 |---|---|
 | Website, live | Built |
+| Help page with the contact address, also from the app's Settings | Built; the app's half comes with 0.8.0 |
 | Anonymous counting server, live | Built |
 | Admin dashboard, live | Built |
 | Waitlist: on the website, open since 2027-01-01; joining and deleting yourself not tried on the live server yet | Built, Unverified |
@@ -175,7 +177,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Feature | Status |
 |---|---|
 | Reads Claude Code and Codex logs (token counts only today) | Partly |
-| Claude and Codex limits, with a warning before they stop you (paid, owner 2027-01-01) | Not started |
+| Claude and Codex limits, with a warning before they stop you (paid, owner 2027-01-01; later, not in 0.8.0, owner 2027-01-02) | On hold |
 | Make your own character, step by step, inside Pluto (paid, owner 2027-01-01) | Not started |
 | Search your AI chats, per project | Not started |
 | Hides passwords and keys before anything is kept | Not started |

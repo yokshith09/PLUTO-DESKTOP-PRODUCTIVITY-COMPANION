@@ -12,13 +12,13 @@ const shipped = Object.keys(conf.bundle.resources);
  * (Mira and Raja were deleted from the app, owner 2026-11-20.)
  */
 const SHIPPED = ["bolt", "ghosty", "mochi", "pip"];
-const COLLECTION_2 = ["axie", "echo", "ember", "lumi", "mallow", "moony", "nib", "prickles", "sunny", "waddles", "wobble"];
+const COLLECTION_2 = ["echo", "ember", "gilly", "lumi", "mallow", "moony", "nib", "prickles", "sunny", "waddles", "wobble"];
 /**
  * What invites unlock, one friend each, first to last: the owner's own numbers from when the
  * characters were approved, the rule from 2027-01-01. Shipped in a folder of its own, so the
  * library shows only unlocked ones.
  */
-const LADDER = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro", "axie", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble"];
+const LADDER = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro", "gilly", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble"];
 describe("built-in characters in the installer", () => {
   it("only ships packs that exist", () => {
     const packs = readdirSync(resolve(root, "packs"));

@@ -975,3 +975,9 @@ html:not(.guided) .guide { display: none; }
 .three-on .hello { bottom: clamp(160px, 21vh, 220px); }
 .over-bear, .over-bear * { cursor: grab !important; }
 @media (max-width: 860px) { .story-three { display: none; } }
+
+/* Help page: one list of answers under several headings. */
+.help h2 { margin-top: 40px; }
+.help h2:first-child { margin-top: 0; }
+.help details + h2 { border-top: 0; }
+.more-help { margin-top: 20px; }
