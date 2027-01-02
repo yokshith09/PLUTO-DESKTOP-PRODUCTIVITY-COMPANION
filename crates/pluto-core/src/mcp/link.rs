@@ -10,11 +10,13 @@ use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
+use super::waiting::ChatRef;
 use super::{Host, PlutoMcp, RateLimit};
 
 const HELLO: &str = "PLUTO1";
 /// The longest first line accepted.
-const HELLO_MAX: usize = 256;
+/// (a reaction line also carries the path of the chat's log, percent-encoded).
+const HELLO_MAX: usize = 4096;
 /// How long a new connection may take to introduce itself.
 pub const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 /// The longest assistant id.
@@ -40,26 +42,34 @@ pub fn hello_line(token: &str, assistant: &str) -> String {
 pub const REACT_HELLO: &str = "PLUTO1R";
 
 pub fn react_line(token: &str, assistant: &str, reaction: &str, place: Option<&str>) -> String {
-    react_line_at(token, assistant, reaction, place, None)
+    react_line_at(token, assistant, reaction, place, &ChatRef::default())
 }
 
 /// The same line with the window the chat runs in (A-4): a last word `w=<number>`, which an
 /// encoded place can never be (its `=` would be `%3D`). The number is the platform's handle
 /// (Windows: the top-level window; macOS: the app's process id); Pluto only hands it back to the OS.
+/// The chat's log file follows as `t=<percent-encoded path>`.
 pub fn react_line_at(
     token: &str,
     assistant: &str,
     reaction: &str,
     place: Option<&str>,
-    window: Option<i64>,
+    at: &ChatRef,
 ) -> String {
     let mut line = format!("{REACT_HELLO} {token} {assistant} {reaction}");
     if let Some(p) = place.and_then(super::hookctx::clean_place) {
         line.push(' ');
         line.push_str(&super::hookctx::encode(&p));
     }
-    if let Some(w) = window {
+    if let Some(w) = at.window {
         line.push_str(&format!(" w={w}"));
+    }
+    if let Some(log) = at.log.as_deref().and_then(|p| p.to_str()) {
+        let word = format!(" t={}", super::hookctx::encode(log));
+        // A path too long for the line is left out; the notice then goes the older ways.
+        if line.len() + word.len() < HELLO_MAX {
+            line.push_str(&word);
+        }
     }
     line.push('\n');
     line
@@ -73,8 +83,8 @@ pub fn check_react(line: &str, token: &str) -> Result<ReactLine, Refused> {
     check_react_at(line, token).map(|(r, _)| r)
 }
 
-/// [`check_react`], also giving the chat's window when the line names one (A-4).
-pub fn check_react_at(line: &str, token: &str) -> Result<(ReactLine, Option<i64>), Refused> {
+/// [`check_react`], also giving the chat's window and log when the line names them (A-4).
+pub fn check_react_at(line: &str, token: &str) -> Result<(ReactLine, ChatRef), Refused> {
     let mut parts = line.trim_end_matches(['\r', '\n']).split(' ');
     let (Some(REACT_HELLO), Some(given), Some(id), Some(name)) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -82,14 +92,20 @@ pub fn check_react_at(line: &str, token: &str) -> Result<(ReactLine, Option<i64>
         return Err(Refused::BadHello);
     };
     let mut place = None;
-    let mut window = None;
+    let mut at = ChatRef::default();
     for word in parts {
         if let Some(n) = word.strip_prefix("w=") {
-            if window.is_some() {
+            if at.window.is_some() || at.log.is_some() {
                 return Err(Refused::BadHello);
             }
-            window = Some(n.parse::<i64>().map_err(|_| Refused::BadHello)?);
-        } else if place.is_none() && window.is_none() {
+            at.window = Some(n.parse::<i64>().map_err(|_| Refused::BadHello)?);
+        } else if let Some(path) = word.strip_prefix("t=") {
+            if at.log.is_some() {
+                return Err(Refused::BadHello);
+            }
+            let path = super::hookctx::decode(path).filter(|p| !p.is_empty() && !p.contains('\0'));
+            at.log = Some(path.ok_or(Refused::BadHello)?.into());
+        } else if place.is_none() && at == ChatRef::default() {
             place = Some(
                 super::hookctx::decode(word)
                     .and_then(|p| super::hookctx::clean_place(&p))
@@ -107,7 +123,7 @@ pub fn check_react_at(line: &str, token: &str) -> Result<(ReactLine, Option<i64>
         .find(|(n, _)| *n == name)
         .map(|(n, _)| *n);
     match known {
-        Some(reaction) if id_is_valid(id) => Ok(((id.to_owned(), reaction, place), window)),
+        Some(reaction) if id_is_valid(id) => Ok(((id.to_owned(), reaction, place), at)),
         _ => Err(Refused::BadHello),
     }
 }
@@ -214,9 +230,9 @@ where
         return approve_one(stream, &line, token, host).await;
     }
     if line.starts_with(REACT_HELLO) {
-        let ((id, reaction, place), window) = check_react_at(&line, token)?;
+        let ((id, reaction, place), at) = check_react_at(&line, token)?;
         let server = PlutoMcp::new(host, &display_name(&id), limit_for(&id));
-        let said = server.react_once_at(reaction, place.as_deref(), window);
+        let said = server.react_once_at(reaction, place.as_deref(), at);
         let _ = stream.write_all(format!("{said}\n").as_bytes()).await;
         let _ = stream.shutdown().await;
         return Ok(id);
@@ -311,22 +327,22 @@ pub async fn send_reaction<P>(
 where
     P: AsyncRead + AsyncWrite + Unpin,
 {
-    send_reaction_at(pipe, token, assistant, reaction, place, None).await
+    send_reaction_at(pipe, token, assistant, reaction, place, &ChatRef::default()).await
 }
 
-/// [`send_reaction`], also telling Pluto which window the chat runs in (A-4).
+/// [`send_reaction`], also telling Pluto where the chat runs (A-4).
 pub async fn send_reaction_at<P>(
     mut pipe: P,
     token: &str,
     assistant: &str,
     reaction: &str,
     place: Option<&str>,
-    window: Option<i64>,
+    at: &ChatRef,
 ) -> Option<String>
 where
     P: AsyncRead + AsyncWrite + Unpin,
 {
-    pipe.write_all(react_line_at(token, assistant, reaction, place, window).as_bytes())
+    pipe.write_all(react_line_at(token, assistant, reaction, place, at).as_bytes())
         .await
         .ok()?;
     let mut answer = String::new();

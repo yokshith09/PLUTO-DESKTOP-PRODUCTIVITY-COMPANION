@@ -1,8 +1,11 @@
 //! Chats waiting for you (A-1, owner-approved 2026-11-04): the number on the pet and its hover list.
 //!
 //! A chat is one assistant in one folder. It is added when the assistant needs you or asks for a
-//! permission, and removed when you reply (a new hook), when that chat finishes, or after
+//! permission, and removed when you reply (a new hook), when that chat finishes, when its log shows
+//! it has moved on ([`moved_on`]: you answered inside the chat, which no hook reports), or after
 //! [`EXPIRES_MS`]. Two chats in the same folder count once: a hook only says the folder.
+
+use std::path::PathBuf;
 
 use serde::Serialize;
 
@@ -20,6 +23,29 @@ pub enum Kind {
     Permission,
 }
 
+/// Where a chat runs, as its hook reported it. Stays on this computer and is never sent to the pet.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChatRef {
+    /// The window the chat runs in (A-4): the platform's handle, only ever handed back to the OS.
+    pub window: Option<i64>,
+    /// The chat's own log file, which grows when the chat goes on.
+    pub log: Option<PathBuf>,
+}
+
+/// Whether lines added to a chat's log mean you answered: your reply, or the result of the step it
+/// had asked about (allowed or refused). Claude Code writes both as a `user` line; Codex writes a
+/// `user` message or a tool's output. Text that only mentions these words is escaped in the log.
+pub fn moved_on(added: &str) -> bool {
+    [
+        r#""type":"user""#,
+        r#""role":"user""#,
+        r#""type":"function_call_output""#,
+        r#""type":"custom_tool_call_output""#,
+    ]
+    .iter()
+    .any(|mark| added.contains(mark))
+}
+
 /// One waiting chat, as shown on the pet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Chat {
@@ -31,10 +57,9 @@ pub struct Chat {
     pub kind: Kind,
     /// Milliseconds since the epoch.
     pub since: i64,
-    /// The window the chat runs in (A-4): the platform's handle, only ever handed back to the OS.
-    /// Never sent to the pet; it gets `jump` instead.
+    /// Where it runs. Never sent to the pet; it gets `jump` instead.
     #[serde(skip)]
-    pub window: Option<i64>,
+    pub at: ChatRef,
     /// Whether a click can bring that chat's window forward.
     pub jump: bool,
 }
@@ -69,14 +94,14 @@ impl Waiting {
     /// A chat needs you. The same assistant and folder replaces its earlier entry.
     pub fn raise(&mut self, mut chat: Chat) {
         // A word from the chat that found no window keeps the one an earlier word found.
-        if chat.window.is_none() {
-            chat.window = self
+        if chat.at.window.is_none() {
+            chat.at.window = self
                 .chats
                 .iter()
                 .find(|c| c.assistant == chat.assistant && c.folder == chat.folder)
-                .and_then(|c| c.window);
+                .and_then(|c| c.at.window);
         }
-        chat.jump = chat.window.is_some();
+        chat.jump = chat.at.window.is_some();
         self.chats
             .retain(|c| !(c.assistant == chat.assistant && c.folder == chat.folder));
         self.chats.push(chat);
@@ -94,6 +119,15 @@ impl Waiting {
         self.chats.len() != before
     }
 
+    /// The chat that writes to `log` went on (wherever it changed folder to). `since` is the wait
+    /// that was being watched, so a newer question from the same chat stays.
+    pub fn answered(&mut self, log: &std::path::Path, since: i64) -> bool {
+        let before = self.chats.len();
+        self.chats
+            .retain(|c| !(c.since == since && c.at.log.as_deref() == Some(log)));
+        self.chats.len() != before
+    }
+
     /// Drops what has waited too long; true when something went.
     pub fn expire(&mut self, now: i64) -> bool {
         let before = self.chats.len();
@@ -108,7 +142,7 @@ impl Waiting {
             .iter()
             .rev()
             .filter(|c| c.assistant == assistant && folder.is_none_or(|f| c.folder == f))
-            .find_map(|c| c.window)
+            .find_map(|c| c.at.window)
     }
 
     pub fn list(&self) -> Vec<Chat> {
@@ -127,9 +161,48 @@ mod tests {
             detail: String::new(),
             kind,
             since,
-            window: None,
+            at: ChatRef::default(),
             jump: false,
         }
+    }
+
+    #[test]
+    fn only_your_answer_or_the_steps_result_counts_as_going_on() {
+        for yes in [
+            r#"{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]}}"#,
+            r#"{"type":"response_item","payload":{"type":"function_call_output","output":"ok"}}"#,
+            r#"{"type":"response_item","payload":{"type":"message","role":"user","content":[]}}"#,
+        ] {
+            assert!(moved_on(yes), "{yes}");
+        }
+        for no in [
+            "",
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash"}]}}"#,
+            r#"{"type":"system","subtype":"stop_hook_summary"}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"{\"type\":\"user\"}"}]}}"#,
+        ] {
+            assert!(!moved_on(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn an_answer_in_the_chat_clears_that_wait_but_not_a_newer_question() {
+        let mut w = Waiting::default();
+        let log = PathBuf::from("/t/a.jsonl");
+        let asked = |since| {
+            let mut c = chat("Claude Code", "app", Kind::Permission, since);
+            c.at.log = Some(log.clone());
+            c
+        };
+        w.raise(asked(1));
+        w.raise(asked(5));
+        assert!(
+            !w.answered(&log, 1),
+            "that question was replaced by a newer one"
+        );
+        assert!(!w.answered(std::path::Path::new("/t/b.jsonl"), 5));
+        assert!(w.answered(&log, 5));
+        assert!(w.list().is_empty());
     }
 
     #[test]
@@ -211,10 +284,10 @@ mod tests {
     fn a_chat_remembers_its_window_and_a_bubble_finds_the_latest_one() {
         let mut w = Waiting::default();
         let mut a = chat("Claude Code", "app", Kind::Needs, 1);
-        a.window = Some(111);
+        a.at.window = Some(111);
         w.raise(a);
         let mut b = chat("Claude Code", "site", Kind::Permission, 2);
-        b.window = Some(222);
+        b.at.window = Some(222);
         w.raise(b);
         w.raise(chat("Codex", "app", Kind::Needs, 3));
         assert_eq!(w.window_of("Claude Code", Some("app")), Some(111));

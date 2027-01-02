@@ -16,4 +16,4 @@ export const GUIDE: GuideEntry[] = [
 /** The address people write to (owner 2027-01-02; scripts/site-pages.py has the same one). */
 export const HELP_MAIL = "pluto.desktop@gmail.com";
 
-export const CREDIT = "Built by QUORBIT TECHNOLOGIES";
+export const CREDIT = "Built by Swayam Krushi Labs";

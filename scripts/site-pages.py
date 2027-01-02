@@ -169,7 +169,7 @@ FOOTER = f'''  <footer class="foot">
       <a href="help.html">Help</a>
       <a href="mailto:{MAIL}">Email us</a>
     </nav>
-    <p class="foot-small">© 2026 Quorbit Technologies.</p>
+    <p class="foot-small"><img src="swayam-krushi-labs.png" alt="" width="22" height="22" loading="lazy">© 2026–2027 Swayam Krushi Labs</p>
   </footer>'''
 
 

@@ -3,6 +3,7 @@ import { Check, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNoteActions } from "@/hooks/usePluto";
 import { cn } from "@/lib/utils";
+import { plainToNote } from "./format";
 
 /** Quick capture, Keep style: one line to start, expands to a title and body. Ctrl/⌘ Enter saves, Esc discards. */
 export function NoteComposer({ className, onOpenEditor }: { className?: string; onOpenEditor: () => void }) {
@@ -16,7 +17,7 @@ export function NoteComposer({ className, onOpenEditor }: { className?: string; 
   const reset = () => { setOpen(false); setTitle(""); setBody(""); setPinned(false); };
   const save = async () => {
     if (!title.trim() && !body.trim()) return reset();
-    const note = await actions.create({ title: title.trim(), body, color: "default", label_ids: [] });
+    const note = await actions.create({ title: title.trim(), body: plainToNote(body), color: "default", label_ids: [] });
     if (pinned) await actions.pin(note.id, true);
     reset();
   };

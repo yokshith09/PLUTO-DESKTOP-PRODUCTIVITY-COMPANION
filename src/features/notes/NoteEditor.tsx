@@ -1,8 +1,8 @@
-import { useProjectNames } from "@/features/projects/useProjectNames";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ProjectPicker } from "@/features/projects/ProjectPicker";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmAction } from "@/components/ConfirmAction";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, Bold, Check, CheckSquare, Code2, FolderKanban, Heading2, Italic, List, ListOrdered, MoreHorizontal, Palette, Pin, PinOff, Plus, SquareArrowOutUpRight, Tag, Trash2, Type } from "lucide-react";
+import { Archive, ArchiveRestore, Bold, Check, CheckSquare, Code2, Heading2, Italic, List, ListOrdered, MoreHorizontal, Palette, Pin, PinOff, Plus, SquareArrowOutUpRight, Tag, Trash2, Type } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { RichBody, type RichHandle, type RichKind } from "./RichBody";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { keys, useLabels, useNoteActions, useTasksQuery } from "@/hooks/usePluto
 import { TaskDetail } from "@/features/tasks/TaskDetail";
 import { STATUS_LABEL } from "@/lib/taskStatus";
 import { COLOR_NAMES } from "./colors";
+import { useNoteDraft } from "./useNoteDraft";
 import { CoursePicker } from "@/features/student/CoursePicker";
 import { NOTE_FONTS, checkCount, continueList, fontClass, lines, wrap, type Edit, type LineKind, type NoteFont } from "./format";
 
@@ -40,6 +41,9 @@ export function NoteEditor({ noteId, onClose, fullWindow = false }: { noteId: st
     queryKey: noteId ? keys.note(noteId) : ["note", "none"],
     queryFn: () => ipc.noteGet(noteId ?? ""),
     enabled: noteId !== null,
+    // Never open from a kept copy: the note may have been edited in its own window since, and the
+    // next key here would save the old text over the new (owner 2027-01-02, lost work).
+    gcTime: 0,
   });
   return (
     <Dialog open={noteId !== null} onOpenChange={(o) => !o && onClose()}>
@@ -76,21 +80,13 @@ function LinkedTasks({ noteId }: { noteId: string }) {
 function EditorBody({ note, onClose, fullWindow }: { note: Note; onClose: () => void; fullWindow: boolean }) {
   const actions = useNoteActions();
   const { font, set: setFont } = useNoteFont();
-  const projects = useProjectNames();
-  const [project, setProject] = useState(note.project ?? "");
   const { data: labelCounts = [] } = useLabels();
-  const [title, setTitle] = useState(note.title);
-  const [body, setBody] = useState(note.body);
-  const [status, setStatus] = useState<"saved" | "saving">("saved");
+  const { title, body, status, edit, flush } = useNoteDraft(note, (patch) => actions.update(note.id, patch));
   const [newLabel, setNewLabel] = useState("");
   /** "Show Markdown" (⋯ menu): the plain source instead of the formatted editor (owner 2026-11-03). */
   const [source, setSource] = useState(false);
   const rich = useRef<RichHandle>(null);
   const [labelsOpen, setLabelsOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latest = useRef({ title, body });
-  latest.current = { title, body };
-  const dirty = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -106,31 +102,15 @@ function EditorBody({ note, onClose, fullWindow }: { note: Note; onClose: () => 
     el.setSelectionRange(c.start, c.end);
   }, [body]);
 
-  const flush = async () => {
-    clearTimeout(timer.current);
-    if (!dirty.current) return;
-    dirty.current = false;
-    await actions.update(note.id, latest.current);
-    setStatus("saved");
-  };
-  const edit = (next: { title?: string; body?: string }) => {
-    if (next.title !== undefined) setTitle(next.title);
-    if (next.body !== undefined) setBody(next.body);
-    dirty.current = true;
-    setStatus("saving");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), 500);
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
-
   const close = async () => {
-    await flush();
+    // Text that could not be saved stays on screen; closing would lose it.
+    if (!(await flush())) return;
     await actions.discardIfEmpty(note.id);
     onClose();
   };
   /** Owner 2026-10-25: keep writing in a window of its own; the dashboard is free again. */
   const popOut = async () => {
-    await flush();
+    if (!(await flush())) return;
     await ipc.noteWindowOpen(note.id);
     onClose();
   };
@@ -152,9 +132,6 @@ function EditorBody({ note, onClose, fullWindow }: { note: Note; onClose: () => 
     return line(kind);
   };
   const progress = checkCount(body);
-  const saveProject = () => {
-    if ((note.project ?? "") !== project.trim()) void actions.update(note.id, { project: project.trim() });
-  };
   const labelIds = note.labels.map((l) => l.id);
   const toggleLabel = (id: string) =>
     void actions.update(note.id, { label_ids: labelIds.includes(id) ? labelIds.filter((x) => x !== id) : [...labelIds, id] });
@@ -214,13 +191,7 @@ function EditorBody({ note, onClose, fullWindow }: { note: Note; onClose: () => 
           {NOTE_FONTS.map((f) => <option key={f.value} value={f.value} className="bg-popover">{f.label}</option>)}
         </select>
         <div className="ml-auto"><CoursePicker kind="note" id={note.id} compact /></div>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <FolderKanban className="size-3.5" />
-          <input value={project} onChange={(e) => setProject(e.target.value)} onBlur={saveProject} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-            list="note-projects" maxLength={100} placeholder="No project" aria-label="Project"
-            className="h-7 w-36 rounded-md border border-foreground/15 bg-transparent px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
-          <datalist id="note-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
-        </label>
+        <ProjectPicker value={note.project ?? ""} onChange={(p) => void actions.update(note.id, { project: p })} />
         {!fullWindow && (
           <Button variant="ghost" size="sm" className="ml-1 h-7 px-2 text-xs" onClick={() => void popOut()} title="Keep writing in a window of its own">
             <SquareArrowOutUpRight />Own window
@@ -352,7 +323,7 @@ function EditorBody({ note, onClose, fullWindow }: { note: Note; onClose: () => 
         </DropdownMenu>
         {progress.total > 0 && <span className="ml-2 text-xs tabular-nums text-foreground/60">{progress.done} of {progress.total} done</span>}
         <span className="ml-auto mr-2 text-xs text-foreground/50" aria-live="polite">
-          {status === "saving" ? "Saving…" : `Edited ${timeAgo(note.edited_at)}`}
+          {status === "saving" ? "Saving…" : status === "failed" ? "Not saved yet. Trying again…" : `Edited ${timeAgo(note.edited_at)}`}
         </span>
         <Button size="sm" onClick={() => void close()}>Done</Button>
       </div>

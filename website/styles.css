@@ -604,7 +604,8 @@ code { font: 500 0.92em ui-monospace, "Cascadia Code", Menlo, monospace; padding
 .foot-links { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: start; }
 .foot-links a { color: var(--ink-soft); text-decoration: none; }
 .foot-links a:hover { color: var(--ink); }
-.foot-small { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid var(--line); }
+.foot-small img { border-radius: 5px; }
+.foot-small { display: flex; align-items: center; gap: 9px; grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid var(--line); }
 
 /* Reveals for cards on these pages */
 .motion .little-grid [data-reveal], .motion .install [data-reveal], .motion .prose [data-reveal], .motion .facts [data-reveal] { transform: translateY(24px); }

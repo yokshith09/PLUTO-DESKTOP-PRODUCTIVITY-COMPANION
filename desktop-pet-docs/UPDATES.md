@@ -80,3 +80,15 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 - A Microsoft Store build must not update itself. Pluto asks Windows whether it was installed as a Store package and leaves all of this out then (`src-tauri/src/store.rs`); there is no separate build.
 - Every version needs an entry in `src/features/whatsnew/notes.json`; a test fails without one.
 - Code: rules in `crates/pluto-core/src/updates.rs`, the rest in `src-tauri/src/updates.rs`, `scripts/updates/latest-json.mjs`, `scripts/updates/make-key.mjs`, `.github/workflows/release.yml`.
+
+## Before the repository goes private
+
+Do these in order. Switching to private first breaks every download button and every update.
+
+1. **Owner:** create a second, **public** repository that will hold only installers, for example `pluto-releases`, with a README and no code.
+2. **Owner:** make a fine-grained GitHub token that can write *Contents* of that one repository only. Save it in this repository under Settings, Secrets, Actions, with the name `RELEASES_TOKEN`. Never in a chat or a file.
+3. **Claude Code:** the release workflow puts the installers and `latest.json` there; the website, the counting server and the app's update address point there.
+4. **Owner:** publish 0.8.0 from there, install it, press Download on the website, press *Check now* in the app.
+5. Only then: Settings, General, Change visibility, Private. Try Download again in a private browser window.
+
+Worth knowing: checks on GitHub's computers are free for public repositories; private ones have a monthly allowance, and every push here runs several Windows and macOS jobs. Finish round R while the repository is public, and look at the billing page before switching.

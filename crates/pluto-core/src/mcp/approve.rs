@@ -75,6 +75,9 @@ pub struct Request {
     pub command: String,
     /// The chat's folder ("pluto").
     pub folder: String,
+    /// The chat's log file, so the card goes away when you answer in the chat instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log: Option<std::path::PathBuf>,
 }
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
@@ -103,6 +106,7 @@ pub fn from_hook(input: &str) -> Option<Request> {
         tool,
         command,
         folder,
+        log: s(&v, "transcript_path").map(Into::into),
     })
 }
 
@@ -247,7 +251,8 @@ mod tests {
             Request {
                 tool: "Bash".into(),
                 command: "git push origin main".into(),
-                folder: "pluto".into()
+                folder: "pluto".into(),
+                log: None,
             }
         );
         let e = from_hook(r#"{"cwd":"C:\\w\\site\\","tool_name":"Edit","tool_input":{"file_path":"C:\\etc\\hosts"}}"#).unwrap();

@@ -165,8 +165,8 @@ pub enum WaitChange {
         assistant: String,
         place: Option<String>,
         kind: waiting::Kind,
-        /// The window the chat runs in, when the hook could find it (A-4).
-        window: Option<i64>,
+        /// Where the chat runs, as far as the hook could tell (A-4).
+        at: waiting::ChatRef,
     },
     /// The chat replied (`agent_resumed`) or finished.
     Clear {
@@ -402,16 +402,16 @@ impl PlutoMcp {
     /// Plays one reaction. `place` says where it happened (a chat's folder and first request),
     /// shown after the line: "Claude Code is done · DESKTOP-PET · “fix tray”".
     pub fn react_once(&self, reaction: &'static str, place: Option<&str>) -> String {
-        self.react_once_at(reaction, place, None)
+        self.react_once_at(reaction, place, waiting::ChatRef::default())
     }
 
-    /// [`Self::react_once`] with the window the chat runs in (A-4), kept with the waiting chat so a
-    /// click on its bubble or its row can bring that window forward.
+    /// [`Self::react_once`] with where the chat runs (A-4), kept with the waiting chat: a click on
+    /// its bubble or its row can bring its window forward, and its log tells when you answered.
     pub fn react_once_at(
         &self,
         reaction: &'static str,
         place: Option<&str>,
-        window: Option<i64>,
+        mut at: waiting::ChatRef,
     ) -> String {
         // The waiting list is bookkeeping, not a message: it follows every hook, even a rate-limited
         // one, and a held bubble (focus guard) still shows on the badge.
@@ -420,7 +420,9 @@ impl PlutoMcp {
             let place = place.map(str::to_owned);
             let on = |key: &str| host.reaction_allowed(&assistant, key);
             // "Click goes to its window" off: keep no window with the waiting chat.
-            let window = if on("click") { window } else { None };
+            if !on("click") {
+                at.window = None;
+            }
             match reaction {
                 "agent_needs_you" | "agent_permission" if on("needs") => {
                     host.waiting(WaitChange::Raise {
@@ -431,7 +433,7 @@ impl PlutoMcp {
                         } else {
                             waiting::Kind::Needs
                         },
-                        window,
+                        at,
                     });
                 }
                 "agent_done" | "agent_resumed" => host.waiting(WaitChange::Clear {

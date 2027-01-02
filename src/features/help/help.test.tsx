@@ -19,7 +19,7 @@ describe("Help page", () => {
     const ids = [...ANSWERS.flatMap((g) => g.items), ...GUIDE].map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(GUIDE.map((g) => g.id)).toEqual(expect.arrayContaining(["tracking", "privacy", "data"]));
-    expect(CREDIT).toBe("Built by QUORBIT TECHNOLOGIES");
+    expect(CREDIT).toBe("Built by Swayam Krushi Labs");
     as("general");
     render(wrap(<HelpPage onPage={vi.fn()} onProfile={vi.fn()} />));
     expect(await screen.findByText("The pet has disappeared")).toBeTruthy();

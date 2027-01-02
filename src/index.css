@@ -298,6 +298,8 @@ html.pet * { scrollbar-width: none; }
 /* U-1 rich note editor (TipTap). Boxes, headings and lists as you write. */
 .pluto-rich .ProseMirror { min-height: 16rem; outline: none; }
 .pluto-rich .ProseMirror > * + * { margin-top: 0.35em; }
+.pluto-rich .ProseMirror hr { border: 0; border-top: 2px solid color-mix(in oklab, var(--foreground) 30%, transparent); margin: 0.9em 0; }
+.pluto-rich .ProseMirror hr.ProseMirror-selectednode { border-top-color: var(--primary); }
 .pluto-rich .ProseMirror h1 { font-size: 1.35em; font-weight: 650; }
 .pluto-rich .ProseMirror h2 { font-size: 1.2em; font-weight: 650; margin-top: 0.6em; }
 .pluto-rich .ProseMirror h3 { font-size: 1.05em; font-weight: 650; }

@@ -100,18 +100,23 @@ async fn react_now(assistant: &str, reaction: &str, extra: Option<String>) {
     // and whether it is asking for permission (owner 2026-11-03).
     // Codex hands its turn's details over as a last argument and OpenCode's plugin sets
     // PLUTO_CWD; Claude Code and Cursor pipe JSON in (H-1..H-3).
-    let (reaction, place) = match extra.or_else(hook_input) {
-        Some(input) => from_hook(reaction, &input),
-        None => (reaction, None),
+    let (reaction, place, log) = match extra.or_else(hook_input) {
+        Some(input) => {
+            let (reaction, place) = from_hook(reaction, &input);
+            (reaction, place, hookctx::parse(&input).transcript)
+        }
+        None => (reaction, None, None),
     };
     // The chat's terminal or editor window, so a click on its bubble can bring it forward (A-4).
-    // Only a chat that waits for you needs one.
-    let window = matches!(reaction, "agent_needs_you" | "agent_permission")
-        .then(crate::jump::my_window)
-        .flatten();
+    // Only a chat that waits for you needs one, and its log (to see when you answered there).
+    let waits = matches!(reaction, "agent_needs_you" | "agent_permission");
+    let at = waiting::ChatRef {
+        window: waits.then(crate::jump::my_window).flatten(),
+        log: log.filter(|_| waits),
+    };
     if let Some(pipe) = connect().await {
-        let _ = link::send_reaction_at(pipe, &token, assistant, reaction, place.as_deref(), window)
-            .await;
+        let _ =
+            link::send_reaction_at(pipe, &token, assistant, reaction, place.as_deref(), &at).await;
     }
 }
 
@@ -419,7 +424,7 @@ impl WaitList {
                 assistant,
                 place,
                 kind,
-                window,
+                at,
             } => {
                 let (folder, detail) = waiting::from_place(place.as_deref());
                 list.raise(waiting::Chat {
@@ -428,7 +433,7 @@ impl WaitList {
                     detail,
                     kind,
                     since: now,
-                    window,
+                    at,
                     jump: false,
                 });
             }
@@ -448,10 +453,74 @@ impl WaitList {
             .window_of(assistant, folder)
     }
 
+    /// You answered inside the chat that writes to `log`; true when its notice went.
+    fn answered(&self, log: &Path, since: i64) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .answered(log, since)
+    }
+
+    /// Whether the wait that began at `since` is still on the list.
+    fn has(&self, log: &Path, since: i64) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .list()
+            .iter()
+            .any(|c| c.since == since && c.at.log.as_deref() == Some(log))
+    }
+
     fn current(&self, now: i64) -> Vec<waiting::Chat> {
         let mut list = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         list.expire(now);
         list.list()
+    }
+}
+
+/// How often a waiting chat's log is looked at. Only its size is read until it grows.
+const LOG_LOOK: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Follows a chat's log from where it is now and ends when it shows that you answered inside the
+/// chat (owner 2027-01-02: "when I click yes in the chat I still see the notification on the pet";
+/// no hook reports that click). Never ends for a log that can't be read.
+async fn answered_in_chat(log: PathBuf) {
+    use std::io::{Read, Seek, SeekFrom};
+    /// What one look reads at most; a longer addition is read on with the next look.
+    const CHUNK: u64 = 256 * 1024;
+    let size = |p: &Path| {
+        std::fs::metadata(p)
+            .ok()
+            .filter(std::fs::Metadata::is_file)
+            .map(|m| m.len())
+    };
+    // The question itself may still be on its way into the log: what is written in the first
+    // moment belongs to it.
+    tokio::time::sleep(LOG_LOOK).await;
+    let Some(mut read_to) = size(&log) else {
+        return std::future::pending().await;
+    };
+    loop {
+        tokio::time::sleep(LOG_LOOK).await;
+        if size(&log).is_none_or(|now| now <= read_to) {
+            continue;
+        }
+        let mut added = Vec::new();
+        let read = std::fs::File::open(&log).and_then(|mut f| {
+            f.seek(SeekFrom::Start(read_to))?;
+            f.take(CHUNK).read_to_end(&mut added)
+        });
+        // Only whole lines: the rest of a line being written is read with the next look.
+        let whole = added.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+        let used = if whole == 0 && added.len() as u64 == CHUNK {
+            added.len()
+        } else {
+            whole
+        };
+        if read.is_ok() && waiting::moved_on(&String::from_utf8_lossy(&added[..used])) {
+            return;
+        }
+        read_to += used as u64;
     }
 }
 
@@ -669,13 +738,17 @@ fn effective_idle() -> u64 {
 
 impl<R: Runtime> ShellHost<R> {
     /// Shows the approval card on the pet and waits for a press; anything but the exact
-    /// "Allow once" or "Deny" is `Ask`.
-    async fn ask_approval(&self, assistant: &str, r: &approve::Request) -> approve::Decision {
+    /// "Allow once" or "Deny" is `Ask`. Also says whether you answered in the chat itself.
+    async fn ask_approval(
+        &self,
+        assistant: &str,
+        r: &approve::Request,
+    ) -> (approve::Decision, bool) {
         let Some(pet) = self.app.get_webview_window(crate::pet::LABEL) else {
-            return approve::Decision::Ask;
+            return (approve::Decision::Ask, false);
         };
         if !pet.is_visible().unwrap_or(false) {
-            return approve::Decision::Ask;
+            return (approve::Decision::Ask, false);
         }
         let folder = approve::visible(r.folder.chars().take(40).collect::<String>().as_str());
         let title = if folder.is_empty() {
@@ -692,14 +765,22 @@ impl<R: Runtime> ShellHost<R> {
     "pet://ask",
     serde_json::json!({ "id": id, "kind": "approval", "title": title, "detail": approve::visible(&r.command), "options": approve::OPTIONS }),
 );
-        match tokio::time::timeout(approve::ANSWER_WAIT, answer).await {
-            Ok(Ok(chosen)) => approve::decide(Some(chosen.as_str())),
-            _ => {
-                self.asks.forget(id);
-                let _ = self.app.emit_to(crate::pet::LABEL, "pet://ask-done", id);
-                approve::Decision::Ask
+        let in_chat = async {
+            match r.log.clone() {
+                Some(log) => answered_in_chat(log).await,
+                None => std::future::pending().await,
             }
-        }
+        };
+        let (decision, answered_there) = tokio::select! {
+            pressed = tokio::time::timeout(approve::ANSWER_WAIT, answer) => match pressed {
+                Ok(Ok(chosen)) => return (approve::decide(Some(chosen.as_str())), false),
+                _ => (approve::Decision::Ask, false),
+            },
+            () = in_chat => (approve::Decision::Ask, true),
+        };
+        self.asks.forget(id);
+        let _ = self.app.emit_to(crate::pet::LABEL, "pet://ask-done", id);
+        (decision, answered_there)
     }
 }
 
@@ -728,8 +809,32 @@ impl<R: Runtime> Host for ShellHost<R> {
     }
 
     fn waiting(&self, change: WaitChange) {
-        let list = self.waits.apply(change, now_ms(&self.app));
+        let now = now_ms(&self.app);
+        let log = match &change {
+            WaitChange::Raise { at, .. } => at.log.clone(),
+            WaitChange::Clear { .. } => None,
+        };
+        let list = self.waits.apply(change, now);
         let _ = self.app.emit("pet://waiting", &list);
+        let Some(log) = log else { return };
+        // Look at that chat's log for as long as this wait is on the list.
+        let (app, waits) = (self.app.clone(), self.waits.clone());
+        tauri::async_runtime::spawn(async move {
+            let gone = async {
+                while waits.has(&log, now) {
+                    tokio::time::sleep(LOG_LOOK).await;
+                    waits.current(now_ms(&app));
+                }
+            };
+            tokio::select! {
+                () = gone => {}
+                () = answered_in_chat(log.clone()) => {
+                    if waits.answered(&log, now) {
+                        let _ = app.emit("pet://waiting", &waits.current(now_ms(&app)));
+                    }
+                }
+            }
+        });
     }
 
     fn finished(&self, assistant: String, place: Option<String>, kind: &'static str) {
@@ -875,10 +980,10 @@ impl<R: Runtime> Host for ShellHost<R> {
                 PENDING_APPROVALS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                 return Decision::Ask;
             }
-            let decision = self.ask_approval(&assistant, &request).await;
+            let (decision, answered_there) = self.ask_approval(&assistant, &request).await;
             PENDING_APPROVALS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
             // "Ask in the terminal" (or no answer): bring that terminal forward (step 1).
-            if decision == Decision::Ask {
+            if decision == Decision::Ask && !answered_there {
                 if let Some(w) = window {
                     let _ = crate::jump::bring_forward(w);
                 }
@@ -2147,7 +2252,10 @@ mod tests {
                 assistant: "Claude Code".into(),
                 place: Some("app".into()),
                 kind: waiting::Kind::Needs,
-                window: Some(77),
+                at: waiting::ChatRef {
+                    window: Some(77),
+                    log: None,
+                },
             },
             1_000,
         );
@@ -2157,6 +2265,35 @@ mod tests {
         assert!(list.current(1_000)[0].jump);
     }
 
+    /// The log as Claude Code writes it: the question, then the result once you said yes.
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_given_in_the_chat_is_seen_in_its_log() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("chat.jsonl");
+        std::fs::write(
+            &log,
+            "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}\n",
+        )
+        .unwrap();
+        let add = |text: &str| {
+            let mut f = std::fs::OpenOptions::new().append(true).open(&log).unwrap();
+            f.write_all(text.as_bytes()).unwrap();
+        };
+        let mut watch = Box::pin(answered_in_chat(log.clone()));
+        let a_while = std::time::Duration::from_secs(10);
+        // Nothing new, then only the assistant's own lines: still waiting.
+        assert!(tokio::time::timeout(a_while, &mut watch).await.is_err());
+        add("{\"type\":\"assistant\",\"message\":{}}\n{\"type\":\"us");
+        assert!(tokio::time::timeout(a_while, &mut watch).await.is_err());
+        // The rest of the half-written line arrives: you answered.
+        add("er\",\"message\":{\"content\":[{\"type\":\"tool_result\"}]}}\n");
+        assert!(tokio::time::timeout(a_while, &mut watch).await.is_ok());
+        // A log that isn't there never counts as an answer.
+        let none = answered_in_chat(dir.path().join("no.jsonl"));
+        assert!(tokio::time::timeout(a_while, none).await.is_err());
+    }
+
     #[test]
     fn the_wait_list_follows_hooks_and_drops_what_waited_too_long() {
         let list = WaitList::default();
@@ -2164,7 +2301,7 @@ mod tests {
             assistant: assistant.into(),
             place: Some(place.into()),
             kind,
-            window: None,
+            at: waiting::ChatRef::default(),
         };
         let one = list.apply(
             raise("Claude Code", "app · “fix”", waiting::Kind::Needs),

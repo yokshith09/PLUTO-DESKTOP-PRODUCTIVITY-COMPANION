@@ -1,4 +1,4 @@
-import { useProjectNames } from "@/features/projects/useProjectNames";
+import { ProjectPicker } from "@/features/projects/ProjectPicker";
 import { useEffect, useState } from "react";
 import { ArrowRight, Bell, CalendarDays, ExternalLink, FilePlus2, FileText, Flag, FolderKanban, History, Lightbulb, Link2, MoreHorizontal, Pencil, Play, Plus, StickyNote, Timer, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -174,7 +174,6 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
     setPlanned(todayStr);
   };
   const overdueText = due && due < todayStr && !finished ? overdueLabel(due, todayStr) : null;
-  const projects = useProjectNames();
 
   const others = transitionsFrom(task.status).filter((t) => t.to !== primaryTo);
   const primary = transitionsFrom(task.status).find((t) => t.to === primaryTo);
@@ -266,8 +265,7 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
               <PriorityPicker value={priority} onChange={setPriority} />
             </Card>
             <Card icon={<FolderKanban />} title="Project">
-              <Input id="td-project" value={project} maxLength={100} onChange={(e) => setProject(e.target.value)} placeholder="No project" aria-label="Project name" list="td-projects" />
-              <datalist id="td-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+              <ProjectPicker label="Project name" value={project} onChange={setProject} wide />
               <div className="mt-2 empty:hidden"><CoursePicker kind="task" id={task.id} /></div>
             </Card>
             {!finished && (

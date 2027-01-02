@@ -1,4 +1,6 @@
 # Pluto — Roadmap
+> **2027-01-02:** active work is round R, finishing and hardening ([`handover/README.md`](handover/README.md)). Nothing new before it is done.
+>
 > **Start here: [`MASTER_PLAN.md`](MASTER_PLAN.md)** — phases, milestones, every feature with its "done when" (2026-10-22).
 >
 > Requested-feature inventory, extra milestones (FM-x), test matrix and release gates: [`FEATURE_ROADMAP.md`](FEATURE_ROADMAP.md). Delivery order for M0–M13 stays in this file.
