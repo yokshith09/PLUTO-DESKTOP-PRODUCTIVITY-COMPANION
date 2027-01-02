@@ -73,6 +73,33 @@ describe("admin site", () => {
     expect(admin.csv(people).split("\r\n")[1]).toBe('"\'=cmd@example.com","One memory for all my AI tools","pricing","2026-12-29"');
   });
 
+  it("is light, dark or the same as the computer, and remembers it", () => {
+    const html = readFileSync(resolve(import.meta.dirname, "../../admin/index.html"), "utf8");
+    const theme = readFileSync(resolve(import.meta.dirname, "../../admin/theme.js"), "utf8");
+    const css = readFileSync(resolve(import.meta.dirname, "../../admin/admin.css"), "utf8");
+    // The switch decides, so the style sheet must not look at the computer's setting itself.
+    expect(css).not.toContain("prefers-color-scheme");
+    expect(html.indexOf("theme.js")).toBeLessThan(html.indexOf("admin.js"));
+    document.body.innerHTML = /<select id="theme">[\s\S]*?<\/select>/.exec(html)?.[0] ?? "";
+    const computer = { matches: true, change: () => {}, addEventListener(_: string, f: () => void) { this.change = f; } };
+    const before = window.matchMedia;
+    window.matchMedia = (() => computer) as unknown as typeof window.matchMedia;
+    try {
+      localStorage.removeItem("pluto-admin-theme");
+      const now = () => document.documentElement.dataset.theme;
+      new Function(theme)();
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      expect(now()).toBe("dark");
+      computer.matches = false; computer.change();
+      expect(now()).toBe("light");
+      const select = document.getElementById("theme") as HTMLSelectElement;
+      select.value = "dark"; select.dispatchEvent(new Event("change"));
+      expect([now(), localStorage.getItem("pluto-admin-theme")]).toEqual(["dark", "dark"]);
+      computer.change();
+      expect(now()).toBe("dark");
+    } finally { window.matchMedia = before; localStorage.removeItem("pluto-admin-theme"); document.body.innerHTML = ""; }
+  });
+
   it("is kept out of search engines and only talks to its own server", () => {
     const html = readFileSync(resolve(import.meta.dirname, "../../admin/index.html"), "utf8");
     const headers = readFileSync(resolve(import.meta.dirname, "../../admin/_headers"), "utf8");

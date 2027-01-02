@@ -5,6 +5,8 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 - **Memory no longer climbs when you keep switching pages (owner 2027-01-02).** Closed pages were let go of, but the web engine cleaned up late. Pluto now asks it to, 2.5 seconds after you stop switching (Windows; a Mac has no such request). The Windows end-to-end test switches 30 times and checks that the memory comes back.
+- **Less graphics memory on computers with two graphics cards (Windows):** Pluto uses the power-saving one. Owner's PC, 0.7.4 with the same flag: 322 to 238 MB in the graphics process, 543 to 470 MB in all.
+- Admin page: light, dark, or the same as the computer.
 - **Admin page rebuilt in plain words (owner: "I'm confused understanding the tiles").** Four numbers on top, each with what it means (installs, active installs, used this week, website downloads); one table for today, 7 days and 30 days; installs per day and in all; open and used per day; what the numbers say, in sentences; and a box that explains every word.
 - **Uninstalls can be counted.** The Windows uninstaller says once that this install is gone (the privacy page says so), never during an update; installing again takes it back. Not seen: a Mac, the `.msi`, the Microsoft Store, no internet, and versions up to 0.7.4. **Owner: paste the new `tables.sql` and `pluto-api.js`.**
 - A release build now stops when a signing secret is missing, instead of quietly making a version that can't be updated automatically.

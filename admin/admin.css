@@ -10,16 +10,15 @@
   --good: #0a7d32; --serious: #c2410c;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.05);
 }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --bg: #111111; --surface: #1a1a19; --raised: #1f1f1e; --line: rgb(255 255 255 / 0.09); --grid: rgb(255 255 255 / 0.07);
-    --text: #f0efec; --text-2: #c3c2b7; --text-3: #94938c;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
-    --seq-0: #1d2633; --seq-1: #1f3d63; --seq-2: #285a93; --seq-3: #3a7cc6; --seq-4: #6aa6ec;
-    --good: #3fbf6a; --serious: #f07a45;
-    --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  }
+/* admin.js always sets data-theme: light, dark, or what the computer uses. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface: #1a1a19; --raised: #1f1f1e; --line: rgb(255 255 255 / 0.09); --grid: rgb(255 255 255 / 0.07);
+  --text: #f0efec; --text-2: #c3c2b7; --text-3: #94938c;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --seq-0: #1d2633; --seq-1: #1f3d63; --seq-2: #285a93; --seq-3: #3a7cc6; --seq-4: #6aa6ec;
+  --good: #3fbf6a; --serious: #f07a45;
+  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
@@ -101,7 +100,7 @@ svg .cross { stroke: var(--text-3); stroke-dasharray: 3 3; }
 .heat td.wk { text-align: left; background: none; color: var(--text-2); }
 .heat td.l3, .heat td.l4 { color: #fff; }
 /* In dark mode the scale runs dark to light, so the lightest cells need dark text. */
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .heat td.l4 { color: #0b0b0b; } }
+[data-theme="dark"] .heat td.l4 { color: #0b0b0b; }
 
 /* Tables (every chart can be read as a table) */
 details.as-table { margin-top: 8px; }

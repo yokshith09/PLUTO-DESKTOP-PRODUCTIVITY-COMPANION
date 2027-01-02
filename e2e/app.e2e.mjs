@@ -180,6 +180,8 @@ describe("Pluto, end to end", () => {
     await driver.sleep(12_000);
     seen.push({ when: "12 s later", ...memory() });
     console.table(seen);
+    const gpu = execFileSync("powershell", ["-NoProfile", "-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\").CommandLine"], { encoding: "utf8" });
+    assert.ok(gpu.includes("--force_low_power_gpu"), "the web view didn't get Pluto's own flags");
     assert.ok(seen[2].renderer <= seen[0].renderer + 40, `the pages kept ${seen[2].renderer - seen[0].renderer} MB`);
   });
 });

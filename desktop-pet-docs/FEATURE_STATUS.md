@@ -97,7 +97,9 @@ Updates come second because every later fix depends on them: turn them on before
 | Whole database encrypted, with a recovery key (Windows) | Built; a new database checked on GitHub's Windows machine, changing an existing one Unverified on a real PC |
 | Memory handed back after switching pages (Windows) | Built, Unverified on a real PC |
 | Uninstalls counted (Windows installer) | Built, Unverified |
-| Admin page in plain words, with Removed | Built, Unverified with real numbers |
+| Encryption and counted uninstalls on a Mac; any Linux version | On hold (owner 2027-01-02) |
+| Videos | On hold (owner 2027-01-02); first draft made |
+| Admin page in plain words, with Removed, light and dark | Built, Unverified with real numbers |
 | Habits, stretch and water reminders | Built |
 | Guided tour, quiz and roles | Built |
 | "Now strip" beside the pet: task, timer, next deadline | On hold |
