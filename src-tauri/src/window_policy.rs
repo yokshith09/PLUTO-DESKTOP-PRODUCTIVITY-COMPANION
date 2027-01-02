@@ -63,7 +63,7 @@ pub const MAIN_AND_PET: &[&str] = &[
 ];
 
 /// Whole groups of commands only the dashboard may call: the diary, the developer workspace
-/// (setup runs programs; the vault and .env commands handle secrets), and invites (they send). By prefix, so a new command
+/// (setup runs programs; the vault and .env commands handle secrets), invites and the account (they send). By prefix, so a new command
 /// in one of these groups is closed to the other windows from the start.
 pub const MAIN_ONLY_GROUPS: &[&str] = &[
     "diary_",
@@ -72,6 +72,7 @@ pub const MAIN_ONLY_GROUPS: &[&str] = &[
     "credential_",
     "env_",
     "invites_",
+    "account_",
 ];
 
 /// Commands only the pet may call.
@@ -109,6 +110,7 @@ mod tests {
             "env_write",
             "update_install",
             "invites_status",
+            "account_delete",
         ] {
             assert!(allowed("main", cmd), "{cmd}");
             assert!(!allowed("pet", cmd), "{cmd}");

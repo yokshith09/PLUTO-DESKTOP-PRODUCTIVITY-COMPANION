@@ -1,11 +1,11 @@
 import {
-  Archive, ArrowUpCircle, BookHeart, CheckSquare, Clock3, FolderKanban, GraduationCap, LayoutDashboard, Moon, NotebookPen, PawPrint, Plug, Settings, Sun, Trash2, Users,
+  Archive, ArrowUpCircle, BookHeart, CheckSquare, CircleHelp, Clock3, FolderKanban, GraduationCap, LayoutDashboard, Moon, NotebookPen, PawPrint, Plug, Settings, Sun, Trash2, Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useProjectsPage, useStudentPack } from "@/features/student/useStudent";
 import { Bear } from "./Bear";
 
-export type Page = "today" | "tasks" | "time" | "notes" | "projects" | "study" | "diary" | "meetings" | "archive" | "bin" | "character" | "mcp" | "settings" | "whatsnew";
+export type Page = "today" | "tasks" | "time" | "notes" | "projects" | "study" | "diary" | "meetings" | "archive" | "bin" | "character" | "mcp" | "settings" | "whatsnew" | "help";
 
 interface Props {
   page: Page;
@@ -87,6 +87,7 @@ export function Sidebar({ page, counts, onPage, isDark, onToggleTheme, update = 
 
       <div className="mt-auto space-y-0.5 border-t pt-3">
         {update && <Item active={false} onClick={go("settings")} icon={<ArrowUpCircle className="text-primary" />}>{update}</Item>}
+        <Item active={page === "help"} onClick={go("help")} icon={<CircleHelp />}>Help</Item>
         <div className="flex flex-col items-center gap-1 lg:flex-row">
           <div className="min-w-0 flex-1"><Item active={page === "settings" || page === "whatsnew"} onClick={go("settings")} tour="nav-settings" icon={<Settings />}>Settings</Item></div>
           <button

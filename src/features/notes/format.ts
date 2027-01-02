@@ -82,9 +82,27 @@ export function continueList(e: Edit): Edit | null {
   return { text: next, start: start + 1 + prefix.length, end: start + 1 + prefix.length };
 }
 
-/** Plain-text view of a note excerpt for cards: checklist markers drawn as boxes. */
-export function withBoxes(s: string): string {
-  return s.replace(/(^|\n)(\s*)[-*]\s\[([ xX])\](?=\s|$)/g, (_m, nl: string, ws: string, c: string) => `${nl}${ws}${c === " " ? "☐" : "☑"}`);
+/**
+ * A note's Markdown as plain text for its card: what the editor shows, without the signs that make
+ * it look that way. Spacing matches the editor too: Enter is stored as an empty line between two
+ * lines, so here it is one line break, and an empty line you left is one empty line.
+ */
+export function cardText(md: string): string {
+  return md
+    .replace(/(^|\n)(\s*)[-*+]\s\[([ xX])\](?=\s|$)/g, (_m, nl: string, ws: string, c: string) => `${nl}${ws}${c === " " ? "☐" : "☑"}`)
+    .replace(/(^|\n)(?:-{3,}|\*{3,}|_{3,})[ \t]*(?=\n|$)/g, "$1────────")
+    .replace(/(^|\n)#{1,6}[ \t]+/g, "$1")
+    .replace(/(^|\n)(\s*)[-*+][ \t]+/g, "$1$2• ")
+    .replace(/(\*\*|__)(?=\S)([^\n]*?\S)\1/g, "$2")
+    .replace(/&nbsp;/g, "")
+    .replace(/\\([\\`*_{}[\]()#+\-.!~|<>])/g, "$1")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/\n{2,}/g, (run) => "\n".repeat(Math.ceil(run.length / 2)));
+}
+
+/** Text typed in the plain quick-note box, stored so the editor shows the same lines and gaps. */
+export function plainToNote(text: string): string {
+  return text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").replace(/\n{2,}/g, (run) => "\n".repeat(run.length * 2));
 }
 
 export type NoteFont = "sans" | "serif" | "mono";

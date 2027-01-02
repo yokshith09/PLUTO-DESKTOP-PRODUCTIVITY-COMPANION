@@ -115,7 +115,7 @@ export function buildPlutoInfo(key?: string): PlutoPackInfo {
     cell: { width: CELL_W, height: CELL_H },
     columns: COLS,
     rows: ROWS.map((r) => ({ name: r.name, frames: r.frames, pose: r.pose, source: r.source })),
-    license: "CC BY 4.0, credit QUORBIT TECHNOLOGIES (auto-chosen 2026-10-22, owner may change)",
+    license: "CC BY 4.0, credit Swayam Krushi Labs (auto-chosen 2026-10-22, owner may change)",
     status: "Unverified",
   };
 }

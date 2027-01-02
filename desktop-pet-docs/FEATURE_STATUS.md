@@ -4,7 +4,8 @@
 
 ## Where we are
 
-- **58 of 99 listed features are built, 4 partly, 18 not started, 19 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). On 2027-01-02 the owner moved limits to later. The list groups small things, so read it as a map, not as hours of work.
+- **Since the evening of 2027-01-02: no new features.** Round R finishes what is built (`handover/README.md`). Then 0.8.0.
+- **59 of 101 listed features are built, 5 partly, 18 not started, 19 on hold** (corrected 2027-01-02: the total had missed one built line; sign-in is a new line). On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). On 2027-01-02 the owner moved limits to later. The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
 - **Now:** release 0.8.0, with everything that is built (owner 2027-01-02). Then M-PROOF, the payment test; Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
@@ -34,9 +35,9 @@
 | **P6** Voice | Speak a task or a note | 0 | 0 | 0 | 1 |
 | **P7** Reach | More people can use it | 0 | 0 | 0 | 2 |
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
-| **P9** Online | Things that need other people | 0 | 1 | 4 | 0 |
+| **P9** Online | Things that need other people | 0 | 2 | 4 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **58** | **4** | **18** | **19** |
+| **All** | | **59** | **5** | **18** | **19** |
 
 ## Milestones ahead, in the advised order
 
@@ -157,7 +158,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Feature | Status |
 |---|---|
 | Website, live | Built |
-| Help page with the contact address, also from the app's Settings | Built; the app's half comes with 0.8.0 |
+| Help page inside the app, with search and the contact address, and one on the website | Built; the app's comes with 0.8.0 |
 | Anonymous counting server, live | Built |
 | Admin dashboard, live | Built |
 | Waitlist: on the website, open since 2027-01-01; joining and deleting yourself not tried on the live server yet | Built, Unverified |
@@ -245,6 +246,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Feature | Status |
 |---|---|
 | Invites: server live since 2027-01-01, page in the app built but not in a release yet; never tried together | Partly |
+| Sign in with a code by email, optional: server and app built, closed until the owner has a domain and sets the secrets (`SIGN_IN.md`); never tried with real mail | Partly |
 | Sharing a character as a file (planned, `ONLINE_PLAN.md`) | Not started |
 | Friends and study groups (planned, needs sign-in) | Not started |
 | Leaderboards inside a group, by days, off until you switch yours on (needs sign-in) | Not started |

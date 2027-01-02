@@ -46,7 +46,7 @@ Claude Code deletes its chats from your computer after 30 days unless you change
 
 | | Price | Status |
 |---|---|---|
-| **Pro** | **$9 a month or $79 a year**; India ₹399 a month or ₹3,499 a year | [Guessing] until someone pays |
+| **Pro** | **$9 a month or $79 a year**; India ₹399 a month or ₹3,499 a year | [Guessing] until someone pays. Rule for India: see "Prices in India" below |
 | **Founding offer** | **$39 for the first year**, first 200 people | Replaces "$39 for good": monitoring is a running promise, and a one-time payment doesn't fund it |
 | **Sync between your computers** | Later, about $4 more | claude-mem charges $12 a month for this; needs a server and encryption |
 | **Team** | Later, not before 5 companies ask | Needs accounts, a server and roles |
@@ -106,3 +106,16 @@ Milestones and features are in `FEATURE_STATUS.md` (phase PM) and FR-125 to FR-1
 4. **Price:** $9 and ₹399, founding offer $39 for the first year?
 5. Seller of record and code signing (both need your accounts and money).
 6. What waits: the twenty characters' animations, Time analytics, the vault and phone transfer all compete with this for the same hours. My advice is characters for launch, the rest after.
+
+## Prices in India (corrected 2027-01-02)
+
+The owner saw that the rupee prices didn't add up, and was right: they were two different guesses. Now there is **one rule: in India a price is a bit under half of the dollar price**, rounded to a usual number. One dollar was about ₹93.6 on 1 January 2027 ([rate](https://tradingeconomics.com/india/currency)).
+
+| | Dollar price | The same in rupees | Was | **Now** | Discount |
+|---|---|---|---|---|---|
+| Pro, a month | $9 | ₹842 | ₹399 | **₹399** | 53% |
+| Pro, a year | $79 | ₹7,394 | ₹3,499 | **₹3,499** | 53% |
+| Strip, once | $9.99 | ₹935 | ₹299 | **₹449** | 52% |
+| Founding offer, first year | $39 | ₹3,650 | none | **₹1,749** | 52% |
+
+With the old numbers, buying once in India was cheaper than one month, while in dollars it was dearer. All of it stays [Guessing] until someone pays. The discount is a choice, not a fact: no discount at all is also an honest option, and the payment test can tell. The $6 and ₹249 in `REVENUE_PLAN.md` are older and no longer hold.

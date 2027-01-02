@@ -1,51 +1,51 @@
 # Handover to other coding agents
 
-**Round K status (2026-11-18): the other agent did not deliver, so Claude Code built K-1, K-2 and K-3 itself (see CHANGELOG); K-1 used migration 014 (013 went to the Course page). K-4 is open: its flaky tests could not be reproduced (see PROJECT_STATUS). Nothing here is waiting on another agent unless the owner hands it out again.**
+**Round R (2027-01-02): finish and harden what is built. No new features.** Owner: "Make them do the work. You just supervise and guide and fix the errors." Claude Code reviews every pull request, fixes what is left, and merges the docs. **Nobody releases, nobody merges.**
 
-**Original round (2026-11-09), for any agent (Kimi, Codex, others):** tasks [K-1 Timetable](K-1.md), [K-2 Exams, notes, tasks](K-2.md), [K-3 Class reminders](K-3.md) — in this order, one agent — and [K-4 Deterministic tests](K-4.md), independent, can run in parallel on another agent. Branch names `<agent>/<id>` (for example `kimi/k-1`). The rules below apply unchanged; where they say "Codex or Antigravity" read "any agent". Rule 9 (do not edit the Assistants page) still applies. Rule 4: K-1 is allowed exactly one migration (013) and one dependency (`calamine`); K-1 and K-2 may add the prefs keys their briefs name.
+| Order | Antigravity CLI | Copilot CLI |
+|---|---|---|
+| 1 | [R-1](R-1.md) Course page: add from the overview, exam switch | [R-4](R-4.md) One error must not close Pluto |
+| 2 | [R-2](R-2.md) Habits: tick past days, better pictures | [R-5](R-5.md) Use less memory |
+| 3 | [R-3](R-3.md) Admin page in plain words, "open" and "used" | [R-6](R-6.md) Say when memory is almost full |
+| 4, after 1 to 3 are merged | [R-7](R-7.md) Every button, every page | wait |
+| 5, alone | wait | [R-8](R-8.md) Clean repository |
 
-**Not handed over this round:** Course page (waits for an outside design: `../design/COURSE_PAGE_BRIEF.md`), routine tracker redesign (no look chosen), A-8 sounds (design choice), FS-1 / TT-1 (preview first), Windsurf reactions (owner's PC), Friends (P9, on hold), the release.
+The two columns touch different files. R-3 and R-4 both edit `src-tauri/src/count.rs`: R-4 only wraps its loop, R-3 changes what is sent; if they conflict, keep both.
+
+**Claude Code keeps:** the security check, moving the public downloads before the repository goes private, signing and the Store, sign-in on the website together with the app, and every merge. **The owner keeps:** secrets, releases, running SQL and deploying.
+
+## Paste this
+
+Start each CLI in the Pluto folder, on an up-to-date `main`. First message, Antigravity:
+
+```
+Read AGENTS.md, desktop-pet-docs/handover/README.md and desktop-pet-docs/handover/R-1.md. Do exactly R-1, nothing else, on the branch antigravity/r-1. Write the tests first. Run pnpm typecheck, pnpm lint and pnpm test before every push. Open a draft pull request and write desktop-pet-docs/handover/reports/R-1.md. Do not merge, do not change the version. If something is unclear, write the question in the pull request and stop.
+```
+
+First message, Copilot:
+
+```
+Read AGENTS.md, desktop-pet-docs/handover/README.md and desktop-pet-docs/handover/R-4.md. Do exactly R-4, nothing else, on the branch copilot/r-4. Write the tests first. This computer may not have room for a Rust build: if cargo runs out of space, push to the draft pull request and read the result of the GitHub checks instead. Write desktop-pet-docs/handover/reports/R-4.md. Do not merge, do not change the version. If something is unclear, write the question in the pull request and stop.
+```
+
+For the next card change the number in all places. When a pull request is up, tell Claude Code "review R-1".
 
 ---
 
-# Handover to Codex and Antigravity (2026-11-04)
-
-The owner is away for a while and asked that part of the remaining work be built by other agents. This file is the contract. Claude Code (the session that wrote it) stays the integrator: it reviews, merges and does the docs merge. **Nobody releases.**
-
-## Who builds what
-
-| Agent | Tasks, in this order | Why this split |
-|---|---|---|
-| **Codex** | [A-3](A-3.md) "Finished while you were away", then [A-7](A-7.md) "Still working" | Both are Rust-first (pure logic in the core, a small shell loop), tests are mostly unit tests, almost no UI. |
-| **Antigravity** | [A-2](A-2.md) "Chats in Project Activity", then [A-5](A-5.md) "Your day with assistants" | A-2 stores chat events and shows them in an existing list; A-5 reads those events for one evening line. A-5 needs A-2, so one agent does both, in order. |
-
-The two agents work in parallel on separate branches. They touch different files (see each brief's **Boundaries**). The only shared file is the `Host` trait in `crates/pluto-core/src/mcp/mod.rs`: each adds its own method with a different name (A-3 `finished`, A-7 `working`, A-2 `chat_event`) in a separate block. If a rebase conflicts there, keep both.
-
-## Not handed over (and why)
-
-| Item | Why not |
-|---|---|
-| FS-1 full-screen compatibility, TT-1 Tab Tantrum | They need a **preview approved by the owner** first (CLAUDE.md: ask before design choices) and they are OS-heavy. |
-| A-8 different sound per reaction | Needs a design choice: which sounds, bundled files or generated tones, where the setting lives. Owner to decide. |
-| Study screens (timetable import, course page, weekly report, Friends tab) | ON HOLD: the owner did not like the screens. |
-| Windsurf pet reactions | The hook format has to be checked on the owner's PC. |
-| v0.6.0 release | Only on the owner's word; the owner presses "Run workflow". |
-| U-6 commit dots, U-7 Exams/Questions/Hours tabs | Left out on purpose; need stored data or new screens. |
-
 ## Rules for every task
 
-1. **Branch and PR.** Branch `codex/<id>` or `antigravity/<id>` (for example `codex/a-3`), created from the latest `main`. Push only that branch. Open a **draft** pull request titled `<ID>: <name>`. Never merge it, never push to `main`, never force-push `main`, never rewrite someone else's branch.
-2. **No release.** No version bump (stays 0.5.9), no tag, no workflow dispatch, no changes to `.github/workflows`, `tauri.conf.json`, `Cargo.toml` package version, or `package.json` version. The product name stays **Pluto**.
+1. **Branch and PR.** Branch `antigravity/<id>` or `copilot/<id>` (for example `copilot/r-4`), created from the latest `main`. Push only that branch. Open a **draft** pull request titled `<ID>: <name>`. Never merge it, never push to `main`, never force-push `main`, never rewrite someone else's branch.
+2. **No release.** No version bump (stays 0.7.4), no tag, no workflow dispatch, no changes to `.github/workflows` (R-5 may change `v2-ram.yml`), `tauri.conf.json`, `Cargo.toml` package version, or `package.json` version. The product name stays **Pluto**.
 3. **Scope.** Do exactly what the brief lists. The brief's **Must not** list is a hard limit. No refactors, renames, formatting sweeps or "while I am here" fixes in files you do not need.
 4. **No new dependencies** (Cargo or npm), **no new settings keys, no database migrations, no new screens or pages, no new Tauri permissions/capabilities**, unless the brief names them. Store small state in existing preferences (`prefs`) as the brief says.
 5. **Privacy and local-first.** No network calls, no telemetry. Never read or send notes, diary text, task text or a chat transcript beyond what the existing hook code already reads. Assistant chats are shown only by assistant name, folder name and the first-request text the hook already provides. The diary is never touched.
 6. **Look and wording.** Reuse existing components and tokens (Tailwind classes, `Button`, the Periwinkle theme variables). Do not hard-code colours. Words are short and kind; no guilt wording (see `src/lib/noGuilt.test.ts`). If a brief gives the exact text, use it exactly.
 7. **Tests with every change.** Unit tests for pure logic, component tests for UI you touch. Existing tests must keep passing. A change with no test is not done.
 8. **Unverified.** Anything that needs a real OS or a real assistant (Windows, macOS, Claude Code hooks) and that you could not run there is **Unverified** in every doc line and in the PR. Never write "works" for it.
-9. **Assistants page.** Do not edit `src/features/assistants/AssistantsPage.tsx` or its test: the "Coming" list (`SOON`) and the per-assistant reaction chips (`PET_REACTS`) are shared by every task, so Claude Code updates them once when merging. Say in your report which `SOON` item your task completes (A-3 "Finished while you were away", A-7 "Still working", A-2 "Chats in your projects", A-5 "Your day with assistants") and what chip to add.
+9. **Secrets.** Never put a key, token or password in the repository, a pull request or a log, and never ask the owner to paste one into a chat. Never add an address Pluto contacts.
 10. **Docs.** Do **not** edit `CHANGELOG.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `DECISIONS.md` or `MASTER_PLAN.md` (two agents editing the same lines would conflict every time). Instead create `desktop-pet-docs/handover/reports/<ID>.md` with: what you built (plain words, for a non-programmer), the exact CHANGELOG line to add, the exact PROJECT_STATUS / ROADMAP / DECISIONS lines to add, test counts before and after, what is Unverified, what you left out and why. Claude Code copies these into the five docs when it merges. You may edit your own brief if you find it wrong, and say so in the report.
 11. **Stuck or unsure.** If something in the brief is impossible, contradictory or leaves a design choice open: stop that task, write the question at the top of the PR description and in the report under "Questions for the owner", and go on to your next task. Do not guess. Do not wait.
-12. **Commits.** Small commits starting with the id (`A-3: pure away tracker with tests`). Do not add co-author trailers naming a person.
+12. **Commits.** Small commits starting with the id (`R-2: tick past days, with tests`). Do not add co-author trailers naming a person.
 
 ## Commands (all must pass before the PR is marked ready)
 

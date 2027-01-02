@@ -8,8 +8,6 @@ import { ROLES, parseProjects, parseRole, parseStudentPack, projectsOn, studentP
 import { Tour } from "./Tour";
 import { STEPS, TOUR_ORDER, stepsFor } from "./tourSteps";
 import { HelpSection, YourProfile } from "./YourProfile";
-import { GuideSection } from "./GuideSection";
-import { CREDIT, GUIDE, HELP_MAIL, HELP_URL } from "./content";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -183,34 +181,5 @@ describe("Settings → Your profile", () => {
     await waitFor(() => expect(store["ui.tour"]).toBe("pending"));
     fireEvent.click(screen.getByRole("button", { name: "Restart the quiz" }));
     await waitFor(() => expect(store["ui.learn"]).toEqual({ answers: {}, dismissed: false }));
-  });
-});
-
-describe("Settings → Guide", () => {
-  it("has a short answer per feature, covers tracking and privacy, and shows the student entries only with the pack", async () => {
-    expect(new Set(GUIDE.map((g) => g.id)).size).toBe(GUIDE.length);
-    expect(GUIDE.map((g) => g.id)).toEqual(expect.arrayContaining(["tracking", "privacy", "data"]));
-    expect(CREDIT).toBe("Built by QUORBIT TECHNOLOGIES");
-    vi.spyOn(ipc, "prefsGet").mockImplementation(async (k: string) => (k === "ui.role" ? "general" : null) as never);
-    render(wrap(<GuideSection />));
-    expect(await screen.findByText("Add a task")).toBeTruthy();
-    expect(screen.getByText("App and website time")).toBeTruthy();
-    expect(screen.queryByText("Courses and exams")).toBeNull();
-    cleanup();
-    vi.spyOn(ipc, "prefsGet").mockImplementation(async (k: string) => (k === "ui.role" ? "student" : null) as never);
-    render(wrap(<GuideSection />));
-    expect(await screen.findByText("Courses and exams")).toBeTruthy();
-    expect(screen.queryByText("Weekly report")).toBeNull();
-  });
-});
-
-describe("getting help", () => {
-  it("opens the help page, and an email that carries only the version", () => {
-    const open = vi.spyOn(ipc, "openUrl").mockResolvedValue(undefined as never);
-    render(<QueryClientProvider client={new QueryClient()}><HelpSection /></QueryClientProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Help page" }));
-    expect(open).toHaveBeenLastCalledWith(HELP_URL);
-    fireEvent.click(screen.getByRole("button", { name: "Email us" }));
-    expect(open).toHaveBeenLastCalledWith(`mailto:${HELP_MAIL}?subject=${encodeURIComponent(`Pluto ${__APP_VERSION__}`)}`);
   });
 });

@@ -20,6 +20,19 @@ describe("bundled server (for Cloudflare's online editor)", () => {
     expect(readFileSync(out, "utf8")).toBe(fresh.outputFiles[0]?.text);
   });
 
+  it("pluto-online.js matches its source, and stays shut without its secrets", async () => {
+    const file = resolve(import.meta.dirname, "../dist/pluto-online.js");
+    const fresh = await build({
+      entryPoints: [resolve(import.meta.dirname, "../src/online.ts")], bundle: true, format: "esm", target: "es2022",
+      platform: "neutral", legalComments: "none", write: false,
+      banner: { js: "// Pluto account server, bundled from server/src by `pnpm build:server`. Do not edit here." },
+    });
+    expect(readFileSync(file, "utf8")).toBe(fresh.outputFiles[0]?.text);
+    const worker = (await import(pathToFileURL(file).href)).default as { fetch: (r: Request, env: unknown) => Promise<Response> };
+    const res = await worker.fetch(new Request("https://x/v1/account/open"), { DB: d1(["online/migrations/0001_accounts.sql"]) });
+    expect(await res.json()).toEqual({ open: false });
+  });
+
   it("counts a hello and a ping, and counts a download", async () => {
     const worker = (await import(pathToFileURL(out).href)).default as { fetch: (r: Request, env: unknown) => Promise<Response> };
     const env = { DB: d1(), ID_KEY: "a", TOKEN_KEY: "b", DL_WINDOWS: "https://example.com/pluto.exe", DL_MAC: "https://example.com/pluto.dmg" };
@@ -32,6 +45,16 @@ describe("bundled server (for Cloudflare's online editor)", () => {
     const dl = await worker.fetch(new Request("https://x/d/windows", { headers: { "user-agent": "Mozilla/5.0 Chrome" } }), env);
     expect(dl.status).toBe(302);
     expect(dl.headers.get("location")).toBe("https://example.com/pluto.exe");
+  });
+});
+
+describe("online-tables.sql (for the D1 console)", () => {
+  it("makes the account tables when read as one line, and can be run twice", () => {
+    const db = new DatabaseSync(":memory:");
+    const sql = readFileSync(resolve(import.meta.dirname, "../dist/online-tables.sql"), "utf8").replace(/\r?\n/g, " ");
+    db.exec(sql);
+    db.exec(sql);
+    expect((db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[]).map((r) => r.name)).toEqual(["accounts", "codes", "sessions"]);
   });
 });
 

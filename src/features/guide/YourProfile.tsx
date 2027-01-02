@@ -1,10 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Row, Section } from "@/features/settings/parts";
 import { YouSection } from "@/features/companion/CompanionPanel";
-import { GUIDE, HELP_MAIL, HELP_URL } from "./content";
-import { errorMessage, ipc } from "@/ipc";
-import { notify } from "@/lib/notify";
-import { useStudentPack } from "@/features/student/useStudent";
 import { cn } from "@/lib/utils";
 import { LEARN_PREF, parseLearn } from "./learn";
 import { PROJECTS_PREF, ROLES, ROLE_INFO, ROLE_PREF, STUDENT_PACK_FEATURES, STUDENT_PACK_PREF, parseProjects, parseRole, parseStudentPack, projectsOn, studentPackOn, type Role } from "./roles";
@@ -65,19 +61,14 @@ export function YourProfile() {
   );
 }
 
-/** Settings › Profile › Help: the tour, the quiz and the guide in one place. */
-export function HelpSection() {
+/** Settings › Profile › Help: the way to the Help page, the tour and the quiz. */
+export function HelpSection({ onHelp }: { onHelp?: (() => void) | undefined }) {
   const tour = usePref(TOUR_PREF, parseTour);
   const learn = usePref(LEARN_PREF, parseLearn);
-  const student = useStudentPack();
-  const open = (url: string) => void ipc.openUrl(url).catch((e: unknown) => notify.error(errorMessage(e)));
   return (
     <Section title="Help">
-      <Row label="Something not working?" hint={`Answers to common problems, in your browser. Or write to ${HELP_MAIL}. Pluto adds nothing to your message.`}>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => open(HELP_URL)}>Help page</Button>
-          <Button variant="outline" size="sm" onClick={() => open(`mailto:${HELP_MAIL}?subject=${encodeURIComponent(`Pluto ${__APP_VERSION__}`)}`)}>Email us</Button>
-        </div>
+      <Row label="Something not working?" hint="Answers to common problems, how things work, and our address.">
+        <Button variant="outline" size="sm" onClick={onHelp}>Open Help</Button>
       </Row>
       <Row label="Tour" hint="The short walk-through from the first start.">
         <Button variant="outline" size="sm" onClick={() => void tour.set("pending")}>Replay the tour</Button>
@@ -85,17 +76,6 @@ export function HelpSection() {
       <Row label="Learn Pluto quiz" hint="A few questions about what Pluto can do, on the Today page.">
         <Button variant="outline" size="sm" onClick={() => void learn.set({ answers: {}, dismissed: false })}>Restart the quiz</Button>
       </Row>
-      <details className="py-3.5 text-[13px]">
-        <summary className="cursor-pointer font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">Guide</summary>
-        <div className="mt-2 divide-y">
-          {GUIDE.filter((g) => student || !g.studentOnly).map((g) => (
-            <details key={g.id} className="py-2.5">
-              <summary className="cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">{g.title}</summary>
-              <p className="mt-2 text-muted-foreground">{g.body}</p>
-            </details>
-          ))}
-        </div>
-      </details>
     </Section>
   );
 }

@@ -12,6 +12,8 @@ A local-first desktop app. Your tasks, notes, time tracking and diary stay on yo
 - the calendar links you add yourself, which it downloads;
 - in versions that can update themselves, a look for a newer version once a day: it asks GitHub for one public file (`latest.json` of the latest release). GitHub sees your IP address, as any website does; Pluto adds nothing about you, not even its own version. Switch it off in Settings → Updates.
 
+Signing in (Settings, Profile, Account) is optional and **not open yet**. Once it is, and only if you use it, your email address goes to our account server and to Resend, which delivers the code; afterwards opening Profile asks that server whether you are still signed in. The key that keeps you signed in is in Windows Credential Manager or the Mac's Keychain. Details: `desktop-pet-docs/SIGN_IN.md`.
+
 ## Updates
 Update packages are signed. Pluto carries the public key and installs a package only if the signature fits, was made for exactly that version, and that version is newer than the one you have. It downloads and restarts only when you say so. The private key is held by the owner and is never in this repository. Details: `desktop-pet-docs/UPDATES.md`.
 

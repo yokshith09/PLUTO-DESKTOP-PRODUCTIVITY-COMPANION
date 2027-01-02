@@ -60,7 +60,7 @@ They are not secret. Then Actions → **Store package** → Run workflow, downlo
 ## The account
 
 - **Fee:** none, for a person or a company. An older Microsoft FAQ still says $99 for companies; the newer pages say it is waived. [Certain] ([open an account](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/publish/partner-center/open-a-developer-account.md))
-- **Choose Company if you will sell Pro.** An individual account is for apps "not in relation to their business, trade, or profession". Policy also requires a company account if the publisher name sounds like a business, as "Quorbit Technologies" does. [Certain] ([policy 10.14](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/publish/store-policies.md#1014-account-type))
+- **Choose Company if you will sell Pro.** An individual account is for apps "not in relation to their business, trade, or profession". Policy also requires a company account if the publisher name sounds like a business, as "Swayam Krushi Labs" does. [Certain] ([policy 10.14](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/publish/store-policies.md#1014-account-type))
 - **You can't switch later.** Changing from Individual to Company means opening a new account. The publisher name, account type and country are also fixed after sign-up. [Certain] ([account FAQ](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/publish/faq/manage-your-account.md))
 - **Checks:** a person shows a government ID and takes a selfie. A company needs a D-U-N-S number or official papers, plus an email on its own domain (not Gmail). Manual checks take about 2 to 5 working days. [Certain]
 - **Name shown:** an individual publishes "under your own name". Whether a nickname is allowed is not stated. [Likely: legal name]
@@ -121,7 +121,7 @@ If you ever list the `.exe` instead, you need the offline WebView2 installer (ab
 
 ## Your steps
 
-1. Decide: will Pro be sold in your own name or by Quorbit Technologies? I advise the company.
+1. Decide: will Pro be sold in your own name or by Swayam Krushi Labs? I advise the company.
 2. Find its official papers (registration, licence or tax filing) and set up an email on your own domain.
 3. Go to `storedeveloper.microsoft.com`. Start there, because other pages may lead to the old paid sign-up.
 4. Choose **Company**, upload the papers and wait for the email.

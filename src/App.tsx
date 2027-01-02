@@ -40,13 +40,15 @@ import { runSet } from "@/features/launch/useLaunchSets";
 import { useEventReminders } from "@/features/calendar/useEventReminders";
 import { useUpdate } from "@/features/updates/useUpdate";
 import { wantsYou } from "@/features/updates/updates";
+import { HelpPage } from "@/features/help/HelpPage";
 import { WhatsNewPage } from "@/features/whatsnew/WhatsNewPage";
 
-const PAGES: readonly Page[] = ["today", "tasks", "time", "notes", "projects", "study", "diary", "meetings", "archive", "bin", "character", "mcp", "settings", "whatsnew"];
+const PAGES: readonly Page[] = ["today", "tasks", "time", "notes", "projects", "study", "diary", "meetings", "archive", "bin", "character", "mcp", "settings", "whatsnew", "help"];
 
 function Screen() {
   const [page, setPageState] = useState<Page>("today");
   /** Settings opens on Main settings; the Character page's link opens Profile (U-2). */
+  const [settingsTab, setSettingsTab] = useState<"main" | "profile">("main");
   const [labelId, setLabelId] = useState<string | null>(null);
   const [sort, setSort] = useState<NoteSort>("last_edited");
   const [layout, setLayoutState] = useState<NotesLayout>("grid");
@@ -91,6 +93,7 @@ function Screen() {
   const setPage = (p: Page) => {
     setPageState(p);
     setTaskFocus(null);
+    setSettingsTab("main");
     // What's new is a page to read once, not a place to come back to.
     if (p !== "whatsnew") void ipc.prefsSet("ui.last_view", p);
   };
@@ -232,7 +235,8 @@ function Screen() {
             )}
             {page === "bin" && <BinPage />}
             {page === "character" && <CharacterPage />}
-            {page === "settings" && <SettingsPage onWhatsNew={() => setPage("whatsnew")} />}
+            {page === "settings" && <SettingsPage key={settingsTab} initialTab={settingsTab} onWhatsNew={() => setPage("whatsnew")} onHelp={() => setPage("help")} />}
+            {page === "help" && <HelpPage onPage={setPage} onProfile={() => { setPage("settings"); setSettingsTab("profile"); }} />}
             {page === "whatsnew" && <WhatsNewPage />}
             {page === "tasks" && <TasksPage focus={taskFocus} onClearFocus={() => setTaskFocus(null)} />}
             {page === "meetings" && <MeetingsPage newTick={newMeeting} />}

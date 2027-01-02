@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { HELP_MAIL, HELP_URL } from "@/features/guide/content";
+import { HELP_MAIL } from "@/features/guide/content";
 import { COLOURS, DEFAULT_COLOUR, PALETTES } from "@/lib/colours";
 
 /**
@@ -134,7 +134,6 @@ describe("website", () => {
     for (const [name, page] of Object.entries(pages)) expect(between(page, '<footer class="foot">', "</footer>"), name).toContain(`href="mailto:${HELP_MAIL}"`);
     for (const m of all.matchAll(/mailto:([^"?]+)/g)) expect(m[1]).toBe(HELP_MAIL);
     expect(readFileSync(resolve(root, "SECURITY.md"), "utf8")).toContain(HELP_MAIL);
-    expect(HELP_URL).toBe("https://pluto.desktop-productivty.workers.dev/help");
     expect(help).toMatch(/Please don't send<\/b> your <code>pluto\.db/);
     expect(between(help, '<main', "</main>")).not.toMatch(/<form|<input/);
     // Names on the page are the app's own.
@@ -278,14 +277,16 @@ describe("website", () => {
     for (const o of form?.querySelectorAll<HTMLOptionElement>("option") ?? []) if (o.value) expect(wants).toContain(`"${o.value}"`);
     for (const name of ["assistants", "features", "download"]) expect(pages[name], name).toMatch(/href="pricing\.html#waitlist"[^>]*>[Jj]oin the waitlist/);
     for (const page of Object.values(pages)) expect(page).toContain("Paid plan waitlist</a>");
-    for (const s of ['id="waitlist"', "the email address you typed", "Delete my address", "The app never asks for your email address"]) expect(pages.privacy, s).toContain(s);
+    for (const s of ['id="waitlist"', "the email address you typed", "Delete my address", "This list has nothing to do with the app"]) expect(pages.privacy, s).toContain(s);
   });
 
   it("lists what sign-in would keep, and says it is not there yet (owner, 2027-01-01)", () => {
     const part = between(pages.privacy ?? "", 'id="signin"', "</div>");
-    for (const s of ["There is no sign-in yet, and nothing in this part is collected today", "Not your email, and not your GitHub name", "18 or over", "Group leaderboards", "only if you switch yours on", "Never your hours, apps or sites", "delete your account", "We could read what is on the list"]) expect(part, s).toContain(s);
-    // The day it ships, this page must change with it: nothing in the app asks for a sign-in today.
-    expect(existsSync(resolve(import.meta.dirname, "../src-tauri/src/online.rs"))).toBe(false);
+    for (const s of ["Sign-in isn't open yet, and nothing in this part is collected today", "Not the address itself", "<b>Resend</b>", "there is no password", "Unused for 90 days", "18 or over", "Group leaderboards", "only if you switch yours on", "Never your hours, apps or sites", "delete your account", "We could read what is on the list"]) expect(part, s).toContain(s);
+    // The app says the same where people sign in, and the server does what both say.
+    const app = readFileSync(resolve(root, "src/features/account/AccountSection.tsx"), "utf8");
+    for (const s of ["Your address goes to Resend", "scrambled form of your address, not the address itself", "works without an account"]) expect(app, s).toContain(s);
+    expect(readFileSync(resolve(root, "server/src/online.ts"), "utf8")).toContain("IDLE_DAYS = 90");
   });
 
   it("shows the app's hover card when you hover the pet, with the light/dark switch (owner, 2026-11-24)", () => {

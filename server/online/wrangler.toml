@@ -1,0 +1,24 @@
+# Pluto's account server (ONLINE_PLAN ON-2). Not deployed yet: steps in desktop-pet-docs/SIGN_IN.md.
+# Its own Worker and its own database: accounts and the anonymous counts never share a table.
+name = "pluto-online"
+main = "../src/online.ts"
+compatibility_date = "2025-11-01"
+# Cloudflare's request logs would hold IP addresses: keep them off.
+logpush = false
+[observability]
+enabled = false
+
+# Every night: old codes and unused sign-ins are deleted.
+[triggers]
+crons = ["37 3 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pluto-accounts"
+database_id = "fill-in-after-creating-it"
+migrations_dir = "migrations"
+
+# Variables: MAIL_FROM ("Pluto <hello@your-domain>"), MAIL_REPLY, CODES_PER_DAY (90 if left out).
+# Secrets, typed by the owner in Cloudflare and nowhere else:
+#   RESEND_KEY   a Resend key with "Sending access" only, for one domain
+#   ACCOUNT_KEY  32 or more random characters. Keep a copy: without it nobody finds their account

@@ -899,6 +899,13 @@ mod link_tests {
         );
     }
 
+    fn window(n: i64) -> waiting::ChatRef {
+        waiting::ChatRef {
+            window: Some(n),
+            log: None,
+        }
+    }
+
     #[test]
     fn a_reaction_line_can_carry_the_chats_window() {
         let line = link::react_line_at(
@@ -906,7 +913,7 @@ mod link_tests {
             "claude-code",
             "agent_permission",
             Some("to use Bash · app"),
-            Some(66_000),
+            &window(66_000),
         );
         assert!(line.trim_end().ends_with(" w=66000"));
         assert_eq!(
@@ -917,12 +924,27 @@ mod link_tests {
                     "agent_permission",
                     Some("to use Bash · app".into())
                 ),
-                Some(66_000)
+                window(66_000)
             ))
         );
         // No place, only a window.
-        let bare = link::react_line_at("tok", "codex", "agent_needs_you", None, Some(-5));
-        assert_eq!(link::check_react_at(&bare, "tok").unwrap().1, Some(-5));
+        let bare = link::react_line_at("tok", "codex", "agent_needs_you", None, &window(-5));
+        assert_eq!(link::check_react_at(&bare, "tok").unwrap().1, window(-5));
+        // The chat's log, with spaces and letters of any language in its path.
+        let at = waiting::ChatRef {
+            window: Some(7),
+            log: Some(r"C:\Users\Zoë K\.claude\projects\a=b\1.jsonl".into()),
+        };
+        let with_log = link::react_line_at("tok", "codex", "agent_needs_you", Some("app"), &at);
+        assert_eq!(link::check_react_at(&with_log, "tok").unwrap().1, at);
+        for bad in ["t=", "t=%ZZ", "t=a%00b", "t=a t=b", "t=a w=1"] {
+            let line = format!("PLUTO1R tok git git_push {bad}\n");
+            assert_eq!(
+                link::check_react_at(&line, "tok"),
+                Err(Refused::BadHello),
+                "{bad}"
+            );
+        }
         // Without one, nothing changes from before, and a bad number or a repeat is refused.
         assert_eq!(
             link::react_line("tok", "git", "git_push", None),
@@ -946,12 +968,15 @@ mod link_tests {
     fn the_window_travels_to_the_waiting_list() {
         let host = Arc::new(FakeHost::default());
         let server = PlutoMcp::new(host.clone(), "Claude Code", Arc::new(RateLimit::default()));
-        server.react_once_at("agent_needs_you", Some("app"), Some(42));
+        server.react_once_at("agent_needs_you", Some("app"), window(42));
         let waits = host.waits.lock().unwrap().clone();
         assert!(matches!(
             &waits[0],
             WaitChange::Raise {
-                window: Some(42),
+                at: waiting::ChatRef {
+                    window: Some(42),
+                    ..
+                },
                 ..
             }
         ));
@@ -1664,6 +1689,7 @@ mod approvals {
             tool: "Bash".into(),
             command: "git push origin main".into(),
             folder: "pluto".into(),
+            log: None,
         }
     }
 

@@ -12,6 +12,7 @@ export type PowerPlan = "saver" | "balanced" | "performance" | "other";
 /** `null`: not available on this computer. */
 export interface Controls { wifi: boolean | null; bluetooth: boolean | null; brightness: number | null; plan: PowerPlan | null }
 import type {
+  Account,
   CalendarView,
   Resources,
   LaunchReport,
@@ -185,6 +186,12 @@ export const ipc = {
   usageDomainSessions: (domain: string, from: number, to: number) => call<TimeRange[]>("usage_domain_sessions", { domain, from, to }),
   trackingStatus: () => call<TrackingStatus>("tracking_status"),
   petOpenTabs: () => call<OpenTab[]>("pet_open_tabs"),
+  /** Who is signed in (optional). Asks the server only when somebody is. */
+  accountLook: () => call<Account>("account_look"),
+  accountSendCode: (email: string, adult: boolean) => call<null>("account_send_code", { email, adult }),
+  accountSignIn: (code: string) => call<Account>("account_sign_in", { code }),
+  accountSignOut: (everywhere: boolean) => call<Account>("account_sign_out", { everywhere }),
+  accountDelete: () => call<Account>("account_delete"),
   /** The twenty characters invites unlock, without asking the server anything. */
   invitesLook: () => call<Invites>("invites_look"),
   /** My code, my friends, my characters: asks Pluto's server. */

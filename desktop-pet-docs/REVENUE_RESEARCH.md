@@ -161,7 +161,7 @@ First three rows: [RevenueCat's 2026 report](https://www.revenuecat.com/state-of
 
 - **Who:** people on Windows who use Claude Code *and* Codex every day. Next: anyone who forgets a timer they can't see.
 - **Country:** USA first. Sell in India too, at a lower price.
-- **Price:** **$9.99 once**, 14-day refund. India about ₹299 once. Both are [Guessing], between LumaBar ($5.99) and Deskhance (€12.90).
+- **Price:** **$9.99 once**, 14-day refund. India **₹449 once** (corrected 2027-01-02; ₹299 was a second, deeper discount than the plan's ₹399 a month). Both are [Guessing], between LumaBar ($5.99) and Deskhance (€12.90).
 - **Free stays free.** Two tiles are free. Paying opens all tiles, warnings, and "make your own character".
 
 **The gap is small, so be honest about it.** Deskhance, new in December, already shows both limits and [lets you approve Claude Code's commands](https://deskhance.app/) on Windows [Likely]. Pluto adds the pet, tasks, timetable and exams, private time tracking, and Mac. Whether anyone pays for that difference is exactly what the test must show.

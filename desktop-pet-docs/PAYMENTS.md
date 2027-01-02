@@ -60,7 +60,7 @@ Rules for the code:
 
 ## Email from Pluto
 
-`pluto.desktop@gmail.com` is for people writing to us, and our answers. **The app can't send codes from it:** mail services send for a domain you control, and you don't control gmail.com, so such mail fails the checks other mailboxes make and is refused or lands in spam. Codes, licences and news need a domain of our own (`ONLINE_PLAN.md`, 2027-01-02).
+`pluto.desktop@gmail.com` is for people writing to us, and our answers. (Steps for a domain and Resend: `SIGN_IN.md`, part A.) **The app can't send codes from it:** mail services send for a domain you control, and you don't control gmail.com, so such mail fails the checks other mailboxes make and is refused or lands in spam. Codes, licences and news need a domain of our own (`ONLINE_PLAN.md`, 2027-01-02).
 
 ## What was checked on 2027-01-02
 

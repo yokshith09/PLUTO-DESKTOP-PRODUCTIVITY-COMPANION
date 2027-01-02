@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS accounts ( id TEXT PRIMARY KEY, who TEXT NOT NULL UNIQUE, adult_day TEXT NOT NULL, joined_day TEXT NOT NULL, last_day TEXT NOT NULL );
+CREATE TABLE IF NOT EXISTS sessions ( key_hash TEXT PRIMARY KEY, account TEXT NOT NULL, os TEXT NOT NULL, last_day TEXT NOT NULL );
+CREATE INDEX IF NOT EXISTS sessions_account ON sessions (account);
+CREATE TABLE IF NOT EXISTS codes ( ticket TEXT PRIMARY KEY, who TEXT NOT NULL, code_hash TEXT NOT NULL, asked INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0 );
+CREATE INDEX IF NOT EXISTS codes_who ON codes (who, asked);
+CREATE INDEX IF NOT EXISTS codes_asked ON codes (asked);

@@ -1,6 +1,7 @@
 //! Pluto desktop shell. Thin by design: windows, tray and OS integration live
 //! here; logic lives in `pluto-core` (ADR-002).
 
+mod account;
 mod autostart;
 mod awake;
 mod calendar;
@@ -380,6 +381,11 @@ pub fn run() {
             ipc::usage_record_domain,
             tabs::pet_open_tabs,
             pets::pets_list,
+            account::account_look,
+            account::account_send_code,
+            account::account_sign_in,
+            account::account_sign_out,
+            account::account_delete,
             invites::invites_look,
             invites::invites_status,
             invites::invites_redeem,
@@ -587,6 +593,7 @@ pub fn run() {
             app.manage(calendar::CalendarCache::default());
             app.manage(resources::ResourceReader::default());
             app.manage(resources::ProcessReader::default());
+            app.manage(account::AccountState::default());
             app.manage(tray::PendingCommand::default());
             app.manage(awake::KeepAwake::default());
             app.manage(gamemode::GameMode::default());

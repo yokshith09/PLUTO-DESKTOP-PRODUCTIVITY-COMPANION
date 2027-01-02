@@ -93,6 +93,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 
 [dev-dependencies]
 tempfile = "3.27.0"
+tokio = { version = "1.0", features = ["full", "test-util"] }
 # Throwaway update keys, made while the tests run and never written into the repository. The same
 # version the Tauri CLI signs releases with.
 minisign = "0.9"

@@ -2,7 +2,9 @@ import { useBadgeOn } from "@/features/resources/ResourcesBadge";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { mod } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { AccountSection } from "@/features/account/AccountSection";
 import { HelpSection, YourProfile } from "@/features/guide/YourProfile";
+import companyLogo from "@/assets/swayam-krushi-labs.png";
 import { CREDIT } from "@/features/guide/content";
 import { DataSection } from "./DataSection";
 import { Row, Section } from "./parts";
@@ -26,7 +28,7 @@ const LICENSES: [string, string][] = [
   ["dnd kit", "MIT"], ["react-markdown / remark-gfm", "MIT"], ["class-variance-authority", "Apache-2.0"], ["clsx, tailwind-merge", "MIT"],
 ];
 
-export function SettingsPage({ initialTab = "main", onWhatsNew }: { initialTab?: "main" | "profile"; onWhatsNew?: () => void } = {}) {
+export function SettingsPage({ initialTab = "main", onWhatsNew, onHelp }: { initialTab?: "main" | "profile"; onWhatsNew?: () => void; onHelp?: () => void } = {}) {
   const [theme, setTheme] = useSetting("general.theme");
   const [colour, setColour] = useSetting("general.colour");
   const [font, setFont] = useSetting("general.font_size");
@@ -54,7 +56,8 @@ export function SettingsPage({ initialTab = "main", onWhatsNew }: { initialTab?:
       {tab === "profile" ? (
       <div role="tabpanel" aria-label="Profile" className="space-y-6">
       <YourProfile />
-      <HelpSection />
+      <AccountSection />
+      <HelpSection onHelp={onHelp} />
       </div>
       ) : (
       <div role="tabpanel" aria-label="Main settings" className="space-y-6">
@@ -113,8 +116,9 @@ export function SettingsPage({ initialTab = "main", onWhatsNew }: { initialTab?:
         <details className="py-3.5 text-[13px]">
           <summary className="cursor-pointer font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">About Pluto <span className="font-normal text-muted-foreground">· version {__APP_VERSION__}</span></summary>
           <p className="mt-2 text-xs text-muted-foreground">Your notes, tasks and reminders are stored only on this computer.</p>
-          <p className="mt-2 text-xs text-muted-foreground">Pluto goes online by itself for three things at most: an anonymous count that it was open today, your calendar if you added its link, and the look for a new version if this version can update itself and you left that on under Updates.</p>
-          <p className="mt-2 text-xs text-muted-foreground">{CREDIT}. Pluto: small companion, big universe. Made with care for people who want a calm place to plan their day.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Pluto goes online by itself for three things at most: an anonymous count that it was open today, your calendar if you added its link, and the look for a new version if this version can update itself and you left that on under Updates. If you sign in, opening Profile also asks our server whether you still are.</p>
+          <p className="mt-3 flex items-center gap-2 text-xs font-medium"><img src={companyLogo} alt="" width={22} height={22} className="rounded" />{CREDIT}</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">Pluto: small companion, big universe. Made with care for people who want a calm place to plan their day.</p>
           <p className="mt-3 text-xs text-muted-foreground">Pluto is built on these projects, used under their licenses:</p>
           <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
             {LICENSES.map(([name, license]) => <li key={name}><span className="text-foreground">{name}</span> · {license}</li>)}

@@ -1,4 +1,5 @@
 // In-memory stand-in for the Rust shell, used only by `vite dev` outside Tauri.
+import { makeAccount } from "./mockAccount";
 import { makeInvites } from "./mockInvites";
 import { daysAgo, ymd } from "../lib/dates";
 import { repeatDays, taskOccurs } from "../lib/repeat";
@@ -47,6 +48,7 @@ export function createMock() {
   const timetable = makeClasses(courses, fail, () => `k${++seq}`, (name) => { const c = { id: `c${++seq}`, name }; courses.push(c); return c; });
   const workspace = makeWorkspace(fail, () => `w${++seq}`);
   const invites = makeInvites(fail);
+  const account = makeAccount(fail);
   const taskCourse = new Map<string, string>();
   const noteCourse = new Map<string, string>();
   const L = (...ids: string[]) => labels.filter((l) => ids.includes(l.id));
@@ -573,6 +575,7 @@ export function createMock() {
     // as the installed app does (owner 2026-11-24: "where are the characters?").
     pets_list: () => [...BUILTIN_PACKS, ...invites.unlocked()],
     ...invites.commands,
+    ...account,
     pets_import: () => null,
     pets_import_zip: () => null,
     pets_remove: () => null,

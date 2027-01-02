@@ -1,6 +1,10 @@
 # Pluto — Master plan (phases, milestones, features)
 
-> **2027-01-02, latest.** Still getting 0.8.0 ready. Help page and contact address built; payments guide written (`PAYMENTS.md`), nothing set up. Email codes need a domain first (`ONLINE_PLAN.md`).
+> **2027-01-02, night (active: round R, finish and harden; no new features).** The owner's list: notes that lose work, the pet's message that stays, the project drop-down and the company name (done, Unverified on a real PC); course page, habits, admin page, crash-proofing, memory, the full check and a clean repository (cards R-1 to R-8 in [`handover/`](handover/README.md), Antigravity and Copilot). Claude Code: security check, a public home for downloads before the repository goes private, signing and the Store, sign-in on the website with the app. Videos last. 0.8.0 after round R and the owner's yes.
+>
+> **2027-01-02, evening.** In the app now: a Help page, and sign-in with an email code (ON-2, closed until the owner's steps in [`SIGN_IN.md`](SIGN_IN.md)). Friends (ON-3) is what makes an account useful; not started. 0.8.0 still waits for the owner's yes.
+>
+> **2027-01-02, before that.** Still getting 0.8.0 ready. Help page and contact address built; payments guide written (`PAYMENTS.md`), nothing set up. Email codes need a domain first (`ONLINE_PLAN.md`).
 >
 > **2027-01-02, later (active: release 0.8.0).** PR 14 merged. 0.8.0 is everything built so far. Axie is now called Gilly. The owner wants things ready first, so no build before their yes; what "ready" means is the checklist "0.8.0" in `UPDATES.md`. After it: the owner installs the draft and tries it, publishes it, and a later release proves the automatic update. Limits moved to later (owner).
 >

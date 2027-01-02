@@ -50,7 +50,7 @@ It also joins the parts Pluto already has into one sentence: **"Pluto remembers 
 | | Price | What |
 |---|---|---|
 | **Free, for ever** | 0 | Everything in Pluto today, the five characters, two projects in Resume |
-| **Pluto Pro** | **$6 a month or $48 a year**; lower in India, about ₹249 a month | Unlimited projects, Worklog with export, longer history. AI later at a higher price, because it costs money each time |
+| **Pluto Pro** | **$6 a month or $48 a year**; lower in India, about ₹249 a month (older; now $9 and ₹399, `BUSINESS_MODEL.md`) | Unlimited projects, Worklog with export, longer history. AI later at a higher price, because it costs money each time |
 | **Founding offer** | **$39 once**, first 200 people, Pro for good (without AI) | Cash now, and 200 people who will tell you what is wrong. At most $7,800 before fees and tax |
 
 - Half of Rize's price: you have no name yet. All prices are [Guessing] until someone pays.

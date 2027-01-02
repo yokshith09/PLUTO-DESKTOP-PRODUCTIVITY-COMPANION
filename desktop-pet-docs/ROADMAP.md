@@ -1,4 +1,6 @@
 # Pluto — Roadmap
+> **2027-01-02:** active work is round R, finishing and hardening ([`handover/README.md`](handover/README.md)). Nothing new before it is done.
+>
 > **Start here: [`MASTER_PLAN.md`](MASTER_PLAN.md)** — phases, milestones, every feature with its "done when" (2026-10-22).
 >
 > Requested-feature inventory, extra milestones (FM-x), test matrix and release gates: [`FEATURE_ROADMAP.md`](FEATURE_ROADMAP.md). Delivery order for M0–M13 stays in this file.
@@ -538,3 +540,4 @@ Order to be confirmed with the owner after 0.6.0 ships.
 - 2027-01-01: the owner's list of 2026-12-31: P5c (FR-27, FR-35, FR-36; updates off until the owner's key), Time analytics (FR-115), Hours tab, P5e (FR-13, FR-14, FR-118, FR-119) and the twenty characters with their specials are in code, Unverified. P9 planned in `ONLINE_PLAN.md`; Store answer in `MICROSOFT_STORE.md`. Dropped: more than one pet, commit dots. On hold: P6, P7, P8. Next: PM.
 - 2027-01-02: invites rebuilt as a fixed order of twenty, one friend each (FR-122); privacy and pricing pages; extras on hold; the Microsoft Store package built and tested in CI.
 - 2027-01-01, second part: FR-60 throw and stroll, the invites page (ON-0), `pnpm update-key` and the payment test's page (M-PROOF, closed until the owner opens it) built, Unverified. Next: the owner's steps, then three weeks of the payment test; Memory and Pro wait for its result.
+- 2027-01-02, evening: Help page inside the app; ON-2 sign-in with an email code built in the app and as its own server `pluto-online`, closed and Unverified until the owner has a domain and sets the secrets. Next in P9: friends (ON-3), behind the gates of `ONLINE_PLAN.md`.

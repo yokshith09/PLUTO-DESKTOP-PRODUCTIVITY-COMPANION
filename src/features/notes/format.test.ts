@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { continueList, lines, toggleCheck, withBoxes, wrap } from "./format";
+import { cardText, continueList, lines, plainToNote, toggleCheck, wrap } from "./format";
 
 describe("checklists", () => {
   it("the Checklist button works on an empty note and on a blank line", () => {
@@ -48,8 +48,8 @@ describe("checklists", () => {
   });
 
   it("cards show boxes instead of square brackets", () => {
-    expect(withBoxes("- [ ] milk\n- [x] eggs")).toBe("☐ milk\n☑ eggs");
-    expect(withBoxes("a [ ] b")).toBe("a [ ] b");
+    expect(cardText("- [ ] milk\n- [x] eggs")).toBe("☐ milk\n☑ eggs");
+    expect(cardText("a [ ] b")).toBe("a [ ] b");
   });
 });
 
@@ -81,5 +81,16 @@ describe("note formatting", () => {
 
   it("makes a heading of the current line", () => {
     expect(lines({ text: "Plan\nbody", start: 2, end: 2 }, "heading").text).toBe("## Plan\nbody");
+  });
+});
+
+describe("text on a card and from the quick-note box", () => {
+  it("shows the words without the signs, and a drawn line as a line", () => {
+    expect(cardText("## Maths\n\n**Exam** on _Friday_\n\n---\n\n- bring pen\n\n1\\. not a list, 5 \\* 3, &lt;b&gt;"))
+      .toBe("Maths\nExam on _Friday_\n────────\n• bring pen\n1. not a list, 5 * 3, <b>");
+  });
+  it("keeps the same lines and gaps as the editor", () => {
+    expect(cardText("a\n\nb\n\n\n\nc")).toBe("a\nb\n\nc");
+    expect(cardText(plainToNote("a\nb\n\nc\n\n\nd\n"))).toBe("a\nb\n\nc\n\n\nd");
   });
 });

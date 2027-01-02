@@ -128,6 +128,8 @@ jobs:
           # The anonymous daily count's server (src-tauri/src/count.rs). A repository variable
           # (Settings → Secrets and variables → Actions → Variables); unset, nothing is counted.
           PLUTO_COUNT_URL: ${{ vars.PLUTO_COUNT_URL }}
+          # The account server (src-tauri/src/account.rs). Unset: no signing in.
+          PLUTO_ONLINE_URL: ${{ vars.PLUTO_ONLINE_URL }}
         # More env, later:
         #   Windows: certificate settings (see Tauri's Windows signing guide)
         #   macOS:   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
