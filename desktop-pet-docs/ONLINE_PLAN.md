@@ -31,7 +31,7 @@
 ### Kept today, without an account
 
 - **Daily count:** scrambled install number, version, Windows or Mac, first day and hour, last day. Daily rows are folded into totals after 35 days.
-- **Invites, once the page ships:** your code, which install came through whose code, which characters were unlocked.
+- **Invites, once the page ships:** your code, which install came through whose code, and the days that happened. Which characters are unlocked is worked out from that.
 - **Waitlist, from the website:** email address, what you want most, page and day.
 
 The count and invites are tied to the install, never to the account. **No table and no request may carry both.** A test enforces it.
@@ -108,12 +108,12 @@ Network code goes in `src-tauri/src/online.rs`, rules in `crates/pluto-core/src/
 
 | | |
 |---|---|
-| Done when | Two invited test installs, each open on 3 days, unlock one character for the inviter on a real PC; the privacy page describes it |
+| Done when | Two invited test installs, each open on 3 days, unlock two characters for the inviter on a real PC; the privacy page describes it |
 | Data | Tables from migration `0002`, already written. The owner still has to run it on the live server |
-| Routes | `/v1/referral/status`, `/redeem`, `/claim`, already written |
-| Screens | Character page: "Invite a friend" (code, copy button, "1 of 2 friends"), "I have a code", locked characters with "Unlock" |
-| To fix | The server's unlock list has 9 characters and 20 are approved. The owner picks the list |
-| Tests | Offline, wrong code, code too late, credit spent twice |
+| Routes | `/v1/referral/status`, `/redeem`. Since 2027-01-02 nobody chooses a character, so `/claim` is gone |
+| Screens | Character page: "Invite a friend" (code, copy button, "2 of 20 unlocked"), "I have a code", the twenty in order with how many friends are left |
+| Rule | One friend unlocks the next of twenty, in the owner's order (owner 2027-01-01) |
+| Tests | Offline, wrong code, code too late, the order, the twentieth friend |
 | Abuse | A second install on one PC looks like a friend. Accepted: the prize is a cartoon |
 
 ### ON-1 Share a character as a file (S, no sign-in)
@@ -296,9 +296,9 @@ I could not open government sites from this session. These points come from sear
 | 5 | Which countries? | India first |
 | 6 | Where is the data kept? | The EU region lock. Can't be changed after creation |
 | 7 | Pay a lawyer before ON-2? | Yes. Questions: the one-year rule, the logs, the age tick box, the invite records |
-| 8 | Which of the 20 characters unlock through invites? | The nine already on the server first. Keep eleven free, or add them later |
+| 8 | Which of the 20 characters unlock through invites? | **Decided 2027-01-01:** all twenty, in a fixed order, one friend each |
 | 9 | Hand-picked gallery instead of uploads? | Yes |
-| 10 | Leaderboards? | None now. Later by days, inside a group, opt-in |
+| 10 | Leaderboards? | **Decided 2027-01-01:** wanted, after sign-in. By days, inside a group, opt-in |
 | 11 | An off switch for the daily count? | Yes, before opening to the EU. Today there is none (owner, 2026-11-24) |
 | 12 | Who answers reports, every day? | Name one person. If nobody can, don't ship ON-2 |
 
