@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CourseExam, Topic } from "@/ipc/types";
-import { clockLabel, examChips, filterCounts, filterTopics, focusLabel, inDaysLabel, initials, nextExam, orderDates, readiness, whenLabel } from "./courseLogic";
+import { clockLabel, examChips, examOn, filterCounts, filterTopics, focusLabel, inDaysLabel, initials, nextExam, orderDates, parseCourseExamPrefs, readiness, statusLabel, whenLabel } from "./courseLogic";
 
 const t = (title: string, over: Partial<Topic> = {}): Topic => ({ id: title, title, starred: false, status: 0, subtopics: [], ...over });
 const exam = (id: string, on_date: string, at_time = "", topic_ids: string[] = []): CourseExam => ({ id, title: id, on_date, at_time, place: "", topic_ids });
@@ -46,5 +46,29 @@ describe("course page rules", () => {
   });
   it("focus time reads as hours and minutes", () => {
     expect([0, 59 * 60_000, 275 * 60_000].map(focusLabel)).toEqual(["0 m", "59 m", "4 h 35 m"]);
+  });
+  it("examOn follows the choice first, then whether the course has exams", () => {
+    expect(examOn(false, undefined)).toBe(false);
+    expect(examOn(true, undefined)).toBe(true);
+    expect(examOn(false, true)).toBe(true);
+    expect(examOn(true, false)).toBe(false);
+    expect(examOn(false, false)).toBe(false);
+    expect(examOn(true, true)).toBe(true);
+    expect(examOn(true, null)).toBe(true);
+    expect(examOn(false, null)).toBe(false);
+  });
+  it("parseCourseExamPrefs keeps only boolean entries from an object", () => {
+    expect(parseCourseExamPrefs(null)).toEqual({});
+    expect(parseCourseExamPrefs(undefined)).toEqual({});
+    expect(parseCourseExamPrefs("bad")).toEqual({});
+    expect(parseCourseExamPrefs([true, false])).toEqual({});
+    expect(parseCourseExamPrefs({ a: true, b: false, c: "yes", d: 1, e: null })).toEqual({ a: true, b: false });
+  });
+  it("statusLabel reads Ready for status 3 only when the course has no exam", () => {
+    expect(statusLabel(3)).toBe("Exam-ready");
+    expect(statusLabel(3, true)).toBe("Exam-ready");
+    expect(statusLabel(3, false)).toBe("Ready");
+    expect([0, 1, 2].map((i) => statusLabel(i, false))).toEqual(["To learn", "Learning", "Revise"]);
+    expect([0, 1, 2].map((i) => statusLabel(i, true))).toEqual(["To learn", "Learning", "Revise"]);
   });
 });

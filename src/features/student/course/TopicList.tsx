@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CourseDetail, Subtopic, SyllabusEdit, Topic } from "@/ipc/types";
 import { cn } from "@/lib/utils";
-import { STATUSES, filterCounts, filterTopics, progressOf, pointsIn, writtenIn, type TopicFilter } from "./courseLogic";
+import { STATUSES, filterCounts, filterTopics, progressOf, pointsIn, statusLabel, writtenIn, type TopicFilter } from "./courseLogic";
 
 type Edit = (e: SyllabusEdit, then?: () => void) => void;
 
@@ -74,7 +74,7 @@ function SubtopicRow({ s, edit }: { s: Subtopic; edit: Edit }) {
   );
 }
 
-function TopicRow({ t, n, first, last, edit }: { t: Topic; n: number; first: boolean; last: boolean; edit: Edit }) {
+function TopicRow({ t, n, first, last, edit, hasExam }: { t: Topic; n: number; first: boolean; last: boolean; edit: Edit; hasExam: boolean }) {
   const [open, setOpen] = useState(false);
   const p = progressOf(t);
   const pct = p.total === 0 ? 0 : Math.round((p.done / p.total) * 100);
@@ -96,7 +96,7 @@ function TopicRow({ t, n, first, last, edit }: { t: Topic; n: number; first: boo
           </div>
         </div>
         <select aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => edit({ op: "topic_set", id: t.id, title: null, starred: null, status: Number(e.target.value) })} className={cn("h-7 rounded-full border-0 px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", status.tone)}>
-          {STATUSES.map((s, i) => <option key={s.label} value={i}>{s.label}</option>)}
+          {STATUSES.map((s, i) => <option key={s.label} value={i}>{statusLabel(i, hasExam)}</option>)}
         </select>
         <Button variant="ghost" size="icon" className="size-7" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${t.title}`} onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronRight />}</Button>
       </div>
@@ -120,7 +120,7 @@ function TopicRow({ t, n, first, last, edit }: { t: Topic; n: number; first: boo
 }
 
 /** The Topics tab: search, chips, and the topics with their subtopics and short notes. */
-export function TopicList({ detail, edit }: { detail: CourseDetail; edit: Edit }) {
+export function TopicList({ detail, edit, hasExam = true }: { detail: CourseDetail; edit: Edit; hasExam?: boolean }) {
   const [filter, setFilter] = useState<TopicFilter>("all");
   const [query, setQuery] = useState("");
   const counts = filterCounts(detail.topics);
@@ -146,7 +146,7 @@ export function TopicList({ detail, edit }: { detail: CourseDetail; edit: Edit }
       ) : shown.length === 0 ? (
         <p className="rounded-lg border border-dashed p-6 text-center text-[13px] text-muted-foreground">No topic matches.</p>
       ) : (
-        <ul className="space-y-2" aria-label="Topics">{shown.map((t, i) => <TopicRow key={t.id} t={t} n={detail.topics.indexOf(t) + 1} first={!reorder || i === 0} last={!reorder || i === shown.length - 1} edit={edit} />)}</ul>
+        <ul className="space-y-2" aria-label="Topics">{shown.map((t, i) => <TopicRow key={t.id} t={t} n={detail.topics.indexOf(t) + 1} first={!reorder || i === 0} last={!reorder || i === shown.length - 1} edit={edit} hasExam={hasExam} />)}</ul>
       )}
       <AddLine label="New topic" placeholder="Add a topic from your syllabus" onAdd={(title, done) => edit({ op: "topic_add", course_id: detail.card.id, title }, done)} />
     </div>

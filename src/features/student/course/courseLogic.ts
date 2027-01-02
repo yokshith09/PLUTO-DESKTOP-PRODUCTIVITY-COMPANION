@@ -10,6 +10,29 @@ export const STATUSES = [
   { label: "Exam-ready", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
 ] as const;
 
+/** The display label for topic status `i`; status 3 reads "Ready" when the course has no exam. */
+export const statusLabel = (i: number, hasExam = true): string => {
+  if (i === 3 && !hasExam) return "Ready";
+  return (STATUSES[Math.min(Math.max(i, 0), 3)] ?? STATUSES[0]).label;
+};
+
+/** Preference key holding `{ [courseId]: boolean }` for courses where the student toggled exams. */
+export const COURSE_EXAM_PREF = "ui.course_exam";
+export type CourseExamPrefs = Record<string, boolean>;
+
+/** Keep only boolean entries from the saved `ui.course_exam` preference object. */
+export function parseCourseExamPrefs(raw: unknown): CourseExamPrefs {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: CourseExamPrefs = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "boolean") out[k] = v;
+  }
+  return out;
+}
+
+/** An explicit choice wins; with no choice, exams are on when the course has exams, else off. */
+export const examOn = (hasExams: boolean, choice: boolean | null | undefined): boolean => choice ?? hasExams;
+
 /** Course colours (an index is stored, never a raw value). */
 export const COURSE_COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ef4444", "#14b8a6", "#ec4899", "#64748b"] as const;
 export const courseColor = (i: number): string => COURSE_COLORS[((i % 8) + 8) % 8] ?? COURSE_COLORS[0];
