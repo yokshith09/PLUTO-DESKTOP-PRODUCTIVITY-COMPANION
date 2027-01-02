@@ -108,21 +108,26 @@ fn records() -> Vec<(u64, u64)> {
 
 /// Looks every few seconds and tells the pet when a call starts or ends.
 pub fn start(app: AppHandle, settings: Arc<SettingsService>) {
-    tauri::async_runtime::spawn(async move {
-        let mut was = false;
-        loop {
-            let on = enabled(settings.get_pref(PREF).await.ok().flatten().as_ref());
-            let now = on
-                && tauri::async_runtime::spawn_blocking(|| in_call(&records()))
-                    .await
-                    .unwrap_or(false);
-            if now != was {
-                let _ = app.emit("pet://call", now);
-                was = now;
+    let was = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("callmode", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        let was = Arc::clone(&was);
+        async move {
+            loop {
+                let on = enabled(settings.get_pref(PREF).await.ok().flatten().as_ref());
+                let now = on
+                    && tauri::async_runtime::spawn_blocking(|| in_call(&records()))
+                        .await
+                        .unwrap_or(false);
+                if now != was.load(std::sync::atomic::Ordering::Relaxed) {
+                    let _ = app.emit("pet://call", now);
+                    was.store(now, std::sync::atomic::Ordering::Relaxed);
+                }
+                tokio::time::sleep(EVERY).await;
             }
-            tokio::time::sleep(EVERY).await;
         }
-    });
+    }));
 }
 
 #[cfg(test)]

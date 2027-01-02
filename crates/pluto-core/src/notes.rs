@@ -676,20 +676,26 @@ pub fn spawn_bin_janitor(
     clock: Arc<dyn Clock>,
     bus: &EventBus,
 ) -> tokio::task::JoinHandle<()> {
-    let mut events = bus.subscribe();
-    tokio::spawn(async move {
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::DayRolledOver { .. }) | Recv::Resync { .. } => {
-                    if let Err(error) = purge_expired(&db, &*clock).await {
-                        tracing::warn!(code = ?error.code, "couldn't clear old notes out of the Bin; it will be retried tomorrow");
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tokio::spawn(crate::supervise::supervise("notes.bin_janitor", move || {
+        let db = Arc::clone(&db);
+        let clock = Arc::clone(&clock);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::DayRolledOver { .. }) | Recv::Resync { .. } => {
+                        if let Err(error) = purge_expired(&db, &*clock).await {
+                            tracing::warn!(code = ?error.code, "couldn't clear old notes out of the Bin; it will be retried tomorrow");
+                        }
                     }
+                    Recv::Closed => break,
+                    Recv::Event(_) => {}
                 }
-                Recv::Closed => break,
-                Recv::Event(_) => {}
             }
         }
-    })
+    }))
 }
 
 /// A note with no title and no body is discarded when its editor closes (R1-01). Returns whether

@@ -499,30 +499,37 @@ pub fn spawn_scheduler(
     clock: Arc<dyn Clock>,
     bus: &EventBus,
 ) -> ReminderScheduler {
-    let mut events = bus.subscribe();
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
     let rearm = Arc::new(Notify::new());
     let wake = Arc::clone(&rearm);
-    let task = tokio::spawn(async move {
-        loop {
-            if let Err(error) = fire_due(&db, &*clock).await {
-                tracing::warn!(code = ?error.code, "couldn't fire due reminders; will retry at the next change");
-            }
-            let deadline = match next_pending(&db).await {
-                Ok(Some(at)) => {
-                    let wait = Duration::from_millis((at - clock.now_ms()).max(0) as u64);
-                    Some(Instant::now() + wait.min(MAX_SLEEP))
+    let task = tokio::spawn(crate::supervise::supervise("reminders", move || {
+        let db = Arc::clone(&db);
+        let clock = Arc::clone(&clock);
+        let events = Arc::clone(&events);
+        let wake = Arc::clone(&wake);
+        async move {
+            let mut events = events.lock().await;
+            loop {
+                if let Err(error) = fire_due(&db, &*clock).await {
+                    tracing::warn!(code = ?error.code, "couldn't fire due reminders; will retry at the next change");
                 }
-                Ok(None) => None,
-                Err(error) => {
-                    tracing::warn!(code = ?error.code, "couldn't look up the next reminder");
-                    None
+                let deadline = match next_pending(&db).await {
+                    Ok(Some(at)) => {
+                        let wait = Duration::from_millis((at - clock.now_ms()).max(0) as u64);
+                        Some(Instant::now() + wait.min(MAX_SLEEP))
+                    }
+                    Ok(None) => None,
+                    Err(error) => {
+                        tracing::warn!(code = ?error.code, "couldn't look up the next reminder");
+                        None
+                    }
+                };
+                if !wait_for_change(&mut events, &wake, deadline).await {
+                    break;
                 }
-            };
-            if !wait_for_change(&mut events, &wake, deadline).await {
-                break;
             }
         }
-    });
+    }));
     ReminderScheduler { task, rearm }
 }
 

@@ -20,6 +20,7 @@ use pluto_core::mcp::write::{self, Change};
 use pluto_core::mcp::{approve, away, chat_events, hookctx, link, perms, waiting, working};
 use pluto_core::mcp::{Host, HostFuture, PetMessage, RateLimit, Status, WaitChange, WorkChange};
 use pluto_core::settings_service::SettingsService;
+use pluto_core::supervise::supervise;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
@@ -862,25 +863,30 @@ impl<R: Runtime> Host for ShellHost<R> {
         let app = self.app.clone();
         let away = self.away.clone();
         let guard = self.guard.clone();
-        tauri::async_runtime::spawn(async move {
-            loop {
-                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-                let (text, keep_checking) = away.back(effective_idle(), now_ms(&app));
-                if let Some(text) = text {
-                    let message = PetMessage {
-                        assistant: String::new(),
-                        text,
-                        reaction: None,
-                    };
-                    if !guard.hold(&message) {
-                        show_on_pet(&app, message, false);
+        tauri::async_runtime::spawn(supervise("mcp.away", move || {
+            let app = app.clone();
+            let away = away.clone();
+            let guard = guard.clone();
+            async move {
+                loop {
+                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                    let (text, keep_checking) = away.back(effective_idle(), now_ms(&app));
+                    if let Some(text) = text {
+                        let message = PetMessage {
+                            assistant: String::new(),
+                            text,
+                            reaction: None,
+                        };
+                        if !guard.hold(&message) {
+                            show_on_pet(&app, message, false);
+                        }
+                    }
+                    if !keep_checking {
+                        return;
                     }
                 }
-                if !keep_checking {
-                    return;
-                }
             }
-        });
+        }));
     }
 
     fn working(&self, change: WorkChange) {
@@ -890,28 +896,33 @@ impl<R: Runtime> Host for ShellHost<R> {
         let app = self.app.clone();
         let working = self.working.clone();
         let guard = self.guard.clone();
-        tauri::async_runtime::spawn(async move {
-            loop {
-                tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-                let (notices, keep_ticking) = working.due(now_ms(&app));
-                for notice in notices {
-                    let Some(text) = notice.text() else {
-                        continue;
-                    };
-                    let message = PetMessage {
-                        assistant: String::new(),
-                        text,
-                        reaction: None,
-                    };
-                    if !guard.hold(&message) {
-                        show_on_pet(&app, message, false);
+        tauri::async_runtime::spawn(supervise("mcp.working", move || {
+            let app = app.clone();
+            let working = working.clone();
+            let guard = guard.clone();
+            async move {
+                loop {
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                    let (notices, keep_ticking) = working.due(now_ms(&app));
+                    for notice in notices {
+                        let Some(text) = notice.text() else {
+                            continue;
+                        };
+                        let message = PetMessage {
+                            assistant: String::new(),
+                            text,
+                            reaction: None,
+                        };
+                        if !guard.hold(&message) {
+                            show_on_pet(&app, message, false);
+                        }
+                    }
+                    if !keep_ticking {
+                        return;
                     }
                 }
-                if !keep_ticking {
-                    return;
-                }
             }
-        });
+        }));
     }
 
     fn chat_event(&self, assistant: String, place: Option<String>, kind: &'static str) {
@@ -1180,14 +1191,17 @@ fn listen_now<R: Runtime>(app: &AppHandle<R>, mcp: &Mcp, data_dir: &Path) {
     });
     let limits = Arc::new(Limits::default());
     let dir = data_dir.to_owned();
-    let task = tauri::async_runtime::spawn(keep_listening(
-        move || {
-            let (dir, token, host, limits) =
-                (dir.clone(), token.clone(), host.clone(), limits.clone());
-            async move { listen(&dir, token, host, limits).await }
-        },
-        std::time::Duration::from_millis(250),
-    ));
+    let task = tauri::async_runtime::spawn(supervise("mcp.listen", move || {
+        let (dir, token, host, limits) = (dir.clone(), token.clone(), host.clone(), limits.clone());
+        keep_listening(
+            move || {
+                let (dir, token, host, limits) =
+                    (dir.clone(), token.clone(), host.clone(), limits.clone());
+                async move { listen(&dir, token, host, limits).await }
+            },
+            std::time::Duration::from_millis(250),
+        )
+    }));
     *mcp.listener.lock().unwrap_or_else(PoisonError::into_inner) = Some(task);
 }
 
@@ -1198,75 +1212,82 @@ fn flag(all: &std::collections::BTreeMap<String, serde_json::Value>, key: &str) 
 /// Follows `mcp.enabled`: listens while it is on, stops and removes the token when it goes off.
 /// Expects [`Mcp`] in the app's state.
 pub fn start(app: AppHandle, settings: Arc<SettingsService>, bus: &EventBus, data_dir: PathBuf) {
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        let mcp = app.state::<Mcp>();
-        forget(&data_dir);
-        // The log from last time, with its Undo.
-        if let Ok(Some(saved)) = settings.get_pref(ACTIVITY_PREF).await {
-            mcp.activity.restore(&saved);
-        }
-        if let Ok(saved) = settings.get_pref(perms::PERMS_PREF).await {
-            *mcp.perms.write().unwrap_or_else(PoisonError::into_inner) =
-                perms::Perms::parse(saved.as_ref());
-        }
-        let mut on = false;
-        if let Some(core) = app.try_state::<crate::Core>() {
-            let running = pluto_core::focus::current(&core.db, &*core.clock)
-                .await
-                .ok()
-                .flatten()
-                .is_some();
-            mcp.guard.focusing.store(running, Ordering::Relaxed);
-        }
-        loop {
-            let all = settings.get_all().await.unwrap_or_default();
-            mcp.guard
-                .on
-                .store(flag(&all, "mcp.focus_guard"), Ordering::Relaxed);
-            let want = flag(&all, "mcp.enabled");
-            if want != on {
-                on = want;
-                if on {
-                    listen_now(&app, &mcp, &data_dir);
-                } else {
-                    mcp.stop(&data_dir);
-                }
-                let _ = app.emit("mcp://activity", ());
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(supervise("mcp", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        let events = Arc::clone(&events);
+        let data_dir = data_dir.clone();
+        async move {
+            let mut events = events.lock().await;
+            let mcp = app.state::<Mcp>();
+            forget(&data_dir);
+            // The log from last time, with its Undo.
+            if let Ok(Some(saved)) = settings.get_pref(ACTIVITY_PREF).await {
+                mcp.activity.restore(&saved);
             }
-            match events.recv().await {
-                Recv::Event(Event::SettingChanged { key, .. }) if key.starts_with("mcp.") => {}
-                Recv::Event(Event::FocusChanged { .. }) => {
-                    mcp.guard.focusing.store(true, Ordering::Relaxed);
-                    continue;
-                }
-                Recv::Event(Event::FocusEnded { .. }) => {
-                    mcp.guard.focusing.store(false, Ordering::Relaxed);
-                    // What waited shows now; more than one reads as one bubble.
-                    let waited = mcp.guard.release();
-                    let count = waited.len();
-                    if let Some(last) = waited.into_iter().last() {
-                        show_on_pet(&app, last, false);
-                        if count > 1 {
-                            let _ = app.emit(
-                                "pet://say",
-                                serde_json::json!({ "text": format!("{} more from your assistants while you focused", count - 1) }),
-                            );
-                        }
+            if let Ok(saved) = settings.get_pref(perms::PERMS_PREF).await {
+                *mcp.perms.write().unwrap_or_else(PoisonError::into_inner) =
+                    perms::Perms::parse(saved.as_ref());
+            }
+            let mut on = false;
+            if let Some(core) = app.try_state::<crate::Core>() {
+                let running = pluto_core::focus::current(&core.db, &*core.clock)
+                    .await
+                    .ok()
+                    .flatten()
+                    .is_some();
+                mcp.guard.focusing.store(running, Ordering::Relaxed);
+            }
+            loop {
+                let all = settings.get_all().await.unwrap_or_default();
+                mcp.guard
+                    .on
+                    .store(flag(&all, "mcp.focus_guard"), Ordering::Relaxed);
+                let want = flag(&all, "mcp.enabled");
+                if want != on {
+                    on = want;
+                    if on {
+                        listen_now(&app, &mcp, &data_dir);
+                    } else {
+                        mcp.stop(&data_dir);
                     }
-                    continue;
+                    let _ = app.emit("mcp://activity", ());
                 }
-                Recv::Event(Event::AllDataDeleted { .. }) => {
-                    // "Delete all my data" includes what assistants did.
-                    mcp.activity.restore(&serde_json::json!([]));
-                    save_activity(&app, &mcp.activity);
+                match events.recv().await {
+                    Recv::Event(Event::SettingChanged { key, .. }) if key.starts_with("mcp.") => {}
+                    Recv::Event(Event::FocusChanged { .. }) => {
+                        mcp.guard.focusing.store(true, Ordering::Relaxed);
+                        continue;
+                    }
+                    Recv::Event(Event::FocusEnded { .. }) => {
+                        mcp.guard.focusing.store(false, Ordering::Relaxed);
+                        // What waited shows now; more than one reads as one bubble.
+                        let waited = mcp.guard.release();
+                        let count = waited.len();
+                        if let Some(last) = waited.into_iter().last() {
+                            show_on_pet(&app, last, false);
+                            if count > 1 {
+                                let _ = app.emit(
+                                    "pet://say",
+                                    serde_json::json!({ "text": format!("{} more from your assistants while you focused", count - 1) }),
+                                );
+                            }
+                        }
+                        continue;
+                    }
+                    Recv::Event(Event::AllDataDeleted { .. }) => {
+                        // "Delete all my data" includes what assistants did.
+                        mcp.activity.restore(&serde_json::json!([]));
+                        save_activity(&app, &mcp.activity);
+                    }
+                    Recv::Resync { .. } => {}
+                    Recv::Event(_) => continue,
+                    Recv::Closed => break,
                 }
-                Recv::Resync { .. } => {}
-                Recv::Event(_) => continue,
-                Recv::Closed => break,
             }
         }
-    });
+    }));
 }
 
 /// One settings file an assistant reads its MCP servers from.

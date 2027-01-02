@@ -88,94 +88,104 @@ pub fn start(
     clock: Arc<dyn Clock>,
     bus: &EventBus,
 ) -> Sites {
-    let (tx, mut looks) = mpsc::unbounded_channel::<Look>();
+    let (tx, looks) = mpsc::unbounded_channel::<Look>();
     if !os::spawn(tx) {
         return Sites::default(); // this platform can't read address bars yet
     }
-    let mut events = bus.subscribe();
-    let task = tauri::async_runtime::spawn(async move {
-        let wanted = |all: std::collections::BTreeMap<String, serde_json::Value>| {
-            let on = |k: &str| all.get(k).and_then(serde_json::Value::as_bool) == Some(true);
-            on("tracking.apps") && on("tracking.sites")
-        };
-        let all = settings.get_all().await.unwrap_or_default();
-        note_safari(&all);
-        ACTIVE.store(wanted(all), Ordering::Relaxed);
-        let mut tracker = SiteTracker::default();
-        // Crash safety: the site in front is journaled every CHECKPOINT_EVERY_MS and recovered
-        // here, before anything new is timed.
-        if let Err(error) = usage.recover_open().await {
-            tracing::warn!(code = ?error.code, "couldn't recover unsaved website time");
-        }
-        let mut last_checkpoint = i64::MIN;
-        let mut journaled = false;
-        let save = |session: Option<pluto_core::usage::DomainSession>| {
-            let usage = usage.clone();
-            async move {
-                if let Some(s) = session {
-                    if let Err(error) = usage
-                        .record_domain_session(&s.browser, &s.domain, s.started_at, s.ended_at)
-                        .await
-                    {
-                        tracing::warn!(code = ?error.code, "couldn't save time on a website");
+    let looks = Arc::new(tokio::sync::Mutex::new(looks));
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    let task = tauri::async_runtime::spawn(pluto_core::supervise::supervise("sites", move || {
+        let usage = Arc::clone(&usage);
+        let settings = Arc::clone(&settings);
+        let clock = Arc::clone(&clock);
+        let looks = Arc::clone(&looks);
+        let events = Arc::clone(&events);
+        async move {
+            let mut looks = looks.lock().await;
+            let mut events = events.lock().await;
+            let wanted = |all: std::collections::BTreeMap<String, serde_json::Value>| {
+                let on = |k: &str| all.get(k).and_then(serde_json::Value::as_bool) == Some(true);
+                on("tracking.apps") && on("tracking.sites")
+            };
+            let all = settings.get_all().await.unwrap_or_default();
+            note_safari(&all);
+            ACTIVE.store(wanted(all), Ordering::Relaxed);
+            let mut tracker = SiteTracker::default();
+            // Crash safety: the site in front is journaled every CHECKPOINT_EVERY_MS and recovered
+            // here, before anything new is timed.
+            if let Err(error) = usage.recover_open().await {
+                tracing::warn!(code = ?error.code, "couldn't recover unsaved website time");
+            }
+            let mut last_checkpoint = i64::MIN;
+            let mut journaled = false;
+            let save = |session: Option<pluto_core::usage::DomainSession>| {
+                let usage = usage.clone();
+                async move {
+                    if let Some(s) = session {
+                        if let Err(error) = usage
+                            .record_domain_session(&s.browser, &s.domain, s.started_at, s.ended_at)
+                            .await
+                        {
+                            tracing::warn!(code = ?error.code, "couldn't save time on a website");
+                        }
                     }
                 }
-            }
-        };
-        loop {
-            tokio::select! {
-                Some(look) = looks.recv() => {
-                    if ACTIVE.load(Ordering::Relaxed) {
-                        let now = clock.now_ms();
-                        save(tracker.look(now, look.idle_ms, look.seen)).await;
-                        match tracker.open_session(now, look.idle_ms) {
-                            Some(open) if now.saturating_sub(last_checkpoint) >= CHECKPOINT_EVERY_MS => {
-                                match usage.checkpoint_site(Some(&open)).await {
-                                    Ok(()) => {
-                                        last_checkpoint = now;
-                                        journaled = true;
+            };
+            loop {
+                tokio::select! {
+                    Some(look) = looks.recv() => {
+                        if ACTIVE.load(Ordering::Relaxed) {
+                            let now = clock.now_ms();
+                            save(tracker.look(now, look.idle_ms, look.seen)).await;
+                            match tracker.open_session(now, look.idle_ms) {
+                                Some(open) if now.saturating_sub(last_checkpoint) >= CHECKPOINT_EVERY_MS => {
+                                    match usage.checkpoint_site(Some(&open)).await {
+                                        Ok(()) => {
+                                            last_checkpoint = now;
+                                            journaled = true;
+                                        }
+                                        Err(error) => tracing::warn!(code = ?error.code, "couldn't remember the open website"),
                                     }
-                                    Err(error) => tracing::warn!(code = ?error.code, "couldn't remember the open website"),
+                                }
+                                None if journaled && usage.checkpoint_site(None).await.is_ok() => {
+                                    journaled = false;
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    event = events.recv() => match event {
+                        Recv::Event(Event::SettingChanged { key, .. }) if key.starts_with("tracking.") => {
+                            let all = settings.get_all().await.unwrap_or_default();
+                            note_safari(&all);
+                            let on = wanted(all);
+                            ACTIVE.store(on, Ordering::Relaxed);
+                            if !on {
+                                save(tracker.stop(clock.now_ms())).await;
+                                if journaled && usage.checkpoint_site(None).await.is_ok() {
+                                    journaled = false;
                                 }
                             }
-                            None if journaled && usage.checkpoint_site(None).await.is_ok() => {
-                                journaled = false;
-                            }
-                            _ => {}
                         }
-                    }
-                }
-                event = events.recv() => match event {
-                    Recv::Event(Event::SettingChanged { key, .. }) if key.starts_with("tracking.") => {
-                        let all = settings.get_all().await.unwrap_or_default();
-                        note_safari(&all);
-                        let on = wanted(all);
-                        ACTIVE.store(on, Ordering::Relaxed);
-                        if !on {
+                        Recv::Event(Event::AppShuttingDown { .. }) => {
+                            ACTIVE.store(false, Ordering::Relaxed);
                             save(tracker.stop(clock.now_ms())).await;
-                            if journaled && usage.checkpoint_site(None).await.is_ok() {
-                                journaled = false;
+                            if journaled {
+                                let _ = usage.checkpoint_site(None).await;
                             }
+                            break;
                         }
-                    }
-                    Recv::Event(Event::AppShuttingDown { .. }) => {
-                        ACTIVE.store(false, Ordering::Relaxed);
-                        save(tracker.stop(clock.now_ms())).await;
-                        if journaled {
-                            let _ = usage.checkpoint_site(None).await;
+                        Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {
+                            tracker = SiteTracker::default();
+                            ACTIVE.store(wanted(settings.get_all().await.unwrap_or_default()), Ordering::Relaxed);
                         }
-                        break;
-                    }
-                    Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {
-                        tracker = SiteTracker::default();
-                        ACTIVE.store(wanted(settings.get_all().await.unwrap_or_default()), Ordering::Relaxed);
-                    }
-                    Recv::Event(_) => {}
-                    Recv::Closed => break,
-                },
+                        Recv::Event(_) => {}
+                        Recv::Closed => break,
+                    },
+                }
             }
         }
-    });
+    }));
     Sites {
         task: Mutex::new(Some(task)),
     }

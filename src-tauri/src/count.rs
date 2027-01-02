@@ -43,20 +43,25 @@ pub fn start(data_dir: PathBuf) {
     let Some(client) = client() else {
         return;
     };
-    tauri::async_runtime::spawn(async move {
-        // Let the app finish starting before the first request.
-        tokio::time::sleep(FIRST_DELAY).await;
-        let (mut state, new) = count::load(&data_dir);
-        if new && count::save(&data_dir, &state).is_err() {
-            // Without a saved number every start would look like a new install: send nothing.
-            tracing::warn!("anonymous count: couldn't save the install number; not counting");
-            return;
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("count", move || {
+        let client = client.clone();
+        let base = base.clone();
+        let data_dir = data_dir.clone();
+        async move {
+            // Let the app finish starting before the first request.
+            tokio::time::sleep(FIRST_DELAY).await;
+            let (mut state, new) = count::load(&data_dir);
+            if new && count::save(&data_dir, &state).is_err() {
+                // Without a saved number every start would look like a new install: send nothing.
+                tracing::warn!("anonymous count: couldn't save the install number; not counting");
+                return;
+            }
+            loop {
+                once(&client, &base, &data_dir, &mut state).await;
+                tokio::time::sleep(EVERY).await;
+            }
         }
-        loop {
-            once(&client, &base, &data_dir, &mut state).await;
-            tokio::time::sleep(EVERY).await;
-        }
-    });
+    }));
 }
 
 async fn once(client: &reqwest::Client, base: &str, dir: &std::path::Path, state: &mut CountState) {

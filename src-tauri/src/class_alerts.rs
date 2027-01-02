@@ -12,6 +12,7 @@ use chrono::{Duration as Span, NaiveDateTime};
 use pluto_core::class_alerts::{local_time, next_class_alert};
 use pluto_core::classes;
 use pluto_core::clock::Clock;
+use pluto_core::supervise::supervise;
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tokio::sync::Notify;
@@ -32,43 +33,54 @@ pub fn worth_showing(at: NaiveDateTime, now: NaiveDateTime, focusing: bool, hidd
 }
 
 pub fn start<R: Runtime>(app: AppHandle<R>, rearm: Rearm) {
-    tauri::async_runtime::spawn(async move {
-        let mut cursor: Option<NaiveDateTime> = None;
-        loop {
-            let Some(core) = app.try_state::<crate::Core>() else {
-                tokio::time::sleep(Duration::from_secs(5)).await;
-                continue;
-            };
-            let tz = core.clock.tz();
-            let now = local_time(core.clock.now_ms(), tz);
-            let after = *cursor.get_or_insert(now);
-            let list = classes::list(&core.db).await.unwrap_or_default();
-            let wait = match next_class_alert(&list, after) {
-                Some((at, text)) if at <= now => {
-                    cursor = Some(at);
-                    let focusing = pluto_core::focus::current(&core.db, &*core.clock)
-                        .await
-                        .ok()
-                        .flatten()
-                        .is_some();
-                    let hidden = pet::window(&app).is_none_or(|w| !w.is_visible().unwrap_or(false));
-                    if worth_showing(at, now, focusing, hidden) {
-                        let _ = app.emit(
-                            "pet://say",
-                            json!({ "text": text, "pose": "wave", "ms": 9000, "go": "page:study" }),
-                        );
-                    }
+    let cursor = Arc::new(std::sync::Mutex::new(None::<NaiveDateTime>));
+    tauri::async_runtime::spawn(supervise("class_alerts", move || {
+        let app = app.clone();
+        let rearm = rearm.clone();
+        let cursor = Arc::clone(&cursor);
+        async move {
+            loop {
+                let Some(core) = app.try_state::<crate::Core>() else {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
                     continue;
+                };
+                let tz = core.clock.tz();
+                let now = local_time(core.clock.now_ms(), tz);
+                let after = *cursor
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get_or_insert(now);
+                let list = classes::list(&core.db).await.unwrap_or_default();
+                let wait = match next_class_alert(&list, after) {
+                    Some((at, text)) if at <= now => {
+                        *cursor
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(at);
+                        let focusing = pluto_core::focus::current(&core.db, &*core.clock)
+                            .await
+                            .ok()
+                            .flatten()
+                            .is_some();
+                        let hidden =
+                            pet::window(&app).is_none_or(|w| !w.is_visible().unwrap_or(false));
+                        if worth_showing(at, now, focusing, hidden) {
+                            let _ = app.emit(
+                                "pet://say",
+                                json!({ "text": text, "pose": "wave", "ms": 9000, "go": "page:study" }),
+                            );
+                        }
+                        continue;
+                    }
+                    Some((at, _)) => (at - now).to_std().unwrap_or_default().min(SLICE),
+                    None => SLICE,
+                };
+                tokio::select! {
+                    () = tokio::time::sleep(wait) => {}
+                    () = rearm.0.notified() => {}
                 }
-                Some((at, _)) => (at - now).to_std().unwrap_or_default().min(SLICE),
-                None => SLICE,
-            };
-            tokio::select! {
-                () = tokio::time::sleep(wait) => {}
-                () = rearm.0.notified() => {}
             }
         }
-    });
+    }));
 }
 
 #[cfg(test)]

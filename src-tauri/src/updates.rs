@@ -124,15 +124,18 @@ pub fn start<R: Runtime>(
     app.plugin(tauri_plugin_updater::Builder::new().build())?;
     if ask_daily {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(FIRST_DELAY).await;
-            let mut since_start = true;
-            while !crate::shutdown::begun() {
-                look_if_due(&app, since_start).await;
-                since_start = false;
-                tokio::time::sleep(WONDER).await;
+        tauri::async_runtime::spawn(pluto_core::supervise::supervise("updates", move || {
+            let app = app.clone();
+            async move {
+                tokio::time::sleep(FIRST_DELAY).await;
+                let mut since_start = true;
+                while !crate::shutdown::begun() {
+                    look_if_due(&app, since_start).await;
+                    since_start = false;
+                    tokio::time::sleep(WONDER).await;
+                }
             }
-        });
+        }));
     }
     Ok(())
 }

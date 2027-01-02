@@ -85,46 +85,52 @@ async fn set_system<R: Runtime>(app: &AppHandle<R>, on: bool) -> Result<(), Stri
 /// Sync the login item with the setting now and whenever the setting changes.
 pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus: &EventBus) {
     // Subscribe first, so a change made while reconciling is not missed.
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        let system_on_now = system_on(&app).await;
-        let setting_on = settings
-            .get_all()
-            .await
-            .ok()
-            .and_then(|all| all.get(KEY).map(is_on))
-            .unwrap_or(false);
-        if let Reconcile::SettingBecomes(on) = reconcile(setting_on, system_on_now) {
-            if let Err(error) = settings.set(KEY, json!(on)).await {
-                tracing::warn!(code = ?error.code, "couldn't update the autostart setting to match the system");
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("autostart", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            let system_on_now = system_on(&app).await;
+            let setting_on = settings
+                .get_all()
+                .await
+                .ok()
+                .and_then(|all| all.get(KEY).map(is_on))
+                .unwrap_or(false);
+            if let Reconcile::SettingBecomes(on) = reconcile(setting_on, system_on_now) {
+                if let Err(error) = settings.set(KEY, json!(on)).await {
+                    tracing::warn!(code = ?error.code, "couldn't update the autostart setting to match the system");
+                }
             }
-        }
 
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::SettingChanged { key, value, .. }) if key == KEY => {
-                    let want = is_on(&value);
-                    let result = set_system(&app, want).await;
-                    if let Err(error) = &result {
-                        tracing::warn!(%error, want, "couldn't change the login item");
-                    }
-                    // The switch must not claim something the system refused.
-                    if result.is_err() || store::family().is_some() {
-                        let actual = system_on(&app).await;
-                        if actual != want {
-                            let _ = settings.set(KEY, json!(actual)).await;
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::SettingChanged { key, value, .. }) if key == KEY => {
+                        let want = is_on(&value);
+                        let result = set_system(&app, want).await;
+                        if let Err(error) = &result {
+                            tracing::warn!(%error, want, "couldn't change the login item");
+                        }
+                        // The switch must not claim something the system refused.
+                        if result.is_err() || store::family().is_some() {
+                            let actual = system_on(&app).await;
+                            if actual != want {
+                                let _ = settings.set(KEY, json!(actual)).await;
+                            }
                         }
                     }
+                    // "Delete all data" returns Pluto to a first run: no login item either.
+                    Recv::Event(Event::AllDataDeleted { .. }) => {
+                        let _ = set_system(&app, false).await;
+                    }
+                    Recv::Event(_) | Recv::Resync { .. } => {}
+                    Recv::Closed => break,
                 }
-                // "Delete all data" returns Pluto to a first run: no login item either.
-                Recv::Event(Event::AllDataDeleted { .. }) => {
-                    let _ = set_system(&app, false).await;
-                }
-                Recv::Event(_) | Recv::Resync { .. } => {}
-                Recv::Closed => break,
             }
         }
-    });
+    }));
 }
 
 #[cfg(test)]

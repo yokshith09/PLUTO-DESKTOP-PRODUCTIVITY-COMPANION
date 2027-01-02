@@ -441,32 +441,38 @@ pub fn spawn_freezer(
     clock: Arc<dyn Clock>,
     bus: &EventBus,
 ) -> tokio::task::JoinHandle<()> {
-    let mut events = bus.subscribe();
-    tokio::spawn(async move {
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::DayRolledOver { ended_date, .. }) => {
-                    match ended_date.parse::<NaiveDate>() {
-                        Ok(date) => {
-                            if let Err(error) = freeze(&db, &*clock, date).await {
-                                tracing::warn!(code = ?error.code, "couldn't freeze a daily log; it will be rebuilt at the next start");
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tokio::spawn(crate::supervise::supervise("daily_log.freezer", move || {
+        let db = Arc::clone(&db);
+        let clock = Arc::clone(&clock);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::DayRolledOver { ended_date, .. }) => {
+                        match ended_date.parse::<NaiveDate>() {
+                            Ok(date) => {
+                                if let Err(error) = freeze(&db, &*clock, date).await {
+                                    tracing::warn!(code = ?error.code, "couldn't freeze a daily log; it will be rebuilt at the next start");
+                                }
+                            }
+                            Err(_) => {
+                                tracing::warn!("a rollover event carried a date Pluto can't read")
                             }
                         }
-                        Err(_) => {
-                            tracing::warn!("a rollover event carried a date Pluto can't read")
+                    }
+                    Recv::Resync { .. } => {
+                        if let Err(error) = reconcile(&db, &*clock).await {
+                            tracing::warn!(code = ?error.code, "couldn't catch up daily logs after falling behind");
                         }
                     }
+                    Recv::Closed => break,
+                    Recv::Event(_) => {}
                 }
-                Recv::Resync { .. } => {
-                    if let Err(error) = reconcile(&db, &*clock).await {
-                        tracing::warn!(code = ?error.code, "couldn't catch up daily logs after falling behind");
-                    }
-                }
-                Recv::Closed => break,
-                Recv::Event(_) => {}
             }
         }
-    })
+    }))
 }
 
 #[cfg(test)]

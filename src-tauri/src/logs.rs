@@ -53,22 +53,30 @@ fn level_of(all: &std::collections::BTreeMap<String, Value>) -> LogLevel {
 
 /// Apply `advanced.log_level` now and on every change.
 pub fn follow_setting(logs: Arc<Logs>, settings: Arc<SettingsService>, bus: &EventBus) {
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        logs.level
-            .set(level_of(&settings.get_all().await.unwrap_or_default()));
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::SettingChanged { key, .. }) if key == "advanced.log_level" => {
-                    logs.level
-                        .set(level_of(&settings.get_all().await.unwrap_or_default()));
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("logs", move || {
+        let logs = Arc::clone(&logs);
+        let settings = Arc::clone(&settings);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            logs.level
+                .set(level_of(&settings.get_all().await.unwrap_or_default()));
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::SettingChanged { key, .. })
+                        if key == "advanced.log_level" =>
+                    {
+                        logs.level
+                            .set(level_of(&settings.get_all().await.unwrap_or_default()));
+                    }
+                    Recv::Event(Event::AllDataDeleted { .. }) => logs.level.set(LogLevel::Info),
+                    Recv::Event(_) | Recv::Resync { .. } => {}
+                    Recv::Closed => break,
                 }
-                Recv::Event(Event::AllDataDeleted { .. }) => logs.level.set(LogLevel::Info),
-                Recv::Event(_) | Recv::Resync { .. } => {}
-                Recv::Closed => break,
             }
         }
-    });
+    }));
 }
 
 #[cfg(test)]

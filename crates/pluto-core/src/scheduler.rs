@@ -115,20 +115,27 @@ impl Scheduler {
     /// Check once now (catching up on any days missed while Pluto was closed), then sleep to each
     /// midnight in turn.
     pub fn spawn<S: LastSeenStore>(clock: Arc<dyn Clock>, store: S, bus: EventBus) -> Self {
+        let store = Arc::new(store);
         let rearm = Arc::new(Notify::new());
         let wake = Arc::clone(&rearm);
-        let task = tokio::spawn(async move {
-            loop {
-                if let Err(error) = roll_over(&*clock, &store, &bus).await {
-                    tracing::warn!(code = ?error.code, "day rollover check failed; will retry at the next wake");
-                }
-                let wait_ms = (next_local_midnight_ms(&*clock) - clock.now_ms()).max(0) as u64;
-                tokio::select! {
-                    () = tokio::time::sleep(Duration::from_millis(wait_ms)) => {}
-                    () = wake.notified() => {}
+        let task = tokio::spawn(crate::supervise::supervise("scheduler", move || {
+            let clock = Arc::clone(&clock);
+            let store = Arc::clone(&store);
+            let bus = bus.clone();
+            let wake = Arc::clone(&wake);
+            async move {
+                loop {
+                    if let Err(error) = roll_over(&*clock, &*store, &bus).await {
+                        tracing::warn!(code = ?error.code, "day rollover check failed; will retry at the next wake");
+                    }
+                    let wait_ms = (next_local_midnight_ms(&*clock) - clock.now_ms()).max(0) as u64;
+                    tokio::select! {
+                        () = tokio::time::sleep(Duration::from_millis(wait_ms)) => {}
+                        () = wake.notified() => {}
+                    }
                 }
             }
-        });
+        }));
         Self { task, rearm }
     }
 

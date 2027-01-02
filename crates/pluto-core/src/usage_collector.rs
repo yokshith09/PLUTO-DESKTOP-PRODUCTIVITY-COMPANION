@@ -107,25 +107,38 @@ impl Collector {
         timing: Timing,
     ) -> Self {
         let running = Arc::new(AtomicBool::new(false));
-        let worker = Worker {
-            platform,
-            usage,
-            settings,
-            clock,
-            timing,
-            running: running.clone(),
-            events: bus.subscribe(),
-            tracker: Tracker::default(),
-            wanted: false,
-            exclude: Vec::new(),
-            pending: Vec::new(),
-            flush_at: None,
-            poll_at: None,
-            journaled: false,
-        };
+        let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+        let task_running = Arc::clone(&running);
+        let task = tokio::spawn(crate::supervise::supervise("usage.collector", move || {
+            let platform = Arc::clone(&platform);
+            let usage = Arc::clone(&usage);
+            let settings = Arc::clone(&settings);
+            let clock = Arc::clone(&clock);
+            let running = Arc::clone(&task_running);
+            let events = Arc::clone(&events);
+            async move {
+                let mut events = events.lock().await;
+                let worker = Worker {
+                    platform,
+                    usage,
+                    settings,
+                    clock,
+                    timing,
+                    running,
+                    tracker: Tracker::default(),
+                    wanted: false,
+                    exclude: Vec::new(),
+                    pending: Vec::new(),
+                    flush_at: None,
+                    poll_at: None,
+                    journaled: false,
+                };
+                worker.run(&mut events).await;
+            }
+        }));
         Self {
             running,
-            task: Mutex::new(Some(tokio::spawn(worker.run()))),
+            task: Mutex::new(Some(task)),
         }
     }
 
@@ -155,7 +168,6 @@ struct Worker<P: Platform> {
     clock: Arc<dyn Clock>,
     timing: Timing,
     running: Arc<AtomicBool>,
-    events: Subscriber,
     tracker: Tracker,
     /// `tracking.apps`.
     wanted: bool,
@@ -175,7 +187,10 @@ async fn sleep_until_opt(at: Option<Instant>) {
 }
 
 impl<P: Platform> Worker<P> {
-    async fn run(mut self) {
+    async fn run(mut self, events: &mut Subscriber) {
+        if self.running.swap(false, Ordering::Relaxed) {
+            self.platform.stop();
+        }
         let (tx, mut rx) = mpsc::unbounded_channel::<Option<String>>();
         let platform = self.platform.clone();
         self.usage.set_idle_probe(Some(Arc::new(move || {
@@ -187,7 +202,7 @@ impl<P: Platform> Worker<P> {
         loop {
             let (poll_at, flush_at) = (self.poll_at, self.flush_at);
             tokio::select! {
-                event = self.events.recv() => match event {
+                event = events.recv() => match event {
                     Recv::Event(Event::AppShuttingDown { .. }) | Recv::Closed => {
                         self.stop().await;
                         break;
