@@ -5,12 +5,8 @@ import type { Invited } from "./Invited";
 /**
  * The server's answer.
  */
-export type InviteStatus = { code: string, friends: InviteFriends, 
+export type InviteStatus = { code: string, friends: InviteFriends, invited: Invited, 
 /**
- * How many active friends one character takes.
+ * The characters that are yours: the first ones of the order.
  */
-friends_per_reward: number, invited: Invited, 
-/**
- * Characters that can be chosen now.
- */
-credits: number, unlocked: Array<string>, };
+unlocked: Array<string>, };

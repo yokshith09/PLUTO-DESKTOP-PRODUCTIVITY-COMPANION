@@ -381,7 +381,6 @@ pub fn run() {
             invites::invites_look,
             invites::invites_status,
             invites::invites_redeem,
-            invites::invites_claim,
             pets::pets_import,
             pets::pets_import_zip,
             pets::pets_remove,

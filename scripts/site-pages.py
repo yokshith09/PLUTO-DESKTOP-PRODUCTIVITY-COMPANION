@@ -21,8 +21,9 @@ OUT = ROOT / "website"
 VERSION = "0.7.4"
 # Approved characters that are not in the app yet, in the order the page shows them. Their words come
 # from the briefs; the pictures are made by scripts/site-coming.py.
-COMING = [("collection-2", i) for i in ("waddles", "ember", "moony", "axie", "nib", "sunny", "lumi", "echo", "mallow", "prickles", "wobble")] + [
-    ("collection-1", i) for i in ("patch", "jelli", "mushi", "linklings", "zip", "puddle", "glitchbit", "scrib", "astro")]
+# In the order invites unlock them: the owner's own numbers (a test compares it with the app and the server).
+COMING = [("collection-1", i) for i in ("linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro")] + [
+    ("collection-2", i) for i in ("axie", "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble")]
 FEW = ("waddles", "patch", "ember", "jelli", "moony", "mushi")
 
 # The payment test (M-PROOF, desktop-pet-docs/PAID_USE_CASE.md). Owner: fill in BOTH payment links
@@ -78,7 +79,7 @@ PAGES = {
                    "Pluto works with Claude Code, Codex, Cursor, OpenCode and other coding assistants: they read your day and add tasks, and the pet tells you when a chat finishes or needs you.",
                    "page", "assistants"),
     "pricing": ("Pricing: Pluto",
-                "Pluto is free today, with no account. A paid plan with Pluto's own AI is coming soon.",
+                "Pluto is free today, with no account. A paid plan is being planned; join the waitlist.",
                 "page", "pricing"),
     "early": ("Early offers: Pluto",
               "Two things we could build next for people who work with AI coding tools. Neither is ready. Tell us which one is worth your money.",
@@ -176,7 +177,8 @@ def coming(ids: tuple[str, ...] | None = None) -> str:
         # Its own special, played on the card: the eight frames of the pack itself (site.js, newFriends).
         shutil.copyfile(ROOT / "packs" / i / "special.webp", OUT / "coming" / f"{i}-move.webp")
         name = html.escape(b["name"])
-        items.append((i, f'        <li><button type="button" class="pic" data-move="coming/{i}-move.webp" aria-label="Watch {name}: {html.escape(b["special"]["name"])}"><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"></button><b>{name}</b><span>{kind}</span>{special}</li>'))
+        number = "" if ids else f"{len(items) + 1}. "
+        items.append((i, f'        <li><button type="button" class="pic" data-move="coming/{i}-move.webp" aria-label="Watch {name}: {html.escape(b["special"]["name"])}"><img src="coming/{i}.webp" alt="" width="220" height="220" loading="lazy" decoding="async"></button><b>{number}{name}</b><span>{kind}</span>{special}</li>'))
     if ids:
         items.sort(key=lambda x: ids.index(x[0]))
     return "\n".join(x[1] for x in items)

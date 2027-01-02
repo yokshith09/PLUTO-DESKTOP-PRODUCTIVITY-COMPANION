@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Lock } from "lucide-react";
-import { ConfirmAction } from "@/components/ConfirmAction";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Panel } from "@/features/shell/PageHeader";
@@ -22,13 +21,11 @@ export const showCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`
 
 /** What the Copy button puts on the clipboard. */
 export const inviteText = (code: string) =>
-  `I use Pluto, a small companion for the desktop that keeps tasks, time and notes: ${SITE}\nMy code is ${showCode(code)}. Enter it in Pluto under Character, Invite a friend, in the first 14 days. We both get a new character.`;
+  `I use Pluto, a small companion for the desktop that keeps tasks, time and notes: ${SITE}\nMy code is ${showCode(code)}. Enter it in Pluto under Character, Invite a friend, in the first 14 days. We each get a new character.`;
 
-/** Friends still needed for the next character. */
-export function toNext(active: number, each: number): { have: number; need: number } {
-  const n = Math.max(1, each);
-  return { have: active % n, need: n - (active % n) };
-}
+/** Friends still to come before the character at `index` (from 0) is yours, with `steps` behind you. */
+export const friendsTo = (index: number, steps: number) => Math.max(0, index + 1 - steps);
+const friends = (n: number) => `${n} ${n === 1 ? "friend" : "friends"}`;
 
 const WHY: Partial<Record<Invites["phase"], string>> = {
   not_open: "Invites aren't open yet. They open with one of the next versions of Pluto.",
@@ -38,8 +35,9 @@ const WHY: Partial<Record<Invites["phase"], string>> = {
 };
 
 /**
- * Invite a friend (FR-122, ON-0). Two friends who really use Pluto unlock one of nine characters,
- * and the friend gets one too. The server decides; this shows it. Nothing is sent before the
+ * Invite a friend (FR-122, ON-0). Every friend who really uses Pluto unlocks the next of twenty
+ * characters, in a fixed order, so the twentieth takes twenty friends (owner 2027-01-01). The friend
+ * starts with the first one. The server decides; this shows it. Nothing is sent before the
  * person presses the button here.
  */
 export function InvitesPanel() {
@@ -73,15 +71,20 @@ export function InvitesPanel() {
     }
   };
 
+  // A character that just unlocked belongs in the library above, without reopening the page.
+  const mine = data?.characters.filter((c) => c.unlocked).map((c) => c.pack.id).join() ?? "";
+  useEffect(() => { if (mine) void qc.invalidateQueries({ queryKey: ["pets", "library"] }); }, [qc, mine]);
+
   const status = data?.status ?? null;
   const why = data ? WHY[data.phase] : undefined;
+  const steps = status ? status.friends.active + (status.invited === "active" ? 1 : 0) : (mine ? mine.split(",").length : 0);
   return (
     <section aria-label="Invite a friend" className="mt-6 flex flex-col gap-3">
       <div>
         <h2 className="text-[15px] font-semibold">Invite a friend</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-        {`${status?.friends_per_reward ?? 2} friends who use Pluto get you one new character, and each friend gets one too. Only looks: nothing in Pluto waits behind this.`}
-      </p>
+          Every friend who uses Pluto unlocks the next character, in this order, and your friend gets one too. Only looks: nothing in Pluto waits behind this.
+        </p>
       </div>
 
       {data?.phase === "not_asked" && (
@@ -99,7 +102,7 @@ export function InvitesPanel() {
 
       {status && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <MyCode code={status.code} active={status.friends.active} waiting={status.friends.waiting} each={status.friends_per_reward} credits={status.credits} />
+          <MyCode code={status.code} waiting={status.friends.waiting} characters={data?.characters ?? []} steps={steps} />
           <Panel className="p-4">
             {status.invited === "no" ? (
               <form onSubmit={(e) => { e.preventDefault(); void act(() => ipc.invitesRedeem(code), () => { setCode(""); notify.success("Your friend's code is in"); }); }}>
@@ -113,29 +116,25 @@ export function InvitesPanel() {
             ) : (
               <>
                 <p className="text-[13px] font-medium">A friend invited you</p>
-                <p className="mt-1 text-xs text-muted-foreground">{status.invited === "active" ? "Your character for joining is unlocked. Thank you for staying." : "Your character comes once Pluto was open on 3 different days."}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{status.invited === "active" ? "Your first character is unlocked. Thank you for staying." : "Your character comes once Pluto was open on 3 different days."}</p>
               </>
             )}
           </Panel>
         </div>
       )}
       {problem && <p role="alert" className="text-[13px] text-destructive">{problem}</p>}
-      {data && data.characters.length > 0 && (
-        <Characters list={data.characters} credits={status?.credits ?? 0} busy={busy}
-          onChoose={(c) => void act(() => ipc.invitesClaim(c.pack.id), () => {
-            void qc.invalidateQueries({ queryKey: ["pets", "library"] });
-            notify.success(`${c.pack.display_name} is yours`);
-          })} />
-      )}
+      {data && data.characters.length > 0 && <Characters list={data.characters} steps={steps} />}
     </section>
   );
 }
 
-function MyCode({ code, active, waiting, each, credits }: { code: string; active: number; waiting: number; each: number; credits: number }) {
-  const { have, need } = toNext(active, each);
+function MyCode({ code, waiting, characters, steps }: { code: string; waiting: number; characters: InviteCharacter[]; steps: number }) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(inviteText(code)); notify.success("Invitation copied", { description: "Paste it in a message to a friend." }); } catch { notify.error("Could not copy"); }
   };
+  const total = characters.length;
+  const have = Math.min(steps, total);
+  const next = characters[have]?.pack.display_name;
   return (
     <Panel className="p-4">
       <p className="text-[13px] font-medium">My code</p>
@@ -143,22 +142,23 @@ function MyCode({ code, active, waiting, each, credits }: { code: string; active
         <output className="select-text whitespace-nowrap font-mono text-lg font-semibold tracking-wider" aria-label="My invite code">{showCode(code)}</output>
         <Button size="sm" variant="secondary" onClick={() => void copy()}><Copy className="size-4" /> Copy invitation</Button>
       </div>
-      <div className="mt-3 flex gap-1" role="img" aria-label={`${have} of ${each} friends for the next character`}>
-        {Array.from({ length: each }, (_, i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < have ? "bg-primary" : "bg-muted")} />)}
+      <div className="mt-3 flex gap-0.5" role="img" aria-label={`${have} of ${total} characters unlocked`}>
+        {characters.map((c, i) => <span key={c.pack.id} className={cn("h-1.5 flex-1 rounded-full", i < have ? "bg-primary" : "bg-muted")} />)}
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        {credits > 0 ? `You can choose ${credits === 1 ? "a character" : `${credits} characters`} below.` : `${need} more ${need === 1 ? "friend" : "friends"} for the next character.`}
+        {next ? `${have} of ${total} unlocked. One more friend brings ${next}.` : "All of them are yours. Thank you!"}
         {waiting > 0 && ` ${waiting} ${waiting === 1 ? "friend has" : "friends have"} started; a friend counts once Pluto was open on 3 different days.`}
       </p>
     </Panel>
   );
 }
 
-/** The nine characters: pick a name to see it move. One at a time, so nine big pictures are never open at once. */
-function Characters({ list, credits, busy, onChoose }: { list: InviteCharacter[]; credits: number; busy: boolean; onChoose: (c: InviteCharacter) => void }) {
+/** The twenty in order: pick a name to see it move. One at a time, so twenty big pictures are never open at once. */
+function Characters({ list, steps }: { list: InviteCharacter[]; steps: number }) {
   const [current, setCurrent] = useSetting("pet.pack");
   const [picked, setPicked] = useState<string | null>(null);
-  const shown = list.find((c) => c.pack.id === picked) ?? list.find((c) => c.unlocked) ?? list[0];
+  // Until you pick one: the one you are working towards.
+  const shown = list.find((c) => c.pack.id === picked) ?? list.find((c) => !c.unlocked) ?? list[list.length - 1];
   const { data: sheet } = useQuery({ queryKey: ["pets", "sheet", shown?.pack.id], queryFn: () => ipc.petsSheet(shown?.pack.id ?? ""), enabled: Boolean(shown), staleTime: Infinity });
   if (!shown) return null;
   const inUse = current === shown.pack.id;
@@ -168,30 +168,29 @@ function Characters({ list, credits, busy, onChoose }: { list: InviteCharacter[]
         {sheet && <SpritePet key={shown.pack.id} sheet={sheet} size={112} label={`${shown.pack.display_name} (preview)`} />}
       </div>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-h-8 flex-wrap items-center gap-2">
           <p className="text-sm font-semibold">{shown.pack.display_name}</p>
           <span className="ml-auto">
             {shown.unlocked ? (
               <Button size="sm" variant={inUse ? "default" : "outline"} aria-pressed={inUse} onClick={() => void setCurrent(shown.pack.id)}>{inUse ? "In use" : "Use"}</Button>
-            ) : credits > 0 ? (
-              <ConfirmAction message={`Choose ${shown.pack.display_name}? You can't swap it later.`} verb="Choose" destructive={false} onConfirm={() => onChoose(shown)}>
-                <Button size="sm" disabled={busy}>Choose</Button>
-              </ConfirmAction>
             ) : (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden /> Unlocks by inviting</span>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden /> {friends(friendsTo(list.indexOf(shown), steps))} to go</span>
             )}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{shown.pack.description}</p>
-        <div role="group" aria-label="Characters to unlock" className="mt-3 flex flex-wrap gap-1.5">
-          {list.map((c) => (
-            <Button key={c.pack.id} size="sm" variant={c === shown ? "secondary" : "outline"} aria-pressed={c === shown} onClick={() => setPicked(c.pack.id)}>
-              {c.unlocked ? <Check className="size-3.5" aria-hidden /> : <Lock className="size-3.5 opacity-60" aria-hidden />}
-              {c.pack.display_name}
-              <span className="sr-only">{c.unlocked ? "(yours)" : "(locked)"}</span>
-            </Button>
+        <ol aria-label="Characters to unlock, in order" className="mt-3 flex flex-wrap gap-1.5">
+          {list.map((c, i) => (
+            <li key={c.pack.id}>
+              <Button size="sm" variant={c === shown ? "secondary" : "outline"} aria-pressed={c === shown} onClick={() => setPicked(c.pack.id)}>
+                <span className="tabular-nums text-muted-foreground">{i + 1}</span>
+                {c.pack.display_name}
+                {c.unlocked ? <Check className="size-3.5" aria-hidden /> : <Lock className="size-3.5 opacity-60" aria-hidden />}
+                <span className="sr-only">{c.unlocked ? "(yours)" : "(locked)"}</span>
+              </Button>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </Panel>
   );

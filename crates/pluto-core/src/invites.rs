@@ -3,8 +3,8 @@
 //! the request itself is made in the shell, core stays network-free.
 //!
 //! What is sent, and only after the person opens "Invite a friend": the random install number
-//! with its token (the ones the daily count uses, see `count.rs`), and the friend's code or the
-//! character that was chosen. Cosmetic only: no feature is ever behind this.
+//! with its token (the ones the daily count uses, see `count.rs`), and the friend's code. Cosmetic
+//! only: no feature is ever behind this.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,8 +12,9 @@ use crate::count::CountState;
 use crate::error::AppError;
 use crate::pets::PetPack;
 
-/// The characters invites unlock. The same list as the server's; a test compares them.
-pub const UNLOCKABLE: [&str; 9] = [
+/// The characters invites unlock, one for each friend, first to last in the owner's order
+/// (2027-01-01). The same list as the server's; a test compares them.
+pub const LADDER: [&str; 20] = [
     "linklings",
     "patch",
     "glitchbit",
@@ -23,6 +24,17 @@ pub const UNLOCKABLE: [&str; 9] = [
     "mushi",
     "jelli",
     "astro",
+    "axie",
+    "lumi",
+    "waddles",
+    "prickles",
+    "ember",
+    "sunny",
+    "moony",
+    "echo",
+    "mallow",
+    "nib",
+    "wobble",
 ];
 
 /// Where the unlocked characters are remembered, so they stay without a connection and come back
@@ -49,8 +61,6 @@ pub enum Ask {
     Status,
     /// A friend invited me, with this code.
     Redeem(String),
-    /// Spend one credit on this character.
-    Claim(String),
 }
 
 impl Ask {
@@ -58,7 +68,6 @@ impl Ask {
         match self {
             Self::Status => "/v1/referral/status",
             Self::Redeem(_) => "/v1/referral/redeem",
-            Self::Claim(_) => "/v1/referral/claim",
         }
     }
 
@@ -71,9 +80,6 @@ impl Ask {
             Self::Status => {}
             Self::Redeem(code) => {
                 o.insert("code".into(), code.clone().into());
-            }
-            Self::Claim(item) => {
-                o.insert("item".into(), item.clone().into());
             }
         }
         Some(serde_json::Value::Object(o).to_string())
@@ -95,7 +101,7 @@ pub struct InviteFriends {
 #[serde(rename_all = "snake_case")]
 pub enum Invited {
     No,
-    /// The code is in; the character comes after a few days of use.
+    /// The code is in; it counts after a few days of use.
     Waiting,
     Active,
 }
@@ -106,11 +112,8 @@ pub enum Invited {
 pub struct InviteStatus {
     pub code: String,
     pub friends: InviteFriends,
-    /// How many active friends one character takes.
-    pub friends_per_reward: u32,
     pub invited: Invited,
-    /// Characters that can be chosen now.
-    pub credits: u32,
+    /// The characters that are yours: the first ones of the order.
     pub unlocked: Vec<String>,
 }
 
@@ -161,15 +164,14 @@ pub enum Reply {
     Phase(InvitePhase),
 }
 
-/// Keeps only known characters, each once.
+/// Keeps only known characters, each once, in the order they unlock.
 pub fn known(ids: impl IntoIterator<Item = String>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for id in ids {
-        if UNLOCKABLE.contains(&id.as_str()) && !out.contains(&id) {
-            out.push(id);
-        }
-    }
-    out
+    let ids: Vec<String> = ids.into_iter().collect();
+    LADDER
+        .iter()
+        .filter(|known| ids.iter().any(|id| id == *known))
+        .map(|known| (*known).to_owned())
+        .collect()
 }
 
 /// Reads the server's status and body. Its own words are never shown: the reasons it gives are
@@ -179,7 +181,6 @@ pub fn read_reply(status: u16, body: &str) -> Reply {
         return match serde_json::from_str::<InviteStatus>(body) {
             Ok(mut s) if clean_code(&s.code).as_deref() == Some(s.code.as_str()) => {
                 s.unlocked = known(s.unlocked);
-                s.friends_per_reward = s.friends_per_reward.clamp(1, 99);
                 Reply::Status(s)
             }
             _ => Reply::Phase(InvitePhase::Offline),
@@ -202,8 +203,6 @@ pub fn read_reply(status: u16, body: &str) -> Reply {
         }
         (_, Some("code-busy")) => Reply::No("That code was used a lot today. Try again tomorrow."),
         (_, Some("slow-down")) => Reply::No("Too many tries today. Try again tomorrow."),
-        (_, Some("no-credit")) => Reply::No("You have no character to choose yet."),
-        (_, Some("unknown-item")) => Reply::No("That character can't be unlocked."),
         (_, Some(_)) => Reply::No("The server said no to that."),
         // The server from before invites doesn't know the address, or isn't set up.
         (404 | 503, None) => Reply::Phase(InvitePhase::NotOpen),
@@ -231,7 +230,7 @@ mod tests {
     use super::*;
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    const ANSWER: &str = r#"{"code":"ABCD2345","friends":{"waiting":1,"active":2},"friends_per_reward":2,"invited":"waiting","credits":1,"unlocked":["patch"]}"#;
+    const ANSWER: &str = r#"{"code":"ABCD2345","friends":{"waiting":1,"active":2},"invited":"waiting","unlocked":["linklings","patch"]}"#;
 
     #[test]
     fn a_code_is_read_however_it_is_typed() {
@@ -265,10 +264,6 @@ mod tests {
             keys(Ask::Redeem("ABCD2345".into())),
             ["code", "install_id", "token"]
         );
-        assert_eq!(
-            keys(Ask::Claim("patch".into())),
-            ["install_id", "item", "token"]
-        );
     }
 
     #[test]
@@ -279,7 +274,7 @@ mod tests {
         assert_eq!(s.code, "ABCD2345");
         assert_eq!((s.friends.waiting, s.friends.active), (1, 2));
         assert_eq!(s.invited, Invited::Waiting);
-        assert_eq!(s.unlocked, ["patch"]);
+        assert_eq!(s.unlocked, ["linklings", "patch"]);
     }
 
     #[test]
@@ -289,7 +284,7 @@ mod tests {
             "{}",
             "<html>",
             &ANSWER.replace("ABCD2345", "<b>hi</b>"),
-            &ANSWER.replace("\"credits\":1", "\"credits\":-1"),
+            &ANSWER.replace("\"active\":2", "\"active\":-1"),
         ] {
             assert_eq!(
                 read_reply(200, body),
@@ -299,11 +294,18 @@ mod tests {
         }
         let Reply::Status(s) = read_reply(
             200,
-            &ANSWER.replace(r#"["patch"]"#, r#"["patch","../x","patch","bolt"]"#),
+            &ANSWER.replace(
+                r#"["linklings","patch"]"#,
+                r#"["patch","../x","patch","bolt","linklings"]"#,
+            ),
         ) else {
             panic!("not read");
         };
-        assert_eq!(s.unlocked, ["patch"], "only the nine, each once");
+        assert_eq!(
+            s.unlocked,
+            ["linklings", "patch"],
+            "only the twenty, each once, in order"
+        );
     }
 
     #[test]
@@ -322,8 +324,6 @@ mod tests {
             "each-other",
             "code-busy",
             "slow-down",
-            "no-credit",
-            "unknown-item",
             "something-new",
         ] {
             let Reply::No(text) = no(r) else {

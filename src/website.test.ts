@@ -113,15 +113,15 @@ describe("website", () => {
     expect(all).not.toMatch(/being tested now|arrive with the \d|coming with the \d/i);
   });
 
-  it("shows the characters that are on the way as not in the download yet, each with its brief's name and its real special", () => {
+  it("shows the characters that are on the way as not in the download yet, numbered in the order they unlock, each with its brief's name and its real special", () => {
     const section = between(pages.characters ?? "", '<section class="coming"', "</section>");
     expect(section).toContain("not in the download yet");
     const cards = [...section.matchAll(/coming\/([a-z]+)\.webp"[^>]*><\/button><b>([^<]+)<\/b>/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
     expect(new Set(cards.map(([id]) => id)).size).toBe(20);
-    for (const [id, name] of cards) {
+    for (const [i, [id, name]] of cards.entries()) {
       const brief = ["collection-1", "collection-2"].map((c) => resolve(root, `desktop-pet-docs/design/${c}/${id}.json`)).find((f) => existsSync(f));
       expect(brief, id).toBeDefined();
-      expect((JSON.parse(readFileSync(brief ?? "", "utf8")) as { name: string }).name).toBe(name);
+      expect((JSON.parse(readFileSync(brief ?? "", "utf8")) as { name: string }).name).toBe(name.replace(`${i + 1}. `, ""));
       // What plays here is what the app plays. Once a release has them, they move to the library above.
       expect(section).toContain(`data-move="coming/${id}-move.webp"`);
       expect(readFileSync(site(`coming/${id}-move.webp`)).equals(readFileSync(resolve(root, "packs", id, "special.webp"))), id).toBe(true);
@@ -259,6 +259,13 @@ describe("website", () => {
     for (const name of ["assistants", "features", "download"]) expect(pages[name], name).toMatch(/href="pricing\.html#waitlist"[^>]*>[Jj]oin the waitlist/);
     for (const page of Object.values(pages)) expect(page).toContain("Paid plan waitlist</a>");
     for (const s of ['id="waitlist"', "the email address you typed", "Delete my address", "The app never asks for your email address"]) expect(pages.privacy, s).toContain(s);
+  });
+
+  it("lists what sign-in would keep, and says it is not there yet (owner, 2027-01-01)", () => {
+    const part = between(pages.privacy ?? "", 'id="signin"', "</div>");
+    for (const s of ["There is no sign-in yet, and nothing in this part is collected today", "Not your email, and not your GitHub name", "18 or over", "Group leaderboards", "only if you switch yours on", "Never your hours, apps or sites", "delete your account", "We could read what is on the list"]) expect(part, s).toContain(s);
+    // The day it ships, this page must change with it: nothing in the app asks for a sign-in today.
+    expect(existsSync(resolve(import.meta.dirname, "../src-tauri/src/online.rs"))).toBe(false);
   });
 
   it("shows the app's hover card when you hover the pet, with the light/dark switch (owner, 2026-11-24)", () => {

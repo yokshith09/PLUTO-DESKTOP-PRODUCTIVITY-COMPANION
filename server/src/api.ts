@@ -4,7 +4,7 @@
  *  - which installs were open on which day (a scrambled install number, never the IP address),
  *  - when each install first and last opened, with its OS and version,
  *  - how many website Download clicks there were per day and OS,
- *  - who invited whom (scrambled install numbers) and which characters that unlocked (referral.ts),
+ *  - who invited whom (scrambled install numbers, referral.ts),
  *  - email addresses people typed into the website's waitlist form (waitlist.ts).
  * Nothing from inside the app (tasks, notes, diary, tracked time) ever comes here.
  *
@@ -146,10 +146,10 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
       if (req.method !== "POST") return nothing(405);
       return await countOffer(req, env.DB, dayOf(now), NOT_A_PERSON);
     }
-    const ref = /^\/v1\/referral\/(status|redeem|claim)$/.exec(path);
+    const ref = /^\/v1\/referral\/(status|redeem)$/.exec(path);
     if (ref) {
       if (req.method !== "POST") return nothing(405);
-      return await invites(req, env, now, ref[1] as "status" | "redeem" | "claim");
+      return await invites(req, env, now, ref[1] as "status" | "redeem");
     }
     if (path === "/v1/admin/stats" || path === "/v1/admin/waitlist") {
       if (req.method !== "GET") return nothing(405);
@@ -190,7 +190,7 @@ async function count(req: Request, env: Env, now: Date, ping: boolean): Promise<
 }
 
 /** Invite a friend: the same proof as a ping (the install number and its token). */
-async function invites(req: Request, env: Env, now: Date, route: "status" | "redeem" | "claim"): Promise<Response> {
+async function invites(req: Request, env: Env, now: Date, route: "status" | "redeem"): Promise<Response> {
   if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
   const body = referralBody(route, await req.text());
   if (!body || !UUID.test(body.install_id ?? "") || !/^[0-9a-f]{64}$/.test(body.token ?? "")) return json({ error: "Bad request." }, 400);

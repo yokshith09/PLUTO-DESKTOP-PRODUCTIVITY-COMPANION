@@ -2,10 +2,10 @@
 //! gets what is decided by the server (`server/src/referral.ts`).
 //!
 //! Nothing is sent until the person opens "Invite a friend" and presses the button there. Then it
-//! is the random install number and its token (the daily count's own, `count.json`), plus the code
-//! typed or the character chosen. Only the dashboard may call these commands.
+//! is the random install number and its token (the daily count's own, `count.json`), plus the
+//! friend's code that was typed. Only the dashboard may call these commands.
 //!
-//! Unverified with the real server: its invites part is not live yet.
+//! Unverified with the real server: nobody has tried the two together.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::ipc::AppPaths;
 
-/// Where the nine characters are in the installed app; `pets.rs` shows the unlocked ones.
+/// Where the twenty characters are in the installed app; `pets.rs` shows the unlocked ones.
 pub const FOLDER: &str = "packs-invites";
 
 /// The characters this person has unlocked, as remembered on this computer.
@@ -49,7 +49,7 @@ async fn characters(app: &AppHandle, settings: &SettingsService) -> Vec<InviteCh
         return Vec::new();
     };
     tauri::async_runtime::spawn_blocking(move || {
-        invites::UNLOCKABLE
+        invites::LADDER
             .iter()
             .filter_map(|id| pets::check(&dir.join(id), PetSource::Builtin).ok())
             .map(|(pack, _)| InviteCharacter {
@@ -177,23 +177,6 @@ pub async fn invites_redeem(
     act(&app, &paths, &settings, Ask::Redeem(code)).await
 }
 
-/// Choose a character.
-#[tauri::command]
-pub async fn invites_claim(
-    item: String,
-    app: AppHandle,
-    paths: State<'_, AppPaths>,
-    settings: State<'_, Arc<SettingsService>>,
-) -> Result<Invites> {
-    if !invites::UNLOCKABLE.contains(&item.as_str()) {
-        return Err(AppError::validation(
-            "item",
-            "That character can't be unlocked.",
-        ));
-    }
-    act(&app, &paths, &settings, Ask::Claim(item)).await
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,7 +230,7 @@ mod tests {
     async fn asks_the_right_address_with_only_the_install_and_the_code() {
         let (base, seen) = answering(
             "200 OK",
-            r#"{"code":"ABCD2345","friends":{"waiting":0,"active":0},"friends_per_reward":2,"invited":"waiting","credits":0,"unlocked":[]}"#,
+            r#"{"code":"ABCD2345","friends":{"waiting":0,"active":0},"invited":"waiting","unlocked":[]}"#,
         )
         .await;
         let state = registered();
