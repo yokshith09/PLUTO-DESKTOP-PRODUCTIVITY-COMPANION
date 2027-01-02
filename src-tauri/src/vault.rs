@@ -65,17 +65,22 @@ pub fn start(app: AppHandle, home: Home, clock: Arc<dyn Clock>) {
         let (app, home) = (app.clone(), home.clone());
         crate::vault_os::before_sleep(move || lock(&app, &home));
     }
-    tauri::async_runtime::spawn(async move {
-        let mut last = clock.now_ms();
-        loop {
-            tokio::time::sleep(EVERY).await;
-            let now = clock.now_ms();
-            let slept = now - last > SLEPT_MS;
-            last = now;
-            let (app, home) = (app.clone(), home.clone());
-            let _ = blocking(move || look(&app, &home, slept)).await;
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("vault", move || {
+        let app = app.clone();
+        let home = home.clone();
+        let clock = Arc::clone(&clock);
+        async move {
+            let mut last = clock.now_ms();
+            loop {
+                tokio::time::sleep(EVERY).await;
+                let now = clock.now_ms();
+                let slept = now - last > SLEPT_MS;
+                last = now;
+                let (app, home) = (app.clone(), home.clone());
+                let _ = blocking(move || look(&app, &home, slept)).await;
+            }
         }
-    });
+    }));
 }
 
 fn look(app: &AppHandle, home: &VaultHome, slept: bool) {

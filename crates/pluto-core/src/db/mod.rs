@@ -5,10 +5,12 @@
 
 pub mod handle;
 pub mod migrate;
+pub mod recover;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use rusqlite::config::DbConfig;
 use rusqlite::Connection;
 
 use crate::error::{AppError, Result};
@@ -47,6 +49,7 @@ pub fn open_and_migrate(path: &Path) -> Result<Connection> {
     let existed = path.exists();
     let mut conn = open_connection(path).map_err(|_| damaged(path))?;
     if existed && quick_check(&conn).is_err() {
+        let _ = conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true);
         return Err(damaged(path));
     }
     migrate::migrate(&mut conn, MIGRATIONS)?;

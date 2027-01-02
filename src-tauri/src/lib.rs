@@ -32,6 +32,7 @@ mod shortcuts;
 mod shutdown;
 mod sites;
 mod spend;
+mod start_data;
 mod store;
 mod tabs;
 mod tantrum;
@@ -50,12 +51,12 @@ use std::sync::Arc;
 
 use pluto_core::bus::{EventBus, Recv};
 use pluto_core::clock::{Clock, SystemClock};
-use pluto_core::db::Database;
 use pluto_core::events::Event;
 use pluto_core::notes;
 use pluto_core::reminders::{self, ReminderScheduler};
 use pluto_core::scheduler::{DbLastSeen, Scheduler};
 use pluto_core::settings_service::SettingsService;
+use pluto_core::supervise::supervise;
 use pluto_core::usage::{self, UsageService};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
@@ -119,24 +120,29 @@ pub(crate) fn quit(app: &AppHandle) {
 
 /// Bus -> every webview (TRD §3). A lagging subscriber tells the UI to refetch.
 fn forward_events(app: AppHandle, bus: &EventBus) {
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        loop {
-            match events.recv().await {
-                Recv::Event(event) => {
-                    if let Event::ReminderDue { reminder, .. } = &event {
-                        notify::reminder(&app, reminder);
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(supervise("events", move || {
+        let app = app.clone();
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            loop {
+                match events.recv().await {
+                    Recv::Event(event) => {
+                        if let Event::ReminderDue { reminder, .. } = &event {
+                            notify::reminder(&app, reminder);
+                        }
+                        let _ = app.emit("pluto://event", &event);
                     }
-                    let _ = app.emit("pluto://event", &event);
+                    Recv::Resync { .. } => {
+                        let at = SystemClock::new().now_ms();
+                        let _ = app.emit("pluto://event", &Event::ResyncRequired { at });
+                    }
+                    Recv::Closed => break,
                 }
-                Recv::Resync { .. } => {
-                    let at = SystemClock::new().now_ms();
-                    let _ = app.emit("pluto://event", &Event::ResyncRequired { at });
-                }
-                Recv::Closed => break,
             }
         }
-    });
+    }));
 }
 
 /// WebView2 ignores `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` once the app passes its own browser
@@ -534,9 +540,14 @@ pub fn run() {
                 logs: log_dir,
             });
 
+            let db_path = data_dir.join("pluto.db");
             let bus = EventBus::default();
             let clock = Arc::new(SystemClock::new());
-            let db = Arc::new(Database::open(&data_dir.join("pluto.db"), bus.clone())?);
+            let (db, recovered_aside) =
+                match start_data::open_or_recover(app.handle(), &db_path, &bus, &clock) {
+                    start_data::Opened::Ready { db, aside } => (db, aside),
+                    start_data::Opened::Stop => return Ok(()),
+                };
 
             let settings = Arc::new(SettingsService::new(db.clone(), clock.clone()));
             app.manage(settings.clone());
@@ -637,6 +648,12 @@ pub fn run() {
                 // A quiet start at login doesn't keep the dashboard's page in memory until it's opened.
                 tray::close_main(app.handle());
             }
+            start_data::notify_if_recovered(
+                app.handle().clone(),
+                db_path,
+                clock.clone(),
+                recovered_aside,
+            );
             Ok(())
         })
         .build(context)

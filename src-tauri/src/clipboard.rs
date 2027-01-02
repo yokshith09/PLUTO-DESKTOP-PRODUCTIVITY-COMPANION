@@ -125,40 +125,44 @@ pub fn start(app: AppHandle, settings: Arc<SettingsService>) {
     if !cfg!(windows) {
         return;
     }
-    tauri::async_runtime::spawn(async move {
-        let mut seen: Option<u32> = None;
-        loop {
-            tokio::time::sleep(EVERY).await;
-            let on = enabled(settings.get_pref(PREF).await.ok().flatten().as_ref());
-            let Some(clips) = app.try_state::<Clipboard>() else {
-                continue;
-            };
-            if !on {
-                clips.lock().clear();
-                seen = None;
-                continue;
-            }
-            let now = os::sequence();
-            if seen == Some(now) {
-                continue;
-            }
-            // The first look after switching on only notes where the clipboard is.
-            let first = seen.is_none();
-            seen = Some(now);
-            if first {
-                continue;
-            }
-            if let Some(text) = tauri::async_runtime::spawn_blocking(os::read)
-                .await
-                .ok()
-                .flatten()
-            {
-                clips
-                    .lock()
-                    .push(&text, chrono::Utc::now().timestamp_millis());
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("clipboard", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        async move {
+            let mut seen: Option<u32> = None;
+            loop {
+                tokio::time::sleep(EVERY).await;
+                let on = enabled(settings.get_pref(PREF).await.ok().flatten().as_ref());
+                let Some(clips) = app.try_state::<Clipboard>() else {
+                    continue;
+                };
+                if !on {
+                    clips.lock().clear();
+                    seen = None;
+                    continue;
+                }
+                let now = os::sequence();
+                if seen == Some(now) {
+                    continue;
+                }
+                // The first look after switching on only notes where the clipboard is.
+                let first = seen.is_none();
+                seen = Some(now);
+                if first {
+                    continue;
+                }
+                if let Some(text) = tauri::async_runtime::spawn_blocking(os::read)
+                    .await
+                    .ok()
+                    .flatten()
+                {
+                    clips
+                        .lock()
+                        .push(&text, chrono::Utc::now().timestamp_millis());
+                }
             }
         }
-    });
+    }));
 }
 
 #[cfg(windows)]

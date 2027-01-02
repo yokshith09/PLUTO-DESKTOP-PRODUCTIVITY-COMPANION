@@ -91,19 +91,30 @@ impl Database {
     {
         let (reply, answer) = oneshot::channel();
         let job: Job = Box::new(move |conn, bus, commits| {
-            let outcome = (|| {
-                let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-                let produced = f(&tx)?; // an early return drops `tx`, which rolls back
-                tx.commit()?;
-                Ok(produced)
-            })();
-            let result = outcome.map(|(value, events): (T, Vec<Event>)| {
-                commits.fetch_add(1, Ordering::Relaxed);
-                for event in events {
-                    bus.publish(event); // after COMMIT, never before
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+                || -> Result<(T, Vec<Event>)> {
+                    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                    let produced = f(&tx)?; // an early return drops `tx`, which rolls back
+                    tx.commit()?;
+                    Ok(produced)
+                },
+            ));
+            let result = match outcome {
+                Ok(Ok((value, events))) => {
+                    commits.fetch_add(1, Ordering::Relaxed);
+                    for event in events {
+                        bus.publish(event); // after COMMIT, never before
+                    }
+                    Ok(value)
                 }
-                value
-            });
+                Ok(Err(error)) => Err(error),
+                Err(_) => {
+                    tracing::error!("database write stopped unexpectedly; nothing was changed");
+                    Err(AppError::internal(
+                        "Pluto couldn't save that change. Nothing was changed.",
+                    ))
+                }
+            };
             let _ = reply.send(result);
         });
 
@@ -123,9 +134,18 @@ impl Database {
     pub async fn compact(&self) -> Result<()> {
         let (reply, answer) = oneshot::channel();
         let job: Job = Box::new(move |conn, _bus, _commits| {
-            let result = conn
-                .execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
-                .map_err(AppError::from);
+            let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
+                    .map_err(AppError::from)
+            })) {
+                Ok(result) => result,
+                Err(_) => {
+                    tracing::error!("database compact stopped unexpectedly");
+                    Err(AppError::internal(
+                        "Pluto couldn't tidy its data file. Nothing was changed.",
+                    ))
+                }
+            };
             let _ = reply.send(result);
         });
         let sender = lock(&self.writer).clone();
@@ -153,10 +173,16 @@ impl Database {
             let conn = lock(&readers)
                 .pop()
                 .expect("a permit guarantees a free reader");
-            let result = f(&conn);
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&conn)));
             lock(&readers).push(conn);
             drop(permit);
-            result
+            match outcome {
+                Ok(result) => result,
+                Err(_) => {
+                    tracing::error!("database read stopped unexpectedly");
+                    Err(AppError::internal("Pluto couldn't read that right now."))
+                }
+            }
         })
         .await
         .map_err(|_| AppError::internal("A read was interrupted."))?
@@ -461,5 +487,59 @@ mod tests {
         while let Some(n) = reads.join_next().await {
             assert_eq!(n.unwrap(), 1);
         }
+    }
+
+    #[tokio::test]
+    async fn a_panicking_write_rolls_back_and_keeps_the_writer_alive() {
+        let (_dir, bus, db) = open();
+        let mut sub = bus.subscribe();
+        let err = db
+            .write(|tx| -> Result<((), Vec<Event>)> {
+                tx.execute(
+                    "INSERT INTO settings (key, value, updated_at) VALUES ('bad', 'true', 0)",
+                    [],
+                )?;
+                panic!("write boom");
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(err.code, ErrorCode::Internal);
+        assert_eq!(
+            err.message,
+            "Pluto couldn't save that change. Nothing was changed."
+        );
+        assert_eq!(count(&db, "bad").await, 0);
+
+        db.write(insert_setting("after")).await.unwrap();
+        assert_eq!(count(&db, "after").await, 1);
+        assert_eq!(sub.recv().await, Recv::Event(setting_changed("after")));
+    }
+
+    #[tokio::test]
+    async fn panicking_reads_return_connections_to_the_pool() {
+        let (_dir, _bus, db) = open();
+        db.write(insert_setting("ok")).await.unwrap();
+        for _ in 0..READERS + 2 {
+            let err = db
+                .read(|_| -> Result<()> {
+                    panic!("read boom");
+                })
+                .await
+                .unwrap_err();
+            assert_eq!(err.code, ErrorCode::Internal);
+        }
+        assert_eq!(count(&db, "ok").await, 1);
+    }
+
+    #[test]
+    fn a_poisoned_lock_still_works() {
+        let m = Mutex::new(7);
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut guard = m.lock().unwrap();
+            *guard = 9;
+            panic!("poison");
+        }));
+        assert!(m.is_poisoned());
+        assert_eq!(*lock(&m), 9);
     }
 }

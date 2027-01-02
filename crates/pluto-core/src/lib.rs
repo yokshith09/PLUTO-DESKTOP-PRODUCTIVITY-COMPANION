@@ -42,6 +42,7 @@ pub mod settings_service;
 pub mod shutdown;
 pub mod sites;
 pub mod spaces;
+pub mod supervise;
 pub mod syllabus;
 pub mod tantrum;
 pub mod task_plans;

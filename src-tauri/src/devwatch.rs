@@ -65,85 +65,91 @@ fn search(roots: &[PathBuf]) -> Vec<PathBuf> {
 
 /// Runs for the life of the app. Expects [`DevWatch`] and [`crate::mcp::Mcp`] in the app state.
 pub fn start(app: AppHandle, settings: Arc<SettingsService>) {
-    tauri::async_runtime::spawn(async move {
-        let watch = app.state::<DevWatch>();
-        let mut watcher = Watcher::new();
-        let mut last_scan: Option<Instant> = None;
-        let limit = Arc::new(RateLimit::default());
-        let saved = settings.get_pref(EVENTS_PREF).await.ok().flatten();
-        *watch.events.lock().unwrap_or_else(PoisonError::into_inner) =
-            devwatch::events_from(saved.as_ref());
-        loop {
-            let due = last_scan.is_none_or(|t| t.elapsed() >= RESCAN);
-            if due
-                || watch
-                    .dirty
-                    .swap(false, std::sync::atomic::Ordering::Relaxed)
-            {
-                let chosen = roots(&settings).await;
-                let linked: Vec<PathBuf> = spaces_now(&settings)
-                    .await
-                    .into_iter()
-                    .filter_map(|s| s.folder)
-                    .collect();
-                let found = tauri::async_runtime::spawn_blocking(move || watched(&chosen, &linked))
-                    .await
-                    .unwrap_or_default();
-                *watch.repos.lock().unwrap_or_else(PoisonError::into_inner) = found;
-                last_scan = Some(Instant::now());
-            }
-            let repos = watch
-                .repos
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .clone();
-            if !repos.is_empty() {
-                let (w, seen) = tauri::async_runtime::spawn_blocking(move || {
-                    let seen = watcher.poll(&repos);
-                    (watcher, seen)
-                })
-                .await
-                .unwrap_or_else(|_| (Watcher::new(), Vec::new()));
-                watcher = w;
-                if !seen.is_empty() {
-                    let now = app
-                        .try_state::<crate::Core>()
-                        .map(|c| c.clock.now_ms())
-                        .unwrap_or_default();
-                    let list = {
-                        let mut list = watch.events.lock().unwrap_or_else(PoisonError::into_inner);
-                        for (repo, kind) in &seen {
-                            devwatch::remember(
-                                &mut list,
-                                GitEvent {
-                                    repo: repo.display().to_string(),
-                                    kind: (*kind).into(),
-                                    at_ms: now,
-                                },
-                            );
-                        }
-                        list.clone()
-                    };
-                    let _ = settings
-                        .set_pref(EVENTS_PREF, serde_json::to_value(&list).unwrap_or_default())
-                        .await;
-                    let _ = tauri::Emitter::emit(&app, "dev://git", ());
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("devwatch", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        async move {
+            let watch = app.state::<DevWatch>();
+            let mut watcher = Watcher::new();
+            let mut last_scan: Option<Instant> = None;
+            let limit = Arc::new(RateLimit::default());
+            let saved = settings.get_pref(EVENTS_PREF).await.ok().flatten();
+            *watch.events.lock().unwrap_or_else(PoisonError::into_inner) =
+                devwatch::events_from(saved.as_ref());
+            loop {
+                let due = last_scan.is_none_or(|t| t.elapsed() >= RESCAN);
+                if due
+                    || watch
+                        .dirty
+                        .swap(false, std::sync::atomic::Ordering::Relaxed)
+                {
+                    let chosen = roots(&settings).await;
+                    let linked: Vec<PathBuf> = spaces_now(&settings)
+                        .await
+                        .into_iter()
+                        .filter_map(|s| s.folder)
+                        .collect();
+                    let found =
+                        tauri::async_runtime::spawn_blocking(move || watched(&chosen, &linked))
+                            .await
+                            .unwrap_or_default();
+                    *watch.repos.lock().unwrap_or_else(PoisonError::into_inner) = found;
+                    last_scan = Some(Instant::now());
                 }
-                if let Some((repo, reaction)) = seen.last() {
-                    tracing::info!(repo = %repo.display(), reaction, "git activity");
-                    // "Pluto: pushed": the project's name, else the folder's (owner 2026-11-02).
-                    let all = spaces_now(&settings).await;
-                    let name = spaces::project_for(&all, repo)
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| spaces::folder_name(repo));
-                    let mcp = app.state::<crate::mcp::Mcp>();
-                    let host = crate::mcp::shell_host(&app, &mcp);
-                    let _ = PlutoMcp::new(host, &name, limit.clone()).react_once(reaction, None);
+                let repos = watch
+                    .repos
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone();
+                if !repos.is_empty() {
+                    let (w, seen) = tauri::async_runtime::spawn_blocking(move || {
+                        let seen = watcher.poll(&repos);
+                        (watcher, seen)
+                    })
+                    .await
+                    .unwrap_or_else(|_| (Watcher::new(), Vec::new()));
+                    watcher = w;
+                    if !seen.is_empty() {
+                        let now = app
+                            .try_state::<crate::Core>()
+                            .map(|c| c.clock.now_ms())
+                            .unwrap_or_default();
+                        let list = {
+                            let mut list =
+                                watch.events.lock().unwrap_or_else(PoisonError::into_inner);
+                            for (repo, kind) in &seen {
+                                devwatch::remember(
+                                    &mut list,
+                                    GitEvent {
+                                        repo: repo.display().to_string(),
+                                        kind: (*kind).into(),
+                                        at_ms: now,
+                                    },
+                                );
+                            }
+                            list.clone()
+                        };
+                        let _ = settings
+                            .set_pref(EVENTS_PREF, serde_json::to_value(&list).unwrap_or_default())
+                            .await;
+                        let _ = tauri::Emitter::emit(&app, "dev://git", ());
+                    }
+                    if let Some((repo, reaction)) = seen.last() {
+                        tracing::info!(repo = %repo.display(), reaction, "git activity");
+                        // "Pluto: pushed": the project's name, else the folder's (owner 2026-11-02).
+                        let all = spaces_now(&settings).await;
+                        let name = spaces::project_for(&all, repo)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| spaces::folder_name(repo));
+                        let mcp = app.state::<crate::mcp::Mcp>();
+                        let host = crate::mcp::shell_host(&app, &mcp);
+                        let _ = PlutoMcp::new(host, &name, limit.clone()).react_once(reaction, None);
+                    }
                 }
+                tokio::time::sleep(TICK).await;
             }
-            tokio::time::sleep(TICK).await;
         }
-    });
+    }));
 }
 
 #[derive(Debug, Serialize)]

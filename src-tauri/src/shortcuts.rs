@@ -116,23 +116,31 @@ fn register_all<R: Runtime>(app: &AppHandle<R>, combos: &[(Action, String)]) {
 
 /// Register from the settings now, and again whenever a shortcut setting changes.
 pub fn start(app: AppHandle, settings: Arc<SettingsService>, bus: &EventBus) {
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        let apply = |app: &AppHandle, all| register_all(app, &combos(&all));
-        apply(&app, settings.get_all().await.unwrap_or_default());
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::SettingChanged { key, .. }) if key.starts_with("shortcuts.") => {
-                    apply(&app, settings.get_all().await.unwrap_or_default());
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("shortcuts", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            let apply = |app: &AppHandle, all| register_all(app, &combos(&all));
+            apply(&app, settings.get_all().await.unwrap_or_default());
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::SettingChanged { key, .. })
+                        if key.starts_with("shortcuts.") =>
+                    {
+                        apply(&app, settings.get_all().await.unwrap_or_default());
+                    }
+                    Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {
+                        apply(&app, settings.get_all().await.unwrap_or_default());
+                    }
+                    Recv::Event(_) => {}
+                    Recv::Closed => break,
                 }
-                Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {
-                    apply(&app, settings.get_all().await.unwrap_or_default());
-                }
-                Recv::Event(_) => {}
-                Recv::Closed => break,
             }
         }
-    });
+    }));
 }
 
 #[cfg(test)]

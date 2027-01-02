@@ -68,56 +68,62 @@ impl Detector {
 
 /// Follow `pet.typing`: count while it is on, tell the pet window when typing starts and stops.
 pub fn start(app: AppHandle, settings: Arc<SettingsService>, bus: &EventBus) {
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        let enabled = |all: std::collections::BTreeMap<String, serde_json::Value>| {
-            all.get("pet.typing").and_then(serde_json::Value::as_bool) == Some(true)
-        };
-        let mut on = enabled(settings.get_all().await.unwrap_or_default());
-        let mut detector = Detector::default();
-        let mut counter = on.then(os::Counter::start).flatten();
-        let mut textbox: Option<bool> = None;
-        let mut tick = tokio::time::interval(POLL);
-        loop {
-            tokio::select! {
-                _ = tick.tick(), if counter.is_some() => {
-                    if let Some(total) = counter.as_ref().map(os::Counter::total) {
-                        if let Some(typing) = detector.step(total, Instant::now()) {
-                            let _ = app.emit_to(crate::pet::LABEL, "pet://typing", typing);
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(pluto_core::supervise::supervise("typing", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            let enabled = |all: std::collections::BTreeMap<String, serde_json::Value>| {
+                all.get("pet.typing").and_then(serde_json::Value::as_bool) == Some(true)
+            };
+            let mut on = enabled(settings.get_all().await.unwrap_or_default());
+            let mut detector = Detector::default();
+            let mut counter = on.then(os::Counter::start).flatten();
+            let mut textbox: Option<bool> = None;
+            let mut tick = tokio::time::interval(POLL);
+            loop {
+                tokio::select! {
+                    _ = tick.tick(), if counter.is_some() => {
+                        if let Some(total) = counter.as_ref().map(os::Counter::total) {
+                            if let Some(typing) = detector.step(total, Instant::now()) {
+                                let _ = app.emit_to(crate::pet::LABEL, "pet://typing", typing);
+                            }
                         }
+                        let now = os::text_box_focused();
+                        if now.is_some() && now != textbox {
+                            textbox = now;
+                            let _ = app.emit_to(crate::pet::LABEL, "pet://textbox", now == Some(true));
+                        }
+                        continue;
                     }
-                    let now = os::text_box_focused();
-                    if now.is_some() && now != textbox {
-                        textbox = now;
-                        let _ = app.emit_to(crate::pet::LABEL, "pet://textbox", now == Some(true));
-                    }
-                    continue;
+                    event = events.recv() => match event {
+                        Recv::Event(Event::SettingChanged { key, .. }) if key == "pet.typing" => {}
+                        Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {}
+                        Recv::Event(_) => continue,
+                        Recv::Closed => break,
+                    },
                 }
-                event = events.recv() => match event {
-                    Recv::Event(Event::SettingChanged { key, .. }) if key == "pet.typing" => {}
-                    Recv::Event(Event::AllDataDeleted { .. }) | Recv::Resync { .. } => {}
-                    Recv::Event(_) => continue,
-                    Recv::Closed => break,
-                },
-            }
-            let want = enabled(settings.get_all().await.unwrap_or_default());
-            if want != on {
-                on = want;
-                counter = None; // dropping the counter removes the hook
-                detector = Detector::default();
-                textbox = None;
-                let _ = app.emit_to(crate::pet::LABEL, "pet://typing", false);
-                if on {
-                    counter = os::Counter::start();
-                    if counter.is_none() {
-                        tracing::warn!(
-                            "couldn't start counting key presses; the pet won't type along"
-                        );
+                let want = enabled(settings.get_all().await.unwrap_or_default());
+                if want != on {
+                    on = want;
+                    counter = None; // dropping the counter removes the hook
+                    detector = Detector::default();
+                    textbox = None;
+                    let _ = app.emit_to(crate::pet::LABEL, "pet://typing", false);
+                    if on {
+                        counter = os::Counter::start();
+                        if counter.is_none() {
+                            tracing::warn!(
+                                "couldn't start counting key presses; the pet won't type along"
+                            );
+                        }
                     }
                 }
             }
         }
-    });
+    }));
 }
 
 #[cfg(windows)]

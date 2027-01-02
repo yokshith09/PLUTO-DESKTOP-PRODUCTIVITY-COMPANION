@@ -142,7 +142,7 @@ fn backup(conn: &Connection, from_version: u32) -> Result<()> {
 }
 
 /// `(version, path)` of every `<db>.bak-N` beside `db`, newest version first.
-fn backups(db: &Path) -> Vec<(u32, PathBuf)> {
+pub(crate) fn backups(db: &Path) -> Vec<(u32, PathBuf)> {
     let (Some(dir), Some(name)) = (db.parent(), db.file_name().and_then(|n| n.to_str())) else {
         return Vec::new();
     };

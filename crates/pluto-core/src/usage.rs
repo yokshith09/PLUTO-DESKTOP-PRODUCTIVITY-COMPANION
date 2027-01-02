@@ -1211,20 +1211,25 @@ impl UsageService {
 /// Run [`UsageService::purge_expired`] whenever the day rolls over (and after falling behind on
 /// the bus), like the Bin's janitor. Event-driven: it parks on the bus between days.
 pub fn spawn_janitor(service: Arc<UsageService>, bus: &EventBus) -> tokio::task::JoinHandle<()> {
-    let mut events = bus.subscribe();
-    tokio::spawn(async move {
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::DayRolledOver { .. }) | Recv::Resync { .. } => {
-                    if let Err(error) = service.purge_expired().await {
-                        tracing::warn!(code = ?error.code, "couldn't clear old usage data; it will be retried tomorrow");
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tokio::spawn(crate::supervise::supervise("usage.janitor", move || {
+        let service = Arc::clone(&service);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::DayRolledOver { .. }) | Recv::Resync { .. } => {
+                        if let Err(error) = service.purge_expired().await {
+                            tracing::warn!(code = ?error.code, "couldn't clear old usage data; it will be retried tomorrow");
+                        }
                     }
+                    Recv::Closed => break,
+                    Recv::Event(_) => {}
                 }
-                Recv::Closed => break,
-                Recv::Event(_) => {}
             }
         }
-    })
+    }))
 }
 
 fn check_range(from: i64, to: i64) -> Result<()> {

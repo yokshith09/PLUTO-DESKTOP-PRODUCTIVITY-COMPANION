@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { NoteWindow, noteWindowId } from "./features/notes/NoteWindow";
+import { logUncaught } from "./lib/uncaught";
+
+logUncaught();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root missing from main.html");

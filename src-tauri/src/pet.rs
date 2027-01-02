@@ -25,6 +25,7 @@ use pluto_core::events::Event;
 use pluto_core::pet_motion::{self, Area, Flight, Sample};
 use pluto_core::pet_screen::pet_on_screen;
 use pluto_core::settings_service::SettingsService;
+use pluto_core::supervise::supervise;
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -1511,202 +1512,224 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
         // so showing the card never resizes it (no flicker), and only the drawn parts take the
         // pointer. Looked at every 40 ms while the pet is out; one call when it changes.
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let mut ignoring: Option<bool> = None;
-            loop {
-                tokio::time::sleep(HIT_TICK).await;
-                let (Some(w), Some(state)) = (window(&app), app.try_state::<Arc<PetState>>())
-                else {
-                    continue;
-                };
-                if !w.is_visible().unwrap_or(false) {
-                    continue;
-                }
-                let inside = state.holding.load(Ordering::SeqCst) || {
-                    let solid = lock(&state.solid).clone();
-                    match (app.cursor_position(), w.outer_position(), w.scale_factor()) {
-                        (Ok(c), Ok(p), Ok(scale)) if scale > 0.0 => on_solid(
-                            solid.as_deref(),
-                            (c.x - f64::from(p.x)) / scale,
-                            (c.y - f64::from(p.y)) / scale,
-                        ),
-                        _ => true,
+        tauri::async_runtime::spawn(supervise("pet.hit_test", move || {
+            let app = app.clone();
+            async move {
+                let mut ignoring: Option<bool> = None;
+                loop {
+                    tokio::time::sleep(HIT_TICK).await;
+                    let (Some(w), Some(state)) = (window(&app), app.try_state::<Arc<PetState>>())
+                    else {
+                        continue;
+                    };
+                    if !w.is_visible().unwrap_or(false) {
+                        continue;
                     }
-                };
-                if ignoring != Some(!inside) {
-                    ignoring = Some(!inside);
-                    warn_on(
-                        "set_ignore_cursor_events",
-                        w.set_ignore_cursor_events(!inside),
-                    );
+                    let inside = state.holding.load(Ordering::SeqCst) || {
+                        let solid = lock(&state.solid).clone();
+                        match (app.cursor_position(), w.outer_position(), w.scale_factor()) {
+                            (Ok(c), Ok(p), Ok(scale)) if scale > 0.0 => on_solid(
+                                solid.as_deref(),
+                                (c.x - f64::from(p.x)) / scale,
+                                (c.y - f64::from(p.y)) / scale,
+                            ),
+                            _ => true,
+                        }
+                    };
+                    if ignoring != Some(!inside) {
+                        ignoring = Some(!inside);
+                        warn_on(
+                            "set_ignore_cursor_events",
+                            w.set_ignore_cursor_events(!inside),
+                        );
+                    }
                 }
             }
-        });
+        }));
     }
     {
         // "Follow my pointer" (off by default): the window trails the pointer, just beside it, so
         // the pet never covers what you click. Paused during a
         // drag and while Tab Tantrum has moved the pet aside. Nothing runs when it is off.
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let mut at: Option<(f64, f64)> = None;
-            loop {
-                tokio::time::sleep(FOLLOW_TICK).await;
-                let (Some(w), Some(state)) = (window(&app), app.try_state::<Arc<PetState>>())
-                else {
-                    continue;
-                };
-                // Not paused by `expanded`: the page keeps the window laid out at pet-and-card
-                // size all the time (2026-11-02), so it is always "expanded" and the pet never
-                // moved (owner 2026-11-29: "Follow my pointer - not working").
-                if !follow_active(
-                    state.following.load(Ordering::SeqCst),
-                    state.holding.load(Ordering::SeqCst),
-                    state.parked.load(Ordering::SeqCst),
-                ) || !w.is_visible().unwrap_or(false)
-                {
-                    at = None;
-                    continue;
-                }
-                let (Ok(c), Ok(p), Ok(size), Ok(scale)) = (
-                    app.cursor_position(),
-                    w.outer_position(),
-                    w.outer_size(),
-                    w.scale_factor(),
-                ) else {
-                    continue;
-                };
-                if scale <= 0.0 {
-                    continue;
-                }
-                let Some(work) = app.monitor_from_point(c.x, c.y).ok().flatten().map(|m| {
-                    let a = m.work_area();
-                    Rect {
-                        x: a.position.x,
-                        y: a.position.y,
-                        w: a.size.width,
-                        h: a.size.height,
+        tauri::async_runtime::spawn(supervise("pet.follow_pointer", move || {
+            let app = app.clone();
+            async move {
+                let mut at: Option<(f64, f64)> = None;
+                loop {
+                    tokio::time::sleep(FOLLOW_TICK).await;
+                    let (Some(w), Some(state)) = (window(&app), app.try_state::<Arc<PetState>>())
+                    else {
+                        continue;
+                    };
+                    // Not paused by `expanded`: the page keeps the window laid out at pet-and-card
+                    // size all the time (2026-11-02), so it is always "expanded" and the pet never
+                    // moved (owner 2026-11-29: "Follow my pointer - not working").
+                    if !follow_active(
+                        state.following.load(Ordering::SeqCst),
+                        state.holding.load(Ordering::SeqCst),
+                        state.parked.load(Ordering::SeqCst),
+                    ) || !w.is_visible().unwrap_or(false)
+                    {
+                        at = None;
+                        continue;
                     }
-                }) else {
-                    continue;
-                };
-                let pet = lock(&state.solid)
-                    .as_ref()
-                    .and_then(|r| r.first().copied())
-                    .unwrap_or([
-                        0.0,
-                        0.0,
-                        f64::from(size.width) / scale,
-                        f64::from(size.height) / scale,
-                    ]);
-                let target = follow_target((c.x, c.y), pet, scale, work);
-                let from = at.unwrap_or((f64::from(p.x), f64::from(p.y)));
-                let next = follow_step(from, target, FOLLOW_TICK.as_secs_f64() * 1000.0);
-                at = Some(next);
-                let spot = (next.0.round() as i32, next.1.round() as i32);
-                if spot != (p.x, p.y) {
-                    warn_on(
-                        "set_position",
-                        w.set_position(PhysicalPosition::new(spot.0, spot.1)),
-                    );
+                    let (Ok(c), Ok(p), Ok(size), Ok(scale)) = (
+                        app.cursor_position(),
+                        w.outer_position(),
+                        w.outer_size(),
+                        w.scale_factor(),
+                    ) else {
+                        continue;
+                    };
+                    if scale <= 0.0 {
+                        continue;
+                    }
+                    let Some(work) = app.monitor_from_point(c.x, c.y).ok().flatten().map(|m| {
+                        let a = m.work_area();
+                        Rect {
+                            x: a.position.x,
+                            y: a.position.y,
+                            w: a.size.width,
+                            h: a.size.height,
+                        }
+                    }) else {
+                        continue;
+                    };
+                    let pet = lock(&state.solid)
+                        .as_ref()
+                        .and_then(|r| r.first().copied())
+                        .unwrap_or([
+                            0.0,
+                            0.0,
+                            f64::from(size.width) / scale,
+                            f64::from(size.height) / scale,
+                        ]);
+                    let target = follow_target((c.x, c.y), pet, scale, work);
+                    let from = at.unwrap_or((f64::from(p.x), f64::from(p.y)));
+                    let next = follow_step(from, target, FOLLOW_TICK.as_secs_f64() * 1000.0);
+                    at = Some(next);
+                    let spot = (next.0.round() as i32, next.1.round() as i32);
+                    if spot != (p.x, p.y) {
+                        warn_on(
+                            "set_position",
+                            w.set_position(PhysicalPosition::new(spot.0, spot.1)),
+                        );
+                    }
                 }
             }
-        });
+        }));
     }
     {
         let (app, settings) = (app.clone(), Arc::clone(&settings));
-        tauri::async_runtime::spawn(async move {
-            let mut layout = monitor_layout(&app);
-            loop {
-                let before = std::time::SystemTime::now();
-                tokio::time::sleep(WAKE_TICK).await;
-                let wall = before.elapsed().unwrap_or_default();
-                let now_layout = monitor_layout(&app);
-                let woke = slept(WAKE_TICK, wall);
-                if woke || now_layout != layout {
-                    tracing::info!(
-                        woke,
-                        screens_changed = now_layout != layout,
-                        "re-applying the pet"
-                    );
-                    layout = now_layout;
-                    apply(&app, &settings, false).await;
-                    if woke {
-                        let _ = app.emit("pluto://wake", ());
+        tauri::async_runtime::spawn(supervise("pet.wake", move || {
+            let app = app.clone();
+            let settings = Arc::clone(&settings);
+            async move {
+                let mut layout = monitor_layout(&app);
+                loop {
+                    let before = std::time::SystemTime::now();
+                    tokio::time::sleep(WAKE_TICK).await;
+                    let wall = before.elapsed().unwrap_or_default();
+                    let now_layout = monitor_layout(&app);
+                    let woke = slept(WAKE_TICK, wall);
+                    if woke || now_layout != layout {
+                        tracing::info!(
+                            woke,
+                            screens_changed = now_layout != layout,
+                            "re-applying the pet"
+                        );
+                        layout = now_layout;
+                        apply(&app, &settings, false).await;
+                        if woke {
+                            let _ = app.emit("pluto://wake", ());
+                        }
                     }
                 }
             }
-        });
+        }));
     }
     {
         // Step aside while something else fills the screen, and come back when it stops
         // (owner 2026-10-28). Only the window is shown or hidden; the setting is left alone, so
         // the pet returns by itself.
         let (app, settings) = (app.clone(), Arc::clone(&settings));
-        tauri::async_runtime::spawn(async move {
-            let mut was = false;
-            loop {
-                tokio::time::sleep(FULLSCREEN_TICK).await;
-                let game = crate::gamemode::enabled(
-                    settings
-                        .get_pref(crate::gamemode::PREF)
-                        .await
-                        .ok()
-                        .flatten()
-                        .as_ref(),
-                );
-                let full =
-                    tauri::async_runtime::spawn_blocking(fullscreen::other_app_fills_a_screen)
-                        .await
-                        .unwrap_or(false);
-                game_mode(&app, full && game);
-                let Some(w) = window(&app) else { continue };
-                let all = settings.get_all().await.unwrap_or_default();
-                let wanted = all
-                    .get("pet.visible")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                if !wanted || !hide_fullscreen(&all) {
-                    was = false;
-                    continue;
+        tauri::async_runtime::spawn(supervise("pet.fullscreen", move || {
+            let app = app.clone();
+            let settings = Arc::clone(&settings);
+            async move {
+                let mut was = false;
+                loop {
+                    tokio::time::sleep(FULLSCREEN_TICK).await;
+                    let game = crate::gamemode::enabled(
+                        settings
+                            .get_pref(crate::gamemode::PREF)
+                            .await
+                            .ok()
+                            .flatten()
+                            .as_ref(),
+                    );
+                    let full =
+                        tauri::async_runtime::spawn_blocking(fullscreen::other_app_fills_a_screen)
+                            .await
+                            .unwrap_or(false);
+                    game_mode(&app, full && game);
+                    let Some(w) = window(&app) else { continue };
+                    let all = settings.get_all().await.unwrap_or_default();
+                    let wanted = all
+                        .get("pet.visible")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
+                    if !wanted || !hide_fullscreen(&all) {
+                        was = false;
+                        continue;
+                    }
+                    let now = full;
+                    if now == was {
+                        continue;
+                    }
+                    was = now;
+                    tracing::debug!(fullscreen = now, "another app filled the screen");
+                    warn_on(
+                        if now { "hide" } else { "show" },
+                        if now { w.hide() } else { w.show() },
+                    );
                 }
-                let now = full;
-                if now == was {
-                    continue;
-                }
-                was = now;
-                tracing::debug!(fullscreen = now, "another app filled the screen");
-                warn_on(
-                    if now { "hide" } else { "show" },
-                    if now { w.hide() } else { w.show() },
-                );
             }
-        });
+        }));
     }
-    let mut events = bus.subscribe();
-    tauri::async_runtime::spawn(async move {
-        apply(&app, &settings, false).await;
-        loop {
-            match events.recv().await {
-                Recv::Event(Event::SettingChanged { key, .. })
-                    if key == "pet.visible"
-                        || key == "pet.size"
-                        || key == "pet.always_on_top"
-                        || key == "pet.hide_fullscreen"
-                        || key == "pet.follow_pointer"
-                        // Switched off, a pet that strolled goes back to its own spot.
-                        || key == "pet.wander" =>
-                {
-                    apply(&app, &settings, false).await;
+    let events = Arc::new(tokio::sync::Mutex::new(bus.subscribe()));
+    tauri::async_runtime::spawn(supervise("pet.settings", move || {
+        let app = app.clone();
+        let settings = Arc::clone(&settings);
+        let events = Arc::clone(&events);
+        async move {
+            let mut events = events.lock().await;
+            apply(&app, &settings, false).await;
+            loop {
+                match events.recv().await {
+                    Recv::Event(Event::SettingChanged { key, .. })
+                        if key == "pet.visible"
+                            || key == "pet.size"
+                            || key == "pet.always_on_top"
+                            || key == "pet.hide_fullscreen"
+                            || key == "pet.follow_pointer"
+                            // Switched off, a pet that strolled goes back to its own spot.
+                            || key == "pet.wander" =>
+                    {
+                        apply(&app, &settings, false).await;
+                    }
+                    Recv::Event(Event::AllDataDeleted { .. }) => {
+                        apply(&app, &settings, true).await
+                    }
+                    // Fell behind on events: one may have been a pet setting (B3).
+                    Recv::Resync { .. } => apply(&app, &settings, false).await,
+                    Recv::Event(_) => {}
+                    Recv::Closed => break,
                 }
-                Recv::Event(Event::AllDataDeleted { .. }) => apply(&app, &settings, true).await,
-                // Fell behind on events: one may have been a pet setting (B3).
-                Recv::Resync { .. } => apply(&app, &settings, false).await,
-                Recv::Event(_) => {}
-                Recv::Closed => break,
             }
         }
-    });
+    }));
 }
 
 #[cfg(test)]

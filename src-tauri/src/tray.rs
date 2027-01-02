@@ -186,6 +186,7 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) -> bool {
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        let _building = Building;
         let built = app
             .config()
             .app
@@ -204,9 +205,17 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) -> bool {
             Some(Err(e)) => tracing::warn!(error = %e, "couldn't open the dashboard again"),
             None => tracing::warn!("no main window in the config"),
         }
-        BUILDING.store(false, std::sync::atomic::Ordering::SeqCst);
     });
     true
+}
+
+/// Clears [`BUILDING`] however the rebuild ends, so a panic can't keep the dashboard shut.
+struct Building;
+
+impl Drop for Building {
+    fn drop(&mut self) {
+        BUILDING.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
 }
 
 /// A rebuild of the dashboard is under way.
