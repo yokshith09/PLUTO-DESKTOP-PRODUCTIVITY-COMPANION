@@ -831,7 +831,7 @@ Owner: course label, exam countdown and weekly report are on for Student and off
 - 2027-01-02 (owner): **on hold, keep on record:** encryption and counted uninstalls stay Windows only. Mac: encryption waits for Apple signing; a Mac app dragged to the bin can't say goodbye. Linux: there is no Linux version yet (FR-57, phase FM-LIN); the code is only tested there, and it has neither.
 - 2027-01-02 (owner): videos on hold. A 30-second draft was made and sent, nothing is in the repository.
 - 2027-01-02 (owner): the admin page gets light and dark. Claude's choice, open to the owner: three settings, *Same as computer* first.
-- 2027-01-02 (Claude, open to the owner): on Windows Pluto uses the power-saving graphics card when there are two (322 to 238 MB on the owner's PC). Turning the graphics card off altogether (18 MB, 143 MB less in total) is **not** done: the processor would draw everything, and what that costs isn't measured.
+- 2027-01-02 (Claude, open to the owner): on Windows Pluto uses the power-saving graphics card when there are two (322 to 238 MB on the owner's PC). Turning the graphics card off altogether (18 MB, 143 MB less in total) is **not** done yet: measured, it also halves the processor use (120 to 63% of a core), but the cause of that idle use comes first.
 - 2027-01-02 (Claude, open to the owner): the page memory is cleaned by asking the engine after 2.5 s on a page (or after 8 quick switches), not by a browser flag, because the flag's cost in speed isn't known.
 - 2027-01-02 (Claude, open to the owner): a quick note from a course's overview is saved as a title only (R-1), like the Plan tab.
 - 2027-01-02 (owner): Antigravity takes all remaining cards of round R; one prompt in `handover/README.md`. Claude Code built R-3.
