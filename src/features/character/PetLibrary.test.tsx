@@ -38,6 +38,23 @@ describe("sprite player", () => {
 });
 
 describe("pet library", () => {
+  // A whole sheet takes 11.5 MB unpacked, so twenty of them playing cost about 230 MB (owner 2027-01-02).
+  it("plays a character only while you point at it or Tab to it", async () => {
+    vi.spyOn(ipc, "petsList").mockResolvedValue([boba, mine]);
+    renderLibrary();
+    const card = await screen.findByRole("button", { name: "Preview Boba" });
+    expect(screen.queryByRole("img", { name: /idle/ })).toBeNull();
+    fireEvent.pointerEnter(card);
+    expect(await screen.findByRole("img", { name: "Boba (idle)" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Pip (idle)" })).toBeNull();
+    fireEvent.pointerLeave(card);
+    await waitFor(() => expect(screen.queryByRole("img", { name: "Boba (idle)" })).toBeNull());
+    fireEvent.focus(card);
+    expect(await screen.findByRole("img", { name: "Boba (idle)" })).toBeTruthy();
+    fireEvent.blur(card);
+    await waitFor(() => expect(screen.queryByRole("img", { name: "Boba (idle)" })).toBeNull());
+  });
+
   it("lists Codex and imported pets and picks one as the desktop pet", async () => {
     vi.spyOn(ipc, "petsList").mockResolvedValue([boba, mine]);
     const set = vi.spyOn(ipc, "settingSet").mockResolvedValue(null);

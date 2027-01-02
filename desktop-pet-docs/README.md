@@ -32,13 +32,11 @@ desktop-pet-docs/
 ├── CHANGELOG.md              ← what changed
 ├── ROADMAP.md                ← milestone table M0-M13 (detail behind MASTER_PLAN)
 ├── FEATURE_ROADMAP.md        ← every FR-xx in one table, tests, release gates
-├── RELEASE_0.2.0_TEST.md     ← owner's Windows test checklist (v2.0.0)
+├── RELEASE_0.7.0_TEST.md     ← the owner's Windows test list, not ticked yet
 ├── TESTS_NEW_FEATURES.md     ← tests for everything built after v2.0.0 (automated + manual)
 └── docs/
     ├── BLOCKERS_AND_OPTIONS.md   ← every blocker, options, recommendation
-    ├── BUG_REPORT_2026-10-23_pet_visibility.md ← pet not coming back: causes + fixes
     ├── OS_PARITY.md              ← what works on Windows / macOS / Linux
-    ├── V2_ISSUES.md              ← owner's V2 bug list → features
     ├── features/                 ← full specs (13 sections each)
     │   ├── F0-*                  foundation (built)
     │   ├── FR-requested-features.md   FR-01…FR-38
@@ -54,8 +52,7 @@ desktop-pet-docs/
     ├── competitors/              ← OpenPets research
     ├── business/                 ← market + social research, direction, GTM sheet, money
     ├── 00-product … 06-plan/     ← locked founding documents (product, principles, PRD, TRD, design, schema, plan)
-    ├── learning/                 ← notes
-    └── archive/                  ← superseded, kept for history
+    └── learning/                 ← notes
 ```
 
 ## Founding documents (locked)
@@ -104,7 +101,7 @@ docs/
 ├── 02-prd/             D2 product requirements
 ├── 03-trd/             D3 technical requirements
 ├── 04-design/          D4 app flow, D5 UI/UX brief
-├── 05-backend/         D6 schema + migrations/
+├── 05-backend/         D6 schema (the SQL lives in crates/pluto-core/migrations)
 └── 06-plan/            D7 implementation plan
 ```
-Application code (`src-tauri/`, `src/`) arrives with CP1.
+The code folders are described in the [root README](../README.md).

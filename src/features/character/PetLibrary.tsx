@@ -8,18 +8,23 @@ import { Panel } from "@/features/shell/PageHeader";
 import { useSetting } from "@/hooks/useTheme";
 import { errorMessage, ipc, type PetPack } from "@/ipc";
 import { cn } from "@/lib/utils";
+import { faceOf } from "./face";
 import { SpritePet } from "./SpritePet";
 
 const LIBRARY = ["pets", "library"] as const;
 
-/** One pack: its idle animation, name, where it came from, and the actions. */
+/** One pack: a still of it (it plays while you point at it or Tab to it), name, where it came from, and the actions. */
 function PackCard({ pack, active, shown, onShow, onUse, onRemove }: { pack: PetPack; active: boolean; shown: boolean; onShow: () => void; onUse: () => void; onRemove: () => void }) {
-  const { data: sheet } = useQuery({ queryKey: ["pets", "sheet", pack.id], queryFn: () => ipc.petsSheet(pack.id), staleTime: Infinity });
+  const [playing, setPlaying] = useState(false);
+  const { data: face } = useQuery({ queryKey: ["pets", "face", pack.id], queryFn: () => faceOf(() => ipc.petsSheet(pack.id)), staleTime: Infinity });
+  const { data: sheet } = useQuery({ queryKey: ["pets", "sheet", pack.id], queryFn: () => ipc.petsSheet(pack.id), staleTime: Infinity, enabled: playing });
+  const play = () => setPlaying(true);
+  const stop = () => setPlaying(false);
   return (
     <Panel className={cn("flex items-center gap-3 p-3", shown && "ring-2 ring-primary")}>
-      <button type="button" onClick={onShow} aria-pressed={shown} aria-label={`Preview ${pack.display_name}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={onShow} onPointerEnter={play} onPointerLeave={stop} onFocus={play} onBlur={stop} aria-pressed={shown} aria-label={`Preview ${pack.display_name}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-muted/40">
-          {sheet && <SpritePet sheet={sheet} size={64} label={`${pack.display_name} (idle)`} />}
+          {playing && sheet ? <SpritePet sheet={sheet} size={64} label={`${pack.display_name} (idle)`} /> : face && <img src={face} alt="" className="h-16" />}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{pack.display_name}</span>

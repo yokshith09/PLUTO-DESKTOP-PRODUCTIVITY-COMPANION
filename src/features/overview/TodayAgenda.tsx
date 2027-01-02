@@ -19,13 +19,8 @@ import { useReminderActions, useReminders, useTaskActions, useTodayTasks } from 
 import { overdueLabel, ymd } from "@/lib/dates";
 import { formatWhen } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import type { Priority, Reminder, Task } from "@/ipc";
-
-export const PRIORITY: Record<Priority, { glyph: string; label: string; cls: string }> = {
-  HIGH: { glyph: "▲", label: "High", cls: "text-primary" },
-  MEDIUM: { glyph: "■", label: "Medium", cls: "text-muted-foreground" },
-  LOW: { glyph: "▼", label: "Low", cls: "text-muted-foreground" },
-};
+import type { Reminder, Task } from "@/ipc";
+import { PRIORITY } from "@/features/tasks/priority";
 
 const DAY = 86_400_000;
 const shortDate = (ymd: string) => new Date(`${ymd}T00:00:00`).toLocaleDateString([], { month: "short", day: "numeric" });
