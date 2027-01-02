@@ -127,15 +127,17 @@ function DateRow({ d, courseId, today, edit }: { d: CourseDate; courseId: string
 }
 
 /** Exams of the course: date, time, place, and the topics each one covers. */
-export function ExamsPanel({ detail, today, edit }: { detail: CourseDetail; today: string; edit: Edit }) {
+export function ExamsPanel({ detail, today, edit, openForm, onCloseForm }: { detail: CourseDetail; today: string; edit: Edit; openForm?: boolean; onCloseForm?: () => void }) {
   const [adding, setAdding] = useState(false);
+  const showForm = adding || Boolean(openForm);
+  const closeForm = () => { setAdding(false); onCloseForm?.(); };
   return (
     <Panel title="Exams" count={detail.exams.length} addLabel="Add Exam" onAdd={() => setAdding(true)}>
       <ul className="space-y-2">
-        {adding && <li><ExamForm course={detail.card.id} topics={detail.topics} edit={edit} done={() => setAdding(false)} /></li>}
+        {showForm && <li><ExamForm course={detail.card.id} topics={detail.topics} edit={edit} done={closeForm} /></li>}
         {detail.exams.map((e) => <ExamCard key={e.id} e={e} detail={detail} today={today} edit={edit} />)}
       </ul>
-      {detail.exams.length === 0 && !adding && <p className="flex items-center gap-2 text-[13px] text-muted-foreground"><BookOpenCheck className="size-4" />No exams yet. Add the midterm or the final.</p>}
+      {detail.exams.length === 0 && !showForm && <p className="flex items-center gap-2 text-[13px] text-muted-foreground"><BookOpenCheck className="size-4" />No exams yet. Add the midterm or the final.</p>}
     </Panel>
   );
 }
