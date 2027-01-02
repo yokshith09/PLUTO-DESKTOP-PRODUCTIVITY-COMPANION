@@ -455,6 +455,8 @@ mod tests {
         /// When set, the idle time is the fake clock minus this last-input time, so it moves in
         /// step with the clock instead of being set separately (two steps a look could fall between).
         last_input: Mutex<Option<(FakeClock, i64)>>,
+        /// How many looks have begun: every look starts by asking which app is in front.
+        looks: AtomicUsize,
     }
 
     impl FakePlatform {
@@ -496,6 +498,7 @@ mod tests {
             self.held.load(Ordering::Relaxed)
         }
         fn current_app(&self) -> Option<Option<String>> {
+            self.looks.fetch_add(1, Ordering::SeqCst);
             self.screen.lock().unwrap().clone()
         }
     }
@@ -570,6 +573,15 @@ mod tests {
 
     async fn running(c: &Collector, want: bool) {
         eventually(|| async { c.is_running() == want }).await;
+    }
+
+    /// Wait until the collector has really looked at what was just set up, however slow the
+    /// machine is. A fixed wait is not enough when the clock jumps a minute at a time: a busy
+    /// machine misses looks, and three missed minutes rightly read as sleep. Two looks: when the
+    /// second begins, the first has finished and shown its result.
+    async fn looked(f: &Fixture) {
+        let before = f.platform.looks.load(Ordering::SeqCst);
+        eventually(|| async { f.platform.looks.load(Ordering::SeqCst) >= before + 2 }).await;
     }
 
     #[tokio::test]
@@ -695,12 +707,12 @@ mod tests {
         running(&c, true).await;
         f.platform.focus(Some("Code.exe"));
         f.platform.set_idle(0);
-        settle().await;
+        looked(&f).await;
         // Input stops one minute in; the machine is looked at every minute from then on.
         for minute in 1..=12u64 {
             f.clock.advance_ms(MIN);
             f.platform.set_idle(minute.saturating_sub(1) * MIN as u64);
-            settle().await;
+            looked(&f).await;
         }
         eventually(|| async { f.spans("VS Code").await.len() == 1 }).await;
         assert_eq!(
@@ -730,11 +742,11 @@ mod tests {
         f.platform.focus(Some("Code.exe"));
         // Input stops after one minute; the idle time follows the clock from then on.
         f.platform.last_input_at(&f.clock, T0 + MIN);
-        settle().await;
+        looked(&f).await;
         let mut seen = vec![total(&f).await];
         for _ in 1..=9 {
             f.clock.advance_ms(MIN);
-            settle().await;
+            looked(&f).await;
             seen.push(total(&f).await);
         }
         assert!(
@@ -813,12 +825,12 @@ mod tests {
         f.platform.focus(Some("Zoom.exe"));
         f.platform.set_idle(0);
         f.platform.held.store(true, Ordering::Relaxed);
-        settle().await;
+        looked(&f).await;
         // Forty minutes without touching the keyboard or the mouse, looked at every minute.
         for minute in 1..=40u64 {
             f.clock.advance_ms(MIN);
             f.platform.set_idle(minute * MIN as u64);
-            settle().await;
+            looked(&f).await;
         }
         assert_eq!(total(&f).await, 40 * 60);
         f.settings.set("tracking.apps", json!(false)).await.unwrap();
@@ -842,12 +854,12 @@ mod tests {
         running(&c, true).await;
         f.platform.focus(Some("Zoom.exe"));
         f.platform.set_idle(0);
-        settle().await;
+        looked(&f).await;
         // The last input is one minute in.
         for minute in 1..=12u64 {
             f.clock.advance_ms(MIN);
             f.platform.set_idle(minute.saturating_sub(1) * MIN as u64);
-            settle().await;
+            looked(&f).await;
         }
         eventually(|| async { f.spans("Zoom").await.len() == 1 }).await;
         assert_eq!(total(&f).await, 60, "only the minute with input counts");
@@ -863,27 +875,27 @@ mod tests {
         // The lock screen was in front when Pluto started looking; no event ever arrives for the
         // window that comes back after unlocking, but the look sees it.
         *f.platform.screen.lock().unwrap() = Some(None);
-        settle().await;
+        looked(&f).await;
         f.clock.advance_ms(MIN);
-        settle().await;
+        looked(&f).await;
         *f.platform.screen.lock().unwrap() = Some(Some("Code.exe".to_owned()));
         f.clock.advance_ms(MIN);
-        settle().await;
+        looked(&f).await;
         for _ in 0..10 {
             f.clock.advance_ms(MIN);
-            settle().await;
+            looked(&f).await;
         }
         assert!(total(&f).await >= 9 * 60, "got {}", total(&f).await);
         // And the other way: the app is closed without an event.
         *f.platform.screen.lock().unwrap() = Some(None);
         f.clock.advance_ms(MIN);
-        settle().await;
+        looked(&f).await;
         f.clock.advance_ms(MIN);
-        settle().await;
+        looked(&f).await;
         let before = total(&f).await;
         for _ in 0..5 {
             f.clock.advance_ms(MIN);
-            settle().await;
+            looked(&f).await;
         }
         assert_eq!(
             total(&f).await,
@@ -899,7 +911,7 @@ mod tests {
         f.settings.set("tracking.apps", json!(true)).await.unwrap();
         running(&c, true).await;
         f.platform.focus(Some("KeePass.exe"));
-        settle().await;
+        looked(&f).await;
         f.clock.advance_ms(MIN);
         f.settings
             .set("tracking.exclude_apps", json!(["keepass"]))
@@ -910,7 +922,7 @@ mod tests {
         f.clock.advance_ms(MIN);
         f.platform.focus(Some("keepass.exe"));
         f.platform.focus(Some("Code.exe"));
-        settle().await;
+        looked(&f).await;
         f.clock.advance_ms(MIN);
         f.platform.focus(None);
         eventually(|| async { f.spans("VS Code").await.len() == 1 }).await;
@@ -999,10 +1011,10 @@ mod tests {
         running(&c, true).await;
         f.platform.set_idle(0);
         f.platform.focus(Some("Slack.exe"));
-        settle().await;
+        looked(&f).await;
         for _ in 0..5 {
             f.clock.advance_ms(MIN);
-            settle().await;
+            looked(&f).await;
         }
         f.bus.publish(Event::AppShuttingDown {
             at: f.clock.now_ms(),
@@ -1058,10 +1070,10 @@ mod tests {
         running(&c, true).await;
         f.platform.set_idle(0);
         f.platform.focus(Some("Code.exe"));
-        settle().await;
+        looked(&f).await;
         for _ in 0..3 {
             f.clock.advance_ms(MIN);
-            settle().await;
+            looked(&f).await;
         }
         // Each look writes waiting sessions first, so a crash right now still has the stretch.
         crash(&c);

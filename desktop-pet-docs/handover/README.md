@@ -57,7 +57,7 @@ pnpm check:core-deps
 pnpm gen:types        # only if you changed a core type that is exported to TypeScript; commit the result
 ```
 
-`pnpm check:core-deps` enforces that `crates/pluto-core` never depends on Tauri. Pure logic goes in the core; anything that touches the OS, windows or Tauri goes in `src-tauri`. One Rust test, `usage_collector::tests::a_film_or_a_call_with_no_input_keeps_counting`, is timing-sensitive and can fail when the machine is busy; run it alone before calling it broken, and report it rather than editing it.
+`pnpm check:core-deps` enforces that `crates/pluto-core` never depends on Tauri. Pure logic goes in the core; anything that touches the OS, windows or Tauri goes in `src-tauri`.
 
 ## Definition of done (per task)
 
