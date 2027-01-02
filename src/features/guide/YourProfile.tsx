@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Row, Section } from "@/features/settings/parts";
 import { YouSection } from "@/features/companion/CompanionPanel";
-import { GUIDE } from "./content";
+import { GUIDE, HELP_MAIL, HELP_URL } from "./content";
+import { errorMessage, ipc } from "@/ipc";
+import { notify } from "@/lib/notify";
 import { useStudentPack } from "@/features/student/useStudent";
 import { cn } from "@/lib/utils";
 import { LEARN_PREF, parseLearn } from "./learn";
@@ -68,8 +70,15 @@ export function HelpSection() {
   const tour = usePref(TOUR_PREF, parseTour);
   const learn = usePref(LEARN_PREF, parseLearn);
   const student = useStudentPack();
+  const open = (url: string) => void ipc.openUrl(url).catch((e: unknown) => notify.error(errorMessage(e)));
   return (
     <Section title="Help">
+      <Row label="Something not working?" hint={`Answers to common problems, in your browser. Or write to ${HELP_MAIL}. Pluto adds nothing to your message.`}>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => open(HELP_URL)}>Help page</Button>
+          <Button variant="outline" size="sm" onClick={() => open(`mailto:${HELP_MAIL}?subject=${encodeURIComponent(`Pluto ${__APP_VERSION__}`)}`)}>Email us</Button>
+        </div>
+      </Row>
       <Row label="Tour" hint="The short walk-through from the first start.">
         <Button variant="outline" size="sm" onClick={() => void tour.set("pending")}>Replay the tour</Button>
       </Row>

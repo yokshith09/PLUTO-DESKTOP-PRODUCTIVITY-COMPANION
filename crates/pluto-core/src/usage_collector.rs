@@ -823,6 +823,8 @@ mod tests {
         assert_eq!(total(&f).await, 40 * 60);
         f.settings.set("tracking.apps", json!(false)).await.unwrap();
         running(&c, false).await;
+        // "Not running" is said first and the last stretch is saved just after it.
+        eventually(|| async { !f.spans("Zoom").await.is_empty() }).await;
         assert_eq!(
             f.spans("Zoom").await,
             vec![TimeRange {

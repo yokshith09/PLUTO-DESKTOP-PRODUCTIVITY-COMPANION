@@ -9,7 +9,7 @@ import { Tour } from "./Tour";
 import { STEPS, TOUR_ORDER, stepsFor } from "./tourSteps";
 import { HelpSection, YourProfile } from "./YourProfile";
 import { GuideSection } from "./GuideSection";
-import { CREDIT, GUIDE } from "./content";
+import { CREDIT, GUIDE, HELP_MAIL, HELP_URL } from "./content";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -201,5 +201,16 @@ describe("Settings → Guide", () => {
     render(wrap(<GuideSection />));
     expect(await screen.findByText("Courses and exams")).toBeTruthy();
     expect(screen.queryByText("Weekly report")).toBeNull();
+  });
+});
+
+describe("getting help", () => {
+  it("opens the help page, and an email that carries only the version", () => {
+    const open = vi.spyOn(ipc, "openUrl").mockResolvedValue(undefined as never);
+    render(<QueryClientProvider client={new QueryClient()}><HelpSection /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Help page" }));
+    expect(open).toHaveBeenLastCalledWith(HELP_URL);
+    fireEvent.click(screen.getByRole("button", { name: "Email us" }));
+    expect(open).toHaveBeenLastCalledWith(`mailto:${HELP_MAIL}?subject=${encodeURIComponent(`Pluto ${__APP_VERSION__}`)}`);
   });
 });
