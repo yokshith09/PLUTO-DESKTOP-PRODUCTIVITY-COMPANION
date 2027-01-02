@@ -1,5 +1,7 @@
 # Pluto — Master plan (phases, milestones, features)
 
+> **2027-01-02, latest.** Still getting 0.8.0 ready. Help page and contact address built; payments guide written (`PAYMENTS.md`), nothing set up. Email codes need a domain first (`ONLINE_PLAN.md`).
+>
 > **2027-01-02, later (active: release 0.8.0).** PR 14 merged. 0.8.0 is everything built so far. Axie is now called Gilly. The owner wants things ready first, so no build before their yes; what "ready" means is the checklist "0.8.0" in `UPDATES.md`. After it: the owner installs the draft and tries it, publishes it, and a later release proves the automatic update. Limits moved to later (owner).
 >
 > **2027-01-02.** Owner's decisions of 2027-01-01 (see `DECISIONS.md`): characters unlock in a fixed order, one friend each (built); the four small extras on hold; limits and "make your own character" in the paid plan; sign-in stays, with the exact list on the privacy page (written); Microsoft Store package (built, not submitted). Research on what earns money: [`REVENUE_RESEARCH.md`](REVENUE_RESEARCH.md); the owner decides whether the payment test changes.

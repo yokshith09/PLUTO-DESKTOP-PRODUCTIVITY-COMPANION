@@ -25,7 +25,7 @@
 | **P4.5** Full screen and tabs | The pet behaves around full-screen apps | 2 | 0 | 0 | 0 |
 | **P5** Small features | Quick wins | 5 | 0 | 0 | 0 |
 | **P5b** System desk | The computer's controls beside the pet | 7 | 0 | 0 | 0 |
-| **PW** Website and numbers | People can find Pluto, and you can count them | 4 | 0 | 0 | 0 |
+| **PW** Website and numbers | People can find Pluto, and you can count them | 5 | 0 | 0 | 0 |
 | **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 2 | 0 | 1 |
 | **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 13 | 1 |
 | **PT** Time analytics | A Time tab that explains itself | 1 | 0 | 0 | 0 |
@@ -157,6 +157,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Feature | Status |
 |---|---|
 | Website, live | Built |
+| Help page with the contact address, also from the app's Settings | Built; the app's half comes with 0.8.0 |
 | Anonymous counting server, live | Built |
 | Admin dashboard, live | Built |
 | Waitlist: on the website, open since 2027-01-01; joining and deleting yourself not tried on the live server yet | Built, Unverified |

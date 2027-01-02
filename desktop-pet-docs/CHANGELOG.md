@@ -4,6 +4,10 @@ All notable changes. Newest first. Format follows [Keep a Changelog](https://kee
 
 
 ## [Unreleased]
+- **Help page** on the website (`help.html`, in the menu and every footer) with the contact address `pluto.desktop@gmail.com`; the app's Settings, Help opens it or starts an email that carries only the version. The privacy page says what is kept when somebody writes. `SECURITY.md` has the address too.
+- Website: first opening on a Mac explained for macOS 15 and newer (Privacy & Security, Open Anyway); a right-click no longer works there.
+- Docs: `PAYMENTS.md`, taking payments with Razorpay without leaking a secret, and two things to settle with them first.
+- Fixed: a time tracking test read the database before the last stretch was saved, which made the macOS check on `main` fail now and then. The app itself was right.
 - "What's new" text for 0.8.0, ready before the version bump. Docs: 0.8.0 holds everything built so far; limits moved to later; checklist for 0.8.0 in `UPDATES.md`.
 - **The axolotl is called Gilly now, not Axie** (a registered trademark, also for software). Renamed in the app, the server, the website and its pack; no release had the old name. The server's `pluto-api.js` changed with it.
 - **Microsoft Store package (MSIX).** The same program works as a Store app: its own data folder, filled once from the website copy; a fixed command for assistants and git hooks that survives updates; opening at login through Windows' start-up task; notifications in its own name; no self-update. Settings files that Windows would hide are refused with the text to paste, instead of a false "connected". `.github/workflows/store.yml` builds it, installs it on a Windows machine, checks it, updates it and checks again. Not submitted; the owner needs a Store account first (`MICROSOFT_STORE.md`). Unverified on a normal PC.
