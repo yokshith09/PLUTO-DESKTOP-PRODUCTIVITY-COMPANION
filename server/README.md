@@ -39,7 +39,9 @@ Daily records are folded into per-day totals after 35 days by the daily cron.
 
 ## Add the waitlist and invites to the live server (owner, about 5 minutes)
 
-1. Cloudflare → D1 → `pluto-counts` → Console: paste all of `migrations/0002_waitlist_referrals.sql`, run it.
+1. Cloudflare → D1 → `pluto-counts` → Console: paste all of `dist/tables.sql`, run it.
+   (Not the files in `migrations/`: the console reads a paste as one line, so their `--` comments
+   hide everything and it says "No SQL statements detected".)
    Tables should now also list `waitlist`, `referral_codes`, `referrals`, `unlocks`, `offer_counts`, `referral_tries`.
    Ran it before 2027-01-01? Run it again: it only adds what is missing (`offer_counts`).
 2. Workers & Pages → `pluto-api` → Edit code: replace everything with `dist/pluto-api.js` → Deploy.
@@ -59,11 +61,11 @@ Do 1 before 2. In the other order counting still works, and the waitlist stays c
 
 For the counting server only (the admin site comes after). Two files from this repository:
 `server/dist/pluto-api.js` (the whole server in one file; rebuild with `pnpm build:server`) and
-`server/migrations/0001_init.sql` (the tables).
+`server/dist/tables.sql` (the tables).
 
 1. **Tables.** Storage & Databases → D1 → `pluto-counts` → Console. Paste all of
-   `0001_init.sql`, run it. The Tables tab should then list `installs`, `daily_active`,
-   `daily_totals`, `downloads`.
+   `tables.sql`, run it. The Tables tab should then list `installs`, `daily_active`,
+   `daily_totals`, `downloads`, and the six waitlist and invite tables named above.
 2. **The Worker.** Workers & Pages → Create → Create Worker (Hello World) → name it
    `pluto-api` → Deploy. (A first Worker asks you to pick your `*.workers.dev` name.) Then
    Edit code → delete everything in the editor → paste all of `pluto-api.js` → Deploy.

@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
@@ -31,5 +32,30 @@ describe("bundled server (for Cloudflare's online editor)", () => {
     const dl = await worker.fetch(new Request("https://x/d/windows", { headers: { "user-agent": "Mozilla/5.0 Chrome" } }), env);
     expect(dl.status).toBe(302);
     expect(dl.headers.get("location")).toBe("https://example.com/pluto.exe");
+  });
+});
+
+describe("tables.sql (for the D1 console)", () => {
+  const dir = resolve(import.meta.dirname, "../migrations");
+  const migrations = readdirSync(dir).sort().map((f) => readFileSync(resolve(dir, f), "utf8"));
+  const pasted = readFileSync(resolve(import.meta.dirname, "../dist/tables.sql"), "utf8").replace(/\r?\n/g, " ");
+  const schema = (db: DatabaseSync) => (db.prepare("SELECT name, sql FROM sqlite_master ORDER BY name").all() as { name: string; sql: string | null }[])
+    .map((r) => [r.name, (r.sql ?? "").replace(/--.*$/gm, "").replace(/\s+/g, "")]);
+
+  it("makes exactly the migrations' tables when read as one line (run `pnpm build:server`)", () => {
+    const [want, got] = [new DatabaseSync(":memory:"), new DatabaseSync(":memory:")];
+    for (const m of migrations) want.exec(m);
+    got.exec(pasted);
+    expect(schema(got)).toEqual(schema(want));
+    expect(schema(got).map(([name]) => name)).toContain("waitlist");
+  });
+
+  it("can be run again on a server that already counts, and keeps the counts", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(migrations[0] ?? "");
+    db.exec("INSERT INTO downloads VALUES ('2026-12-01', 'windows', 5)");
+    db.exec(pasted);
+    db.exec(pasted);
+    expect(db.prepare("SELECT count FROM downloads").get()).toEqual({ count: 5 });
   });
 });

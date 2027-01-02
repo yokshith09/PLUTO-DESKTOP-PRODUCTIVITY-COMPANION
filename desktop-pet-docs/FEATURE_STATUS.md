@@ -4,11 +4,13 @@
 
 ## Where we are
 
-- **56 of 95 listed features are built, 4 partly, 21 not started, 14 on hold.** Ten more than on 2026-12-30. Two were dropped and one line was split in two. The list groups small things, so read it as a map, not as hours of work.
+- **58 of 95 listed features are built, 3 partly, 20 not started, 14 on hold.** Twelve more than on 2026-12-30. Two were dropped and one line was split in two. The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done apart from 4 extras.** Nothing that earns money is built.
 - **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
-- **Waiting on the owner:** watch the new parts on a real PC; make the update key (`pnpm update-key`, `UPDATES.md`); the server steps that open the waitlist and invites (`server/README.md`); a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`).
+- **Done by the owner on 2027-01-01:** the update key (public half on `main`), the server's new code and tables. The waitlist is open.
+- **Nobody has watched the new parts on a real PC.** The owner's PC has no room to build from source. The way round it: a draft release, whose installer is a small download (0.7.4's is 9 MB).
+- **Waiting on the owner:** a yes to that draft release and a new name for Axie; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`).
 
 ## Phases
 
@@ -22,7 +24,7 @@
 | **P4.5** Full screen and tabs | The pet behaves around full-screen apps | 2 | 0 | 0 | 0 |
 | **P5** Small features | Quick wins | 5 | 0 | 0 | 0 |
 | **P5b** System desk | The computer's controls beside the pet | 7 | 0 | 0 | 0 |
-| **PW** Website and numbers | People can find Pluto, and you can count them | 3 | 1 | 0 | 0 |
+| **PW** Website and numbers | People can find Pluto, and you can count them | 4 | 0 | 0 | 0 |
 | **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 1 | 0 | 1 |
 | **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 12 | 0 |
 | **PT** Time analytics | A Time tab that explains itself | 1 | 0 | 0 | 0 |
@@ -33,7 +35,7 @@
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
 | **P9** Online | Things that need other people | 0 | 1 | 3 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **57** | **4** | **20** | **14** |
+| **All** | | **58** | **3** | **20** | **14** |
 
 ## Milestones ahead, in the advised order
 
@@ -42,7 +44,7 @@ Sizes are relative: S, M, L, XL.
 | Order | Milestone | Phase | What comes out | Size | Done when | Needs from the owner |
 |---|---|---|---|---|---|---|
 | 1 | **M-PROOF** | PM | Do people want it enough to pay? No code. Two offers side by side: the plan, and a one-time "Limits" licence (`PAID_USE_CASE.md`) | M | 10 interviews, 5 hand-made client pages, 20 payments for one of the two | Page built (`website/early.html`), closed. Owner: payment account, two links, a date; talk to people |
-| 2 | **M-UPD** | P5c | Automatic updates, clean restart, what's new. **Code done** | S left | An installed older version updates itself on Windows and Mac | The update key pair, then two releases |
+| 2 | **M-UPD** | P5c | Automatic updates, clean restart, what's new. **Code done** | S left | An installed older version updates itself on Windows and Mac | Key made 2027-01-01 (the two GitHub secrets: owner says done, not checked). Left: two releases |
 | 3 | **M-MEM1** | PM | Search your Claude Code and Codex chats; secrets hidden; your assistant can look one up. Free | L | A planted key never reaches the saved copy; a chat from last week is found | Yes to the privacy wording |
 | 4 | **M-PRO** | PM | Background monitoring, licence, payments, what happens when it ends | L | Pay, lapse and pay again all work with the internet off in between | Private repository; seller of record; price |
 | 5 | **M-WORKLOG** | PM | A client page as PDF or CSV | M | You send one to a real client | Try it for two weeks |
@@ -51,7 +53,7 @@ Sizes are relative: S, M, L, XL.
 | 8 | **M-CHAR** | P3 | Nine reactions and one special for each of the twenty. **Made** | S left | Each has been watched on a real desktop | Watch them; a new name for Axie before it ships |
 | 9 | **M-MEM2** | PM | Cursor, OpenCode, Antigravity, files from ChatGPT and Claude | M | One chat from each is found | None |
 | 10 | **M-TIME, M-DEV1, M-VAULT** | PT, P5e | Time analytics, project setup, the vault. **Code done** | S left | The checklists in `ROADMAP_2026-12.md` pass on a real PC | Read `VAULT_THREAT_MODEL.md` before putting a real key in |
-| 11 | **ON-0, ON-1** | P9 | Invites page; share a character as a file. No sign-in | M | See `ONLINE_PLAN.md` | Deploy the server part |
+| 11 | **ON-0, ON-1** | P9 | Invites page; share a character as a file. No sign-in | M | See `ONLINE_PLAN.md` | Server live 2027-01-01. Left: a release, then two real computers |
 | Later | M-SHARE, M-AI0, ON-2 and on | P5f, P8, P9 | `ROADMAP_2026-12.md`, `ONLINE_PLAN.md` | | | |
 
 Updates come second because every later fix depends on them: turn them on before the next release, not after.
@@ -156,13 +158,13 @@ Updates come second because every later fix depends on them: turn them on before
 | Website, live | Built |
 | Anonymous counting server, live | Built |
 | Admin dashboard, live | Built |
-| Waitlist: on the website, closed until two server steps are done | Partly |
+| Waitlist: on the website, open since 2027-01-01; joining and deleting yourself not tried on the live server yet | Built, Unverified |
 
 ### P5c Updates and reliability
 
 | Feature | Status |
 |---|---|
-| Automatic updates, signed with your own key: switched off until you make the key (`UPDATES.md`) | Partly |
+| Automatic updates, signed with your own key: key made 2027-01-01, starts with the next release (`UPDATES.md`) | Partly |
 | Clean shutdown and restart | Built |
 | What's new after an update | Built |
 | Signed installers (certificates) | On hold |
@@ -237,7 +239,7 @@ Updates come second because every later fix depends on them: turn them on before
 
 | Feature | Status |
 |---|---|
-| Invites: server and page in the app built; the server part is not deployed, so the page says "not open yet" | Partly |
+| Invites: server live since 2027-01-01, page in the app built but not in a release yet; never tried together | Partly |
 | Sharing a character as a file (planned, `ONLINE_PLAN.md`) | Not started |
 | Friends and study groups (planned, needs sign-in) | Not started |
 | Group projects (planned, last) | Not started |
