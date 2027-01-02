@@ -109,7 +109,6 @@ mod tests {
             "env_write",
             "update_install",
             "invites_status",
-            "invites_claim",
         ] {
             assert!(allowed("main", cmd), "{cmd}");
             assert!(!allowed("pet", cmd), "{cmd}");

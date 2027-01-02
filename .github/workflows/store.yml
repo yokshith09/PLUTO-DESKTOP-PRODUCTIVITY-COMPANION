@@ -1,0 +1,139 @@
+name: Store package
+
+# The Microsoft Store package (MSIX) of Pluto; desktop-pet-docs/MICROSOFT_STORE.md.
+#
+# On a pull request that touches it: builds a TEST package, signs it with a certificate made on the
+# spot, installs it on this machine beside the website copy's data, checks that it works
+# (scripts/store/check.mjs), installs the next version over it and checks again. Nothing is kept.
+#
+# "Run workflow" in the Actions tab builds the real one to upload in Partner Center. It needs the
+# repository variables STORE_IDENTITY_NAME, STORE_PUBLISHER, STORE_PUBLISHER_NAME and
+# STORE_DISPLAY_NAME (not secret; from Partner Center, Product identity). It is not signed here:
+# Microsoft signs it. It is not a release, changes no version and is never started here, because
+# it would be counted as somebody's computer.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/store.yml"
+      - "scripts/store/**"
+      - "src-tauri/src/store.rs"
+      - "src-tauri/src/autostart.rs"
+      - "src-tauri/src/notify.rs"
+      - "src-tauri/src/mcp.rs"
+      - "src-tauri/src/lib.rs"
+      - "src-tauri/tauri.conf.json"
+      - "crates/pluto-core/src/legacy_data.rs"
+  workflow_dispatch:
+
+concurrency:
+  group: store-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  package:
+    name: store package
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the pinned Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: store
+      - run: pnpm install --frozen-lockfile
+      - name: Tile pictures
+        run: pnpm tauri icon src-tauri/icons/source.png -o store/pictures
+      - name: Find Windows' packaging tools
+        run: |
+          $tools = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          if (-not $tools) { throw "no makeappx.exe on this machine" }
+          $tools.DirectoryName | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+
+      # --- The real one, by hand -------------------------------------------------------------
+      - name: Build Pluto
+        if: github.event_name == 'workflow_dispatch'
+        run: pnpm tauri build --no-bundle
+        env:
+          PLUTO_COUNT_URL: ${{ vars.PLUTO_COUNT_URL }}
+      - name: Make the package for Partner Center
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+          STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME }}
+        run: |
+          $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+          if (-not $env:STORE_IDENTITY_NAME) { throw "Set the repository variables first (see the top of this file)." }
+          node scripts/store/package.mjs target/release/pluto.exe store/pictures store/layout
+          makeappx pack /o /d store\layout /p store\Pluto.msix
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: pluto-store-package
+          path: store/Pluto.msix
+          if-no-files-found: error
+
+      # --- The test --------------------------------------------------------------------------
+      - name: Build Pluto (debug, UI embedded)
+        if: github.event_name == 'pull_request'
+        run: pnpm tauri build --debug --no-bundle
+      - name: Make two test packages, one version apart
+        if: github.event_name == 'pull_request'
+        run: |
+          $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Pluto Test" -KeyUsage DigitalSignature -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          Export-Certificate -Cert $cert -FilePath store\test.cer | Out-Null
+          Import-Certificate -FilePath store\test.cer -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
+          foreach ($version in "0.99.1", "0.99.2") {
+            node scripts/store/package.mjs target/debug/pluto.exe store/pictures "store/$version" $version
+            makeappx pack /o /d "store\$version" /p "store\$version.msix"
+            signtool sign /fd SHA256 /sha1 $cert.Thumbprint "store\$version.msix"
+          }
+      - name: Run the website copy once, so there is something to take over
+        if: github.event_name == 'pull_request'
+        run: |
+          Start-Process target\debug\pluto.exe
+          $db = "$env:APPDATA\app.pluto.desktop\pluto.db"
+          for ($i = 0; $i -lt 180 -and -not (Test-Path $db); $i++) { Start-Sleep -Milliseconds 500 }
+          Start-Sleep -Seconds 5
+          taskkill /im pluto.exe /t /f
+          if (-not (Test-Path $db)) { throw "the website copy made no database" }
+          Start-Sleep -Seconds 2
+      - name: Install the package and check it
+        if: github.event_name == 'pull_request'
+        run: |
+          $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+          Add-AppxPackage store\0.99.1.msix
+          $family = (Get-AppxPackage Pluto.Test).PackageFamilyName
+          node scripts/store/check.mjs $family
+      - name: Update it to the next version and check again
+        if: github.event_name == 'pull_request'
+        run: |
+          $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+          Add-AppxPackage store\0.99.2.msix -ForceApplicationShutdown
+          $package = Get-AppxPackage Pluto.Test
+          if ($package.Version -ne "1.99.2.0") { throw "still on $($package.Version)" }
+          node scripts/store/check.mjs $package.PackageFamilyName
+      - name: What Windows said
+        if: failure()
+        run: |
+          Get-AppxLog -ErrorAction SilentlyContinue | Select-Object -First 30 | Format-List
+          Get-WinEvent -LogName "Microsoft-Windows-AppModel-Runtime/Admin" -MaxEvents 20 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          Get-WinEvent -LogName Application -MaxEvents 15 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message

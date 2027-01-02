@@ -40,6 +40,8 @@ Claude Code deletes its chats from your computer after 30 days unless you change
 
 **Where a meter does belong:** answers written by a model Pluto pays for (P8). Those cost real money each time. Rize meters only its AI, and says "time tracking never stops".
 
+**Added by the owner on 2027-01-01:** seeing your Claude and Codex limits before they stop you, and making your own character step by step, belong in the paid plan. `REVENUE_RESEARCH.md` advises both as parts of it, not as the reason to buy.
+
 ## Prices
 
 | | Price | Status |

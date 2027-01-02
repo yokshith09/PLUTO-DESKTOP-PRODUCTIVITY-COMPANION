@@ -12,7 +12,7 @@ PW "Revised plan". What visitors are told: `website/privacy.html` ("The one thin
 | `GET /v1/waitlist` | the website's Pricing page | says whether the waitlist is open (the form stays hidden until it is) |
 | `POST /v1/waitlist` | the same form | saves an email address, only with the consent tick; at most 200 an hour in all |
 | `POST /v1/waitlist/leave` | the website's Privacy page | deletes that address |
-| `POST /v1/referral/status`, `/redeem`, `/claim` | the app (**not built in the app yet**) | your invite code and credits; enter a friend's code; spend a credit on a character |
+| `POST /v1/referral/status`, `/redeem` | the app's Character page (not in a release yet) | your invite code and the characters it unlocked; enter a friend's code |
 | `GET /v1/admin/waitlist` | the admin site | who joined and what they want most |
 | `GET /v1/admin/stats?days=N` | the admin site (`/api/v1/admin/stats`) | the dashboard's numbers; only through Cloudflare Access |
 
@@ -23,15 +23,15 @@ Daily records are folded into per-day totals after 35 days by the daily cron.
 
 ## Invites: the rules
 
-- Only **characters** unlock, only the nine new ones, and the first five stay free.
+- Only **characters** unlock, only the twenty new ones, and the first five stay free.
 - Entering a code gives nobody anything. The reward comes when the friend's install, 14 days old or
   younger when the code was entered, has been open on **3 different days** since then. The server
-  counts those days itself, from the daily pings. **Every 2 friends** who get that far give you one
-  credit (owner 2026-12-30), and a credit unlocks one character of your choice. The friend gets one
-  credit of their own for joining, once.
+  counts those days itself, from the daily pings. **Every friend** who gets that far
+  unlocks the next character, in a fixed order (`LADDER` in `src/referral.ts`, owner 2027-01-01), so
+  the twentieth takes twenty friends. Nobody chooses. The friend starts with the first one, once.
 - One code per install, one friend counted once (the database refuses a second row), no own code,
-  no swapping codes with each other, at most 9 rewards a person (18 friends), 10 redeems a day per code and 10
-  wrong codes a day per install. Claiming twice costs one credit.
+  no swapping codes with each other, 10 redeems a day per code and 10 wrong codes a day per
+  install. The `unlocks` table is left over from the old rule and is no longer used.
 - **What it can't stop:** a second install on one PC (delete `count.json`) looks like a new person.
   Catching that needs addresses or device fingerprints, which the privacy page promises not to keep.
   And packs are files on the user's PC, so a determined person can copy one. The prize is a cartoon;
@@ -53,7 +53,6 @@ Do 1 before 2. In the other order counting still works, and the waitlist stays c
 
 ## Not built yet
 
-- **The app side of invites** (code field, invite page, locked characters): comes with the new characters.
 - **Website Download buttons** still point at GitHub; switch them to `/d/windows` and `/d/mac`
   when this server is live.
 

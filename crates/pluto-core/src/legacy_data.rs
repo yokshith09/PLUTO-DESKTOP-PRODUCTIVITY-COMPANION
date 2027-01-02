@@ -4,7 +4,9 @@
 //! identifier), so without this a person who updated would open an empty app while their tasks,
 //! notes, diary and time history sat untouched in the old folder. [`carry_over`] copies them in
 //! once, the first time the new folder has no database. It only ever copies: the old folder is
-//! left exactly as it was, so nothing can be lost by it.
+//! left exactly as it was, so nothing can be lost by it. The Microsoft Store copy of Pluto has a
+//! folder of its own too, and starts with a copy of what the website copy kept
+//! ([`copy_from_website`]).
 //!
 //! The earlier names appear in this file and in the Windows installer hook
 //! (`src-tauri/windows/hooks.nsh`), and nowhere else; they are what the old files are called.
@@ -19,6 +21,9 @@ const OLD_DB: &str = "loaf.db";
 const NEW_DB: &str = "pluto.db";
 const OLD_PACK_EXTRAS: &str = "loaf.json";
 const NEW_PACK_EXTRAS: &str = "pluto.json";
+/// Kept beside the database: the install's number for the daily count (so one person stays one
+/// person) and the vault with its backup (its key is in the system's keychain, which both read).
+const BESIDE: [&str; 3] = [crate::count::FILE, "vault.bin", "vault.bin.bak"];
 
 /// What an earlier build left installed on a Mac: its app bundle and its login item.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -75,11 +80,32 @@ pub fn old_dir_beside(new_dir: &Path) -> Option<PathBuf> {
 /// characters from `old_dir` into `new_dir`, unless `new_dir` already has a database or `old_dir`
 /// has none. Returns what was copied; `Ok(default)` when there was nothing to do.
 pub fn carry_over(old_dir: &Path, new_dir: &Path) -> io::Result<CarriedOver> {
+    copy_data(old_dir, OLD_DB, &[], new_dir)
+}
+
+/// The Microsoft Store copy's first start: the same for the website copy's folder, with the two
+/// things it keeps beside the database. The website copy must not be running; the rule that only
+/// one Pluto runs at a time sees to that.
+pub fn copy_from_website(website_dir: &Path, store_dir: &Path) -> io::Result<CarriedOver> {
+    copy_data(website_dir, NEW_DB, &BESIDE, store_dir)
+}
+
+fn copy_data(
+    old_dir: &Path,
+    old_db: &str,
+    beside: &[&str],
+    new_dir: &Path,
+) -> io::Result<CarriedOver> {
     let mut done = CarriedOver::default();
-    if new_dir.join(NEW_DB).exists() || !old_dir.join(OLD_DB).is_file() {
+    if new_dir.join(NEW_DB).exists() || !old_dir.join(old_db).is_file() {
         return Ok(done);
     }
     fs::create_dir_all(new_dir)?;
+    for name in beside {
+        if old_dir.join(name).is_file() {
+            fs::copy(old_dir.join(name), new_dir.join(name))?;
+        }
+    }
 
     // Copy to a temporary name first and rename at the end, so an interrupted copy never leaves a
     // half-written database that would be taken for the real one.
@@ -87,7 +113,7 @@ pub fn carry_over(old_dir: &Path, new_dir: &Path) -> io::Result<CarriedOver> {
     for entry in fs::read_dir(old_dir)? {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        let Some(rest) = name.strip_prefix(OLD_DB) else {
+        let Some(rest) = name.strip_prefix(old_db) else {
             continue; // "<db>", "<db>-wal", "<db>-shm", "<db>.bak-N"
         };
         if !entry.file_type()?.is_file() {
@@ -241,6 +267,40 @@ mod tests {
         );
         assert!(!new.join("pets/mira/loaf.json").exists());
         assert!(new.join("pets/raja/pet.json").is_file());
+    }
+
+    #[test]
+    fn the_store_copy_starts_with_what_the_website_copy_kept_and_leaves_it_there() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (site, store) = (tmp.path().join("site"), tmp.path().join("store"));
+        write(&site.join("pluto.db"), "main");
+        write(&site.join("pluto.db-wal"), "wal");
+        write(&site.join("count.json"), "number");
+        write(&site.join("vault.bin"), "locked");
+        write(&site.join("mcp-token"), "this run only");
+        write(&site.join("pets/mira/pluto.json"), "{}");
+
+        let done = copy_from_website(&site, &store).unwrap();
+        assert_eq!((done.database_files, done.pet_packs), (2, 1));
+        for (name, text) in [
+            ("pluto.db", "main"),
+            ("pluto.db-wal", "wal"),
+            ("count.json", "number"),
+            ("vault.bin", "locked"),
+            ("pets/mira/pluto.json", "{}"),
+        ] {
+            assert_eq!(read(&store.join(name)), text, "{name}");
+            assert_eq!(read(&site.join(name)), text, "{name} is still there");
+        }
+        assert!(!store.join("mcp-token").exists());
+
+        // From then on the two go their own ways.
+        write(&site.join("vault.bin"), "newer");
+        assert_eq!(
+            copy_from_website(&site, &store).unwrap(),
+            CarriedOver::default()
+        );
+        assert_eq!(read(&store.join("vault.bin")), "locked");
     }
 
     #[test]

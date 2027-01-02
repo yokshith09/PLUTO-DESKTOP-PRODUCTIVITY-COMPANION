@@ -1,41 +1,41 @@
 # Feature status: what is done, what is not, where we are
 
-*2027-01-01. The published version is 0.7.4; everything added since is in the code, not in a release. One page, checked against the code. When another document disagrees about whether something is built, this page is newer. What to build next and why: `BUSINESS_MODEL.md`. How each thing works: `MASTER_PLAN.md`, `FEATURE_ROADMAP.md`.*
+*2027-01-02. The published version is 0.7.4; everything added since is in the code, not in a release. One page, checked against the code. When another document disagrees about whether something is built, this page is newer. What to build next and why: `BUSINESS_MODEL.md`. How each thing works: `MASTER_PLAN.md`, `FEATURE_ROADMAP.md`.*
 
 ## Where we are
 
-- **58 of 95 listed features are built, 3 partly, 20 not started, 14 on hold.** Twelve more than on 2026-12-30. Two were dropped and one line was split in two. The list groups small things, so read it as a map, not as hours of work.
+- **58 of 99 listed features are built, 4 partly, 19 not started, 18 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
-- **The local app (P0 to P5b, P5c, PT, P5e) is done apart from 4 extras.** Nothing that earns money is built.
+- **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
 - **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
 - **Done by the owner on 2027-01-01:** the update key (public half on `main`), the server's new code and tables. The waitlist is open.
 - **Nobody has watched the new parts on a real PC.** The owner's PC has no room to build from source. The way round it: a draft release, whose installer is a small download (0.7.4's is 9 MB).
-- **Waiting on the owner:** a yes to that draft release and a new name for Axie; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`).
+- **Waiting on the owner:** a yes to that draft release and a new name for Axie; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
 
 ## Phases
 
 | Phase | Goal | Built | Partly | Not started | On hold |
 |---|---|---|---|---|---|
-| **P0** Foundation | Notes, tasks, the pet and time tracking work | 7 | 0 | 1 | 0 |
+| **P0** Foundation | Notes, tasks, the pet and time tracking work | 7 | 0 | 0 | 1 |
 | **P1** Fix and polish | Everything reported in version 2 works | 5 | 0 | 0 | 0 |
-| **P2** Student | A student can plan and track a semester | 7 | 0 | 1 | 0 |
+| **P2** Student | A student can plan and track a semester | 7 | 0 | 0 | 1 |
 | **P3** Characters | The pet looks alive and can be changed | 7 | 0 | 0 | 0 |
-| **P4** Developer and AI tools | Pluto works with a coding assistant | 7 | 0 | 2 | 0 |
+| **P4** Developer and AI tools | Pluto works with a coding assistant | 7 | 0 | 0 | 2 |
 | **P4.5** Full screen and tabs | The pet behaves around full-screen apps | 2 | 0 | 0 | 0 |
 | **P5** Small features | Quick wins | 5 | 0 | 0 | 0 |
 | **P5b** System desk | The computer's controls beside the pet | 7 | 0 | 0 | 0 |
 | **PW** Website and numbers | People can find Pluto, and you can count them | 4 | 0 | 0 | 0 |
-| **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 1 | 0 | 1 |
-| **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 12 | 0 |
+| **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 2 | 0 | 1 |
+| **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 14 | 0 |
 | **PT** Time analytics | A Time tab that explains itself | 1 | 0 | 0 | 0 |
 | **P5e** Developer workspace | Project setup without leaking keys | 4 | 0 | 0 | 0 |
 | **P5f** Phone to PC | Send a file without a cloud | 0 | 0 | 1 | 0 |
 | **P6** Voice | Speak a task or a note | 0 | 0 | 0 | 1 |
 | **P7** Reach | More people can use it | 0 | 0 | 0 | 2 |
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
-| **P9** Online | Things that need other people | 0 | 1 | 3 | 0 |
+| **P9** Online | Things that need other people | 0 | 1 | 4 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **58** | **3** | **20** | **14** |
+| **All** | | **58** | **4** | **19** | **18** |
 
 ## Milestones ahead, in the advised order
 
@@ -71,7 +71,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Keyboard shortcuts | Built |
 | Time by app and website | Built |
 | Privacy panel, export, import, delete | Built |
-| Full backup, and a weekly one to a folder you pick | Not started |
+| Full backup, and a weekly one to a folder you pick | On hold |
 
 ### P1 Fix and polish
 
@@ -94,7 +94,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Locked, encrypted diary | Built |
 | Habits, stretch and water reminders | Built |
 | Guided tour, quiz and roles | Built |
-| "Now strip" beside the pet: task, timer, next deadline | Not started |
+| "Now strip" beside the pet: task, timer, next deadline | On hold |
 
 ### P3 Characters
 
@@ -104,7 +104,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Wardrobe: accessories and outfits | Built |
 | Import a pet from a folder or ZIP | Built |
 | Follow my pointer | Built |
-| Twenty new characters, each with nine reactions (eleven in the installer, nine to unlock) | Built |
+| Twenty new characters, each with nine reactions (unlocked in order, one for each friend you invite) | Built |
 | One special animation of its own per character | Built |
 | Drag, throw and stroll (stroll off by default) | Built, Unverified |
 
@@ -119,8 +119,8 @@ Updates come second because every later fix depends on them: turn them on before
 | Reacts to commits, pushes and builds | Built |
 | Project Spaces | Built |
 | Hours tab in a project | Built |
-| Exams and Questions tabs in a project | Not started |
-| Windsurf's own hook format | Not started |
+| Exams and Questions tabs in a project | On hold |
+| Windsurf's own hook format | On hold |
 
 ### P4.5 Full screen and tabs
 
@@ -168,12 +168,15 @@ Updates come second because every later fix depends on them: turn them on before
 | Clean shutdown and restart | Built |
 | What's new after an update | Built |
 | Signed installers (certificates) | On hold |
+| Microsoft Store package (MSIX): built and tested on a CI machine; the owner opens the account and submits it (`MICROSOFT_STORE.md`) | Partly |
 
 ### PM Memory and Pro
 
 | Feature | Status |
 |---|---|
 | Reads Claude Code and Codex logs (token counts only today) | Partly |
+| Claude and Codex limits, with a warning before they stop you (paid, owner 2027-01-01) | Not started |
+| Make your own character, step by step, inside Pluto (paid, owner 2027-01-01) | Not started |
 | Search your AI chats, per project | Not started |
 | Hides passwords and keys before anything is kept | Not started |
 | Your assistant can look up an old chat | Not started |
@@ -242,6 +245,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Invites: server live since 2027-01-01, page in the app built but not in a release yet; never tried together | Partly |
 | Sharing a character as a file (planned, `ONLINE_PLAN.md`) | Not started |
 | Friends and study groups (planned, needs sign-in) | Not started |
+| Leaderboards inside a group, by days, off until you switch yours on (needs sign-in) | Not started |
 | Group projects (planned, last) | Not started |
 
 ### P10 Computer use

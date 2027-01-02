@@ -1,7 +1,7 @@
 //! F0-09: open Pluto at login, quietly in the tray (`--hidden`).
 //!
 //! The setting `general.autostart` is the switch; the operating system's login item (Windows Run
-//! key, macOS launch agent) is the effect. Two jobs:
+//! key, macOS launch agent, the start-up task of a Microsoft Store package) is the effect. Two jobs:
 //!
 //! * **Follow the switch.** When the setting changes, add or remove the login item.
 //! * **Don't lie.** At startup, if the login item and the setting disagree (the user removed it in
@@ -17,6 +17,8 @@ use pluto_core::settings_service::SettingsService;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_autostart::ManagerExt;
+
+use crate::store;
 
 /// The argument the login item starts Pluto with.
 pub const HIDDEN_FLAG: &str = "--hidden";
@@ -52,19 +54,47 @@ fn is_on(value: &Value) -> bool {
     value.as_bool().unwrap_or(false)
 }
 
+/// Whether the system opens Pluto at login now.
+async fn system_on<R: Runtime>(app: &AppHandle<R>) -> bool {
+    if store::family().is_some() {
+        return tauri::async_runtime::spawn_blocking(store::opens_at_login)
+            .await
+            .unwrap_or(false);
+    }
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+/// Add or remove the login item. The Store copy's can be refused without an error, when the
+/// person switched it off in Windows' own settings; the caller looks at [`system_on`] after.
+async fn set_system<R: Runtime>(app: &AppHandle<R>, on: bool) -> Result<(), String> {
+    if store::family().is_some() {
+        return tauri::async_runtime::spawn_blocking(move || store::set_opens_at_login(on))
+            .await
+            .map_err(|e| e.to_string())?
+            .map(|_| ());
+    }
+    let launch = app.autolaunch();
+    if on {
+        launch.enable()
+    } else {
+        launch.disable()
+    }
+    .map_err(|e| e.to_string())
+}
+
 /// Sync the login item with the setting now and whenever the setting changes.
 pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus: &EventBus) {
     // Subscribe first, so a change made while reconciling is not missed.
     let mut events = bus.subscribe();
     tauri::async_runtime::spawn(async move {
-        let system_on = app.autolaunch().is_enabled().unwrap_or(false);
+        let system_on_now = system_on(&app).await;
         let setting_on = settings
             .get_all()
             .await
             .ok()
             .and_then(|all| all.get(KEY).map(is_on))
             .unwrap_or(false);
-        if let Reconcile::SettingBecomes(on) = reconcile(setting_on, system_on) {
+        if let Reconcile::SettingBecomes(on) = reconcile(setting_on, system_on_now) {
             if let Err(error) = settings.set(KEY, json!(on)).await {
                 tracing::warn!(code = ?error.code, "couldn't update the autostart setting to match the system");
             }
@@ -74,16 +104,13 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
             match events.recv().await {
                 Recv::Event(Event::SettingChanged { key, value, .. }) if key == KEY => {
                     let want = is_on(&value);
-                    let launch = app.autolaunch();
-                    let result = if want {
-                        launch.enable()
-                    } else {
-                        launch.disable()
-                    };
-                    if let Err(error) = result {
+                    let result = set_system(&app, want).await;
+                    if let Err(error) = &result {
                         tracing::warn!(%error, want, "couldn't change the login item");
-                        // The switch must not claim something the system refused.
-                        let actual = launch.is_enabled().unwrap_or(false);
+                    }
+                    // The switch must not claim something the system refused.
+                    if result.is_err() || store::family().is_some() {
+                        let actual = system_on(&app).await;
                         if actual != want {
                             let _ = settings.set(KEY, json!(actual)).await;
                         }
@@ -91,7 +118,7 @@ pub fn start<R: Runtime>(app: AppHandle<R>, settings: Arc<SettingsService>, bus:
                 }
                 // "Delete all data" returns Pluto to a first run: no login item either.
                 Recv::Event(Event::AllDataDeleted { .. }) => {
-                    let _ = app.autolaunch().disable();
+                    let _ = set_system(&app, false).await;
                 }
                 Recv::Event(_) | Recv::Resync { .. } => {}
                 Recv::Closed => break,

@@ -49,11 +49,30 @@ async function offerReport(db) {
 }
 
 // server/src/referral.ts
-var UNLOCKABLE = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro"];
+var LADDER = [
+  "linklings",
+  "patch",
+  "glitchbit",
+  "scrib",
+  "zip",
+  "puddle",
+  "mushi",
+  "jelli",
+  "astro",
+  "axie",
+  "lumi",
+  "waddles",
+  "prickles",
+  "ember",
+  "sunny",
+  "moony",
+  "echo",
+  "mallow",
+  "nib",
+  "wobble"
+];
 var ACTIVE_DAYS = 3;
-var FRIENDS_PER_REWARD = 2;
 var NEW_FOR_DAYS = 14;
-var MAX_REWARDS = UNLOCKABLE.length;
 var REDEEMS_PER_CODE_PER_DAY = 10;
 var WRONG_CODES_PER_DAY = 10;
 var LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -63,7 +82,6 @@ function cleanCode(raw) {
   return c.length === 8 && [...c].every((x) => LETTERS.includes(x)) ? c : null;
 }
 var daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
-var EARNED = `(SELECT MIN(?, COUNT(*) / ${FRIENDS_PER_REWARD}) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + (SELECT COUNT(*) FROM referrals WHERE friend_hash = ? AND activated_day IS NOT NULL)`;
 async function codeOf(db, me, today) {
   for (let i = 0; i < 5; i++) {
     const row2 = await db.prepare("SELECT code FROM referral_codes WHERE id_hash = ?").bind(me).first();
@@ -78,16 +96,12 @@ async function status(db, me, today) {
   const code = await codeOf(db, me, today);
   const f = await db.prepare("SELECT COUNT(*) AS n, COUNT(activated_day) AS active FROM referrals WHERE referrer_hash = ?").bind(me).first();
   const mine = await db.prepare("SELECT activated_day FROM referrals WHERE friend_hash = ?").bind(me).first();
-  const earned = await db.prepare(`SELECT ${EARNED} AS n`).bind(MAX_REWARDS, me, me).first();
-  const unlocked = (await db.prepare("SELECT item FROM unlocks WHERE id_hash = ? ORDER BY day, item").bind(me).all()).results.map((r) => String(r.item));
   const active = Number(f?.active ?? 0);
   return {
     code,
     friends: { waiting: Number(f?.n ?? 0) - active, active },
-    friends_per_reward: FRIENDS_PER_REWARD,
     invited: mine ? mine.activated_day ? "active" : "waiting" : "no",
-    credits: Math.max(0, Number(earned?.n ?? 0) - unlocked.length),
-    unlocked
+    unlocked: LADDER.slice(0, active + (mine?.activated_day ? 1 : 0))
   };
 }
 var no = (reason, error, http = 409) => json({ reason, error }, http);
@@ -115,20 +129,11 @@ async function redeem(db, me, raw, today) {
   await db.prepare("INSERT OR IGNORE INTO referrals (friend_hash, referrer_hash, redeemed_day) VALUES (?, ?, ?)").bind(me, friend, today).run();
   return json(await status(db, me, today));
 }
-async function claim(db, me, item, today) {
-  if (!item || !UNLOCKABLE.includes(item)) return no("unknown-item", "That character can't be unlocked.", 404);
-  await db.prepare(
-    `INSERT OR IGNORE INTO unlocks (id_hash, item, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM unlocks WHERE id_hash = ?) < ${EARNED}`
-  ).bind(me, item, today, me, MAX_REWARDS, me, me).run();
-  const now = await status(db, me, today);
-  return now.unlocked.includes(item) ? json(now) : no("no-credit", `You have no credit left. ${FRIENDS_PER_REWARD} friends who use Pluto get you one.`);
-}
 async function referral(route, db, me, body, today) {
   if (route === "redeem") return redeem(db, me, body.code, today);
-  if (route === "claim") return claim(db, me, body.item, today);
   return json(await status(db, me, today));
 }
-var REFERRAL_FIELDS = { status: ["install_id", "token"], redeem: ["install_id", "token", "code"], claim: ["install_id", "token", "item"] };
+var REFERRAL_FIELDS = { status: ["install_id", "token"], redeem: ["install_id", "token", "code"] };
 var referralBody = (route, raw) => textFields(raw, REFERRAL_FIELDS[route]);
 async function activate(db, me, today) {
   await db.prepare(
@@ -255,7 +260,7 @@ async function handle(req, env, opts = {}) {
       if (req.method !== "POST") return nothing(405);
       return await countOffer(req, env.DB, dayOf(now), NOT_A_PERSON);
     }
-    const ref = /^\/v1\/referral\/(status|redeem|claim)$/.exec(path);
+    const ref = /^\/v1\/referral\/(status|redeem)$/.exec(path);
     if (ref) {
       if (req.method !== "POST") return nothing(405);
       return await invites(req, env, now, ref[1]);

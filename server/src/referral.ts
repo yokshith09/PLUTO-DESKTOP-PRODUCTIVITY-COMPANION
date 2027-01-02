@@ -2,26 +2,26 @@ import type { D1Like } from "./api";
 import { json, textFields } from "./http";
 
 /**
- * Invite a friend (FR-04, FR-122): every FRIENDS_PER_REWARD friends who really use Pluto give the
- * inviter a credit for one new character. The friend gets one credit of their own, once, for
- * joining and really using it. Everything is decided here; the app only shows it.
+ * Invite a friend (FR-04, FR-122): twenty characters unlock one after the other, in the owner's
+ * order (2027-01-01). Each friend who really uses Pluto unlocks the next one, so the twentieth
+ * takes twenty friends; nobody chooses. Having been invited counts as one step, once. Everything
+ * is worked out here from who invited whom; the app only shows it.
  *
- *   POST /v1/referral/status  {install_id, token}         my code, my friends, my credits
+ *   POST /v1/referral/status  {install_id, token}         my code, my friends, my characters
  *   POST /v1/referral/redeem  {install_id, token, code}   "a friend invited me"
- *   POST /v1/referral/claim   {install_id, token, item}   spend a credit on a character
  *
  * Entering a code gives nothing. A friend counts once their install has been open on ACTIVE_DAYS
  * different days (the server's days, from its own daily count) since the code was entered.
  * Cosmetic only: no feature is ever behind this.
  */
-export const UNLOCKABLE = ["linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro"] as const;
+/** First to last. The app has the same list in the same order; a test compares them. */
+export const LADDER = [
+  "linklings", "patch", "glitchbit", "scrib", "zip", "puddle", "mushi", "jelli", "astro", "axie",
+  "lumi", "waddles", "prickles", "ember", "sunny", "moony", "echo", "mallow", "nib", "wobble",
+] as const;
 export const ACTIVE_DAYS = 3;
-/** Friends who really use Pluto, for one character (owner 2026-12-30). */
-export const FRIENDS_PER_REWARD = 2;
 /** Only a new install can be "invited": the code goes in within this many days of the first open. */
 export const NEW_FOR_DAYS = 14;
-/** Rewards from inviting stop here: one for each unlockable character. */
-export const MAX_REWARDS = UNLOCKABLE.length;
 /** At most this many friends can enter one code on one day. */
 export const REDEEMS_PER_CODE_PER_DAY = 10;
 /** Wrong codes one install may try in a day. */
@@ -39,20 +39,13 @@ export function cleanCode(raw: string | undefined): string | null {
 export interface ReferralStatus {
   code: string;
   friends: { waiting: number; active: number };
-  /** How many active friends one character takes, so the app can say "1 of 2" without knowing the rule. */
-  friends_per_reward: number;
-  /** Whether this install came through a friend's code, and whether that has paid out. */
+  /** Whether this install came through a friend's code, and whether that has counted. */
   invited: "no" | "waiting" | "active";
-  credits: number;
+  /** The characters this install has: the first ones of LADDER. */
   unlocked: string[];
 }
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
-
-/** Credits earned so far: one per FRIENDS_PER_REWARD activated friends (whole ones, capped) plus one for having been invited. */
-const EARNED =
-  `(SELECT MIN(?, COUNT(*) / ${FRIENDS_PER_REWARD}) FROM referrals WHERE referrer_hash = ? AND activated_day IS NOT NULL) + ` +
-  "(SELECT COUNT(*) FROM referrals WHERE friend_hash = ? AND activated_day IS NOT NULL)";
 
 async function codeOf(db: D1Like, me: string, today: string): Promise<string> {
   for (let i = 0; i < 5; i++) {
@@ -70,16 +63,12 @@ async function status(db: D1Like, me: string, today: string): Promise<ReferralSt
   const code = await codeOf(db, me, today);
   const f = await db.prepare("SELECT COUNT(*) AS n, COUNT(activated_day) AS active FROM referrals WHERE referrer_hash = ?").bind(me).first<{ n: number; active: number }>();
   const mine = await db.prepare("SELECT activated_day FROM referrals WHERE friend_hash = ?").bind(me).first<{ activated_day: string | null }>();
-  const earned = await db.prepare(`SELECT ${EARNED} AS n`).bind(MAX_REWARDS, me, me).first<{ n: number }>();
-  const unlocked = (await db.prepare("SELECT item FROM unlocks WHERE id_hash = ? ORDER BY day, item").bind(me).all<{ item: string }>()).results.map((r) => String(r.item));
   const active = Number(f?.active ?? 0);
   return {
     code,
     friends: { waiting: Number(f?.n ?? 0) - active, active },
-    friends_per_reward: FRIENDS_PER_REWARD,
     invited: mine ? (mine.activated_day ? "active" : "waiting") : "no",
-    credits: Math.max(0, Number(earned?.n ?? 0) - unlocked.length),
-    unlocked,
+    unlocked: LADDER.slice(0, active + (mine?.activated_day ? 1 : 0)),
   };
 }
 
@@ -111,29 +100,17 @@ async function redeem(db: D1Like, me: string, raw: string | undefined, today: st
   return json(await status(db, me, today));
 }
 
-async function claim(db: D1Like, me: string, item: string | undefined, today: string): Promise<Response> {
-  if (!item || !(UNLOCKABLE as readonly string[]).includes(item)) return no("unknown-item", "That character can't be unlocked.", 404);
-  // One statement: two requests at once can't spend the same credit, and choosing the same
-  // character again costs nothing.
-  await db.prepare(
-    `INSERT OR IGNORE INTO unlocks (id_hash, item, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM unlocks WHERE id_hash = ?) < ${EARNED}`,
-  ).bind(me, item, today, me, MAX_REWARDS, me, me).run();
-  const now = await status(db, me, today);
-  return now.unlocked.includes(item) ? json(now) : no("no-credit", `You have no credit left. ${FRIENDS_PER_REWARD} friends who use Pluto get you one.`);
-}
-
 /** `me` is the install's scrambled number, already checked against its token by the caller. */
-export async function referral(route: "status" | "redeem" | "claim", db: D1Like, me: string, body: Record<string, string>, today: string): Promise<Response> {
+export async function referral(route: "status" | "redeem", db: D1Like, me: string, body: Record<string, string>, today: string): Promise<Response> {
   if (route === "redeem") return redeem(db, me, body.code, today);
-  if (route === "claim") return claim(db, me, body.item, today);
   return json(await status(db, me, today));
 }
 
-export const REFERRAL_FIELDS = { status: ["install_id", "token"], redeem: ["install_id", "token", "code"], claim: ["install_id", "token", "item"] } as const;
+export const REFERRAL_FIELDS = { status: ["install_id", "token"], redeem: ["install_id", "token", "code"] } as const;
 export const referralBody = (route: keyof typeof REFERRAL_FIELDS, raw: string) => textFields(raw, REFERRAL_FIELDS[route]);
 
 /**
- * Called after an install was counted today: pays out when an invited friend has now been open on
+ * Called after an install was counted today: counts it when an invited friend has now been open on
  * enough different days. Setting activated_day only where it is still empty makes it happen once.
  */
 export async function activate(db: D1Like, me: string, today: string): Promise<void> {

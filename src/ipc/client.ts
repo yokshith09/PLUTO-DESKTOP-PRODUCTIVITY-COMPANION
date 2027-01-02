@@ -185,12 +185,11 @@ export const ipc = {
   usageDomainSessions: (domain: string, from: number, to: number) => call<TimeRange[]>("usage_domain_sessions", { domain, from, to }),
   trackingStatus: () => call<TrackingStatus>("tracking_status"),
   petOpenTabs: () => call<OpenTab[]>("pet_open_tabs"),
-  /** The nine characters invites unlock, without asking the server anything. */
+  /** The twenty characters invites unlock, without asking the server anything. */
   invitesLook: () => call<Invites>("invites_look"),
   /** My code, my friends, my characters: asks Pluto's server. */
   invitesStatus: () => call<Invites>("invites_status"),
   invitesRedeem: (code: string) => call<Invites>("invites_redeem", { code }),
-  invitesClaim: (item: string) => call<Invites>("invites_claim", { item }),
   petsList: () => call<PetPack[]>("pets_list"),
   petsImport: () => call<PetPack | null>("pets_import"),
   petsImportZip: () => call<PetPack | null>("pets_import_zip"),

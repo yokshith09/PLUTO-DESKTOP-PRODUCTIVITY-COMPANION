@@ -16,27 +16,12 @@ type Args = Record<string, unknown> | undefined;
 
 const HOUR = 3_600_000;
 
-/** A character of collection 2: it brings its own frames for its special (`special.webp`). */
-const made = (id: string, name: string, kind: string, special: NonNullable<PetPack["special"]>): PetPack =>
-  ({ id, display_name: name, description: `${name}, ${kind}`, rows: 9, format: "webp", source: "builtin", reactions: {}, special: { ...special, strip: true } });
-
 /** The characters in packs/ that ship inside the app (besides the drawn bear). */
 const BUILTIN_PACKS: PetPack[] = [
   { id: "mochi", display_name: "Mochi", description: "Mochi, the cat", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "pip", display_name: "Pip", description: "Pip, the penguin", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "bolt", display_name: "Bolt", description: "Bolt, the robot", rows: 9, format: "webp", source: "builtin", reactions: {} },
   { id: "ghosty", display_name: "Ghosty", description: "Ghosty, the ghost", rows: 9, format: "webp", source: "builtin", reactions: {} },
-  made("axie", "Axie", "a tiny pastel axolotl", { name: "Bubble Bloom", line: "Blub! Make a wish, quick.", pose: "cheer", trigger: "click", every: 6 }),
-  made("echo", "Echo", "a retro cassette tape", { name: "Rewind", line: "Hold on, best part again!", pose: "party", trigger: "click", every: 5 }),
-  made("ember", "Ember", "a small pastel dragon", { name: "Spark Breath", line: "Stand back. Tiny dragon.", pose: "cheer", trigger: "tasks", every: 5 }),
-  made("lumi", "Lumi", "a small golden firefly", { name: "Light Trail", line: "Follow the light!", pose: "party", trigger: "tasks", every: 5 }),
-  made("mallow", "Mallow", "a soft marshmallow", { name: "Toast Mode", line: "Golden. Just like that.", pose: "cheer", trigger: "daily", every: 4 }),
-  made("moony", "Moony", "a sleepy crescent moon", { name: "Full Moon", line: "Mmm... just a moment longer.", pose: "cheer", trigger: "daily", every: 3 }),
-  made("nib", "Nib", "a small walking pencil", { name: "Doodle Dash", line: "Hang on, I have an idea.", pose: "work", trigger: "tasks", every: 6 }),
-  made("prickles", "Prickles", "a small round cactus", { name: "Desert Bloom", line: "Don't tell anyone I'm fun.", pose: "cheer", trigger: "daily", every: 3 }),
-  made("sunny", "Sunny", "a little sunflower", { name: "Sunshine Bloom", line: "There you are, sun!", pose: "party", trigger: "daily", every: 2 }),
-  made("waddles", "Waddles", "a round baby penguin", { name: "Penguin Slide", line: "Meant to do that.", pose: "party", trigger: "tasks", every: 4 }),
-  made("wobble", "Wobble", "a lopsided, squishy oddball", { name: "Wobble Flip", line: "Which way is up again?", pose: "party", trigger: "click", every: 4 }),
 ];
 
 export function createMock() {
@@ -597,7 +582,7 @@ export function createMock() {
     },
     pets_special: (a) => {
       const id = String((a as { id?: unknown } | undefined)?.id ?? "");
-      return BUILTIN_PACKS.some((p) => p.id === id && p.special?.strip) ? `/packs/${id}/special.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
+      return invites.has(id) ? `/packs/${id}/special.webp` : fail("NOT_FOUND", "No such pet in the browser preview.");
     },
     pet_open_tabs: () => (settings["tracking.apps"] === true && settings["tracking.sites"] === true ? openTabs : []),
     pet_tabs_report: () => `Chrome (in front): ${openTabs.length} tab-like controls, ${openTabs.length} counted`,

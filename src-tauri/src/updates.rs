@@ -7,8 +7,8 @@
 //! this app, and installed only when you press Restart now.
 //!
 //! Nothing here runs, and nothing is asked, in a build without a real public key
-//! (`plugins.updater.pubkey` in `tauri.conf.json`) or in a Microsoft Store build
-//! (`PLUTO_STORE_BUILD` set while building: the Store does its own updates).
+//! (`plugins.updater.pubkey` in `tauri.conf.json`) or in the Microsoft Store
+//! copy (`store.rs`): its folder is locked, and the Store does its own updates.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -25,8 +25,6 @@ use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 /// Told to every window when the status changes.
 pub const EVENT: &str = "pluto://update";
-/// Set at build time for a Microsoft Store package.
-const STORE: Option<&str> = option_env!("PLUTO_STORE_BUILD");
 /// Let the app finish starting before the first look.
 const FIRST_DELAY: Duration = Duration::from_secs(60);
 /// How often it wonders whether a day has passed (a computer that slept catches up within this).
@@ -79,12 +77,12 @@ pub fn key_is_set(pubkey: &str) -> bool {
         .is_some_and(|text| minisign_verify::PublicKey::decode(&text).is_ok())
 }
 
-/// Whether this build updates itself.
-fn phase_of_build(store: Option<&str>, pubkey: &str) -> UpdatePhase {
-    match store {
-        Some(on) if !on.is_empty() => UpdatePhase::Store,
-        _ if key_is_set(pubkey) => UpdatePhase::Idle,
-        _ => UpdatePhase::Off,
+/// Whether this copy updates itself.
+fn phase_of_build(from_store: bool, pubkey: &str) -> UpdatePhase {
+    match from_store {
+        true => UpdatePhase::Store,
+        false if key_is_set(pubkey) => UpdatePhase::Idle,
+        false => UpdatePhase::Off,
     }
 }
 
@@ -105,7 +103,7 @@ pub fn start<R: Runtime>(
         .and_then(|c| c.get("pubkey"))
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let phase = phase_of_build(STORE, pubkey);
+    let phase = phase_of_build(crate::store::family().is_some(), pubkey);
     let current = app.package_info().version.to_string();
     let dir = data_dir.join("updates");
     app.manage(Updates {
@@ -500,7 +498,7 @@ mod tests {
     fn a_placeholder_is_not_a_key() {
         for not_a_key in ["", " ", "PASTE_YOUR_PUBLIC_KEY_HERE", "dW50cnVzdGVk"] {
             assert!(!key_is_set(not_a_key), "{not_a_key:?}");
-            assert_eq!(phase_of_build(None, not_a_key), UpdatePhase::Off);
+            assert_eq!(phase_of_build(false, not_a_key), UpdatePhase::Off);
         }
     }
 }
@@ -802,8 +800,8 @@ mod against_a_server {
             .await
             .unwrap();
         assert_eq!(check(p.app.handle()).await.phase, UpdatePhase::Ready);
-        assert_eq!(phase_of_build(Some("1"), &public), UpdatePhase::Store);
-        assert_eq!(phase_of_build(Some(""), &public), UpdatePhase::Idle);
+        assert_eq!(phase_of_build(true, &public), UpdatePhase::Store);
+        assert_eq!(phase_of_build(false, &public), UpdatePhase::Idle);
     }
 
     #[test]

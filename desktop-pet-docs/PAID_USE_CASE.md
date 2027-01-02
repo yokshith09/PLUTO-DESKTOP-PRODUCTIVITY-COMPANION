@@ -4,6 +4,8 @@
 
 **How far to trust this.** The network here blocks every site I needed except GitHub. I read the other sources through a search tool that summarises pages; I did not open them. So almost nothing earns **[Certain]**. That tag is only for GitHub counts I queried and Pluto's own code. **[Likely]** means the source's own page, seen through the search tool. **[Guessing]** is my judgement. Open the three links marked ★ before you act.
 
+> **Read [`REVENUE_RESEARCH.md`](REVENUE_RESEARCH.md) first (2 January 2027).** It corrects three things here: LumaBar proves that *docks* sell, not limits; free tools for client hours from AI chats now exist; and some payment companies may refuse a page that sells something not ready yet.
+
 ## Short answer
 
 **Sell a small one-time licence beside the accepted plan, and sell it first.** The use case is:

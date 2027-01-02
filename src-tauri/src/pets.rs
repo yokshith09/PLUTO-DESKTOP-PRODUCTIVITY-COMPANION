@@ -160,7 +160,7 @@ async fn picture(
     pick: impl FnOnce(Vec<(PetPack, PathBuf)>) -> Option<(PathBuf, &'static str)> + Send + 'static,
 ) -> Result<String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let looks: Vec<String> = pluto_core::invites::UNLOCKABLE.map(String::from).to_vec();
+        let looks: Vec<String> = pluto_core::invites::LADDER.map(String::from).to_vec();
         let (file, mime) = pick(all(&app, &paths, &looks))
             .ok_or_else(|| AppError::not_found("That pet is not installed."))?;
         let bytes = std::fs::read(file).map_err(|e| AppError::io(e.to_string()))?;

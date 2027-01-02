@@ -31,6 +31,7 @@ mod shortcuts;
 mod shutdown;
 mod sites;
 mod spend;
+mod store;
 mod tabs;
 mod tantrum;
 mod tracking;
@@ -160,7 +161,8 @@ fn forward_webview_args(context: &mut tauri::Context) {
 /// `Pluto --mcp-bridge`: run as an assistant's bridge and exit, before any window, tray or
 /// single-instance rule (owner 2026-11-02). `None` means start the app as usual.
 pub fn bridge_main() -> Option<i32> {
-    mcp::bridge_main(&std::env::args().collect::<Vec<_>>())
+    let args = std::env::args().collect::<Vec<_>>();
+    store::check(&args).or_else(|| mcp::bridge_main(&args))
 }
 
 pub fn run() {
@@ -381,7 +383,6 @@ pub fn run() {
             invites::invites_look,
             invites::invites_status,
             invites::invites_redeem,
-            invites::invites_claim,
             pets::pets_import,
             pets::pets_import_zip,
             pets::pets_remove,
@@ -474,7 +475,11 @@ pub fn run() {
                     let dir = std::path::PathBuf::from(dir);
                     (dir.clone(), dir.join("logs"), false)
                 }
-                _ => (app.path().app_data_dir()?, app.path().app_log_dir()?, true),
+                // The Microsoft Store copy keeps its data in the package's own folder (store.rs).
+                _ => match store::data_dir() {
+                    Some(dir) => (dir.clone(), dir.join("logs"), true),
+                    None => (app.path().app_data_dir()?, app.path().app_log_dir()?, true),
+                },
             };
             // Logs first, so everything after (including a failed start) is recorded.
             let logs = logs::init(&log_dir).map(Arc::new);
@@ -487,9 +492,22 @@ pub fn run() {
             hang::start(app.handle());
             // An earlier build kept its data in a folder named after its old identifier; copy it
             // across once (never moved, never overwritten) so an update doesn't open empty.
+            // The Store copy does the same with what the website copy kept.
             if own_folder {
-                if let Some(old_dir) = pluto_core::legacy_data::old_dir_beside(&data_dir) {
-                    match pluto_core::legacy_data::carry_over(&old_dir, &data_dir) {
+                use pluto_core::legacy_data::{carry_over, copy_from_website, old_dir_beside};
+                let packaged = store::family().is_some();
+                let from = if packaged {
+                    Some(app.path().app_data_dir()?)
+                } else {
+                    old_dir_beside(&data_dir)
+                };
+                if let Some(from) = from {
+                    let carry = if packaged {
+                        copy_from_website
+                    } else {
+                        carry_over
+                    };
+                    match carry(&from, &data_dir) {
                         Ok(done) if done.database_files > 0 => tracing::info!(
                             files = done.database_files,
                             characters = done.pet_packs,
@@ -606,7 +624,7 @@ pub fn run() {
                 logs::follow_setting(logs, settings.clone(), &bus);
             }
             // The window is created hidden; a normal launch shows it, a login launch does not.
-            if !autostart::is_hidden_launch(std::env::args()) {
+            if !autostart::is_hidden_launch(std::env::args()) && !store::opened_by_login() {
                 tray::show_main(app.handle());
             } else {
                 // A quiet start at login doesn't keep the dashboard's page in memory until it's opened.
