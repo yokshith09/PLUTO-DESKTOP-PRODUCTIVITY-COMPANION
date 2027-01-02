@@ -4,13 +4,13 @@
 
 ## Where we are
 
-- **58 of 99 listed features are built, 4 partly, 19 not started, 18 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). The list groups small things, so read it as a map, not as hours of work.
+- **58 of 99 listed features are built, 4 partly, 18 not started, 19 on hold.** On 2027-01-01 the owner put the four small extras on hold; four lines are new (limits, make your own character, leaderboards, Microsoft Store). On 2027-01-02 the owner moved limits to later. The list groups small things, so read it as a map, not as hours of work.
 - **"Built" means code with passing tests.** The owner has used the releases and reported bugs, but no phase has been signed off on a real PC against its checklist. That is still true of all of them.
 - **The local app (P0 to P5b, P5c, PT, P5e) is done; 4 small extras are on hold (owner 2027-01-01).** Nothing that earns money is built.
-- **Now:** M-PROOF, the payment test. Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
+- **Now:** release 0.8.0, with everything that is built (owner 2027-01-02). Then M-PROOF, the payment test; Memory and Pro wait for its result. The owner's list of 2026-12-31 is built (`OWNER_LIST_2026-12-31.md`).
 - **Done by the owner on 2027-01-01:** the update key (public half on `main`), the server's new code and tables. The waitlist is open.
 - **Nobody has watched the new parts on a real PC.** The owner's PC has no room to build from source. The way round it: a draft release, whose installer is a small download (0.7.4's is 9 MB).
-- **Waiting on the owner:** a yes to that draft release and a new name for Axie; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
+- **Waiting on the owner:** a new name for Axie and a yes to the draft 0.8.0 build; a payment account, two links and a date for the payment test (`PAID_USE_CASE.md`); what to sell first, after the research of 2027-01-02 (`REVENUE_RESEARCH.md`); pasting the new `pluto-api.js`, because invites work differently now.
 
 ## Phases
 
@@ -26,7 +26,7 @@
 | **P5b** System desk | The computer's controls beside the pet | 7 | 0 | 0 | 0 |
 | **PW** Website and numbers | People can find Pluto, and you can count them | 4 | 0 | 0 | 0 |
 | **P5c** Updates and reliability | People get fixes without reinstalling | 2 | 2 | 0 | 1 |
-| **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 14 | 0 |
+| **PM** Memory and Pro | The new end goal, and the first thing people pay for | 0 | 1 | 13 | 1 |
 | **PT** Time analytics | A Time tab that explains itself | 1 | 0 | 0 | 0 |
 | **P5e** Developer workspace | Project setup without leaking keys | 4 | 0 | 0 | 0 |
 | **P5f** Phone to PC | Send a file without a cloud | 0 | 0 | 1 | 0 |
@@ -35,7 +35,7 @@
 | **P8** Pluto's own AI (paid plan) | Help from a model, off by default | 0 | 0 | 0 | 9 |
 | **P9** Online | Things that need other people | 0 | 1 | 4 | 0 |
 | **P10** Computer use | Pluto operates the computer | 0 | 0 | 0 | 1 |
-| **All** | | **58** | **4** | **19** | **18** |
+| **All** | | **58** | **4** | **18** | **19** |
 
 ## Milestones ahead, in the advised order
 
@@ -175,7 +175,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Feature | Status |
 |---|---|
 | Reads Claude Code and Codex logs (token counts only today) | Partly |
-| Claude and Codex limits, with a warning before they stop you (paid, owner 2027-01-01) | Not started |
+| Claude and Codex limits, with a warning before they stop you (paid, owner 2027-01-01; later, not in 0.8.0, owner 2027-01-02) | On hold |
 | Make your own character, step by step, inside Pluto (paid, owner 2027-01-01) | Not started |
 | Search your AI chats, per project | Not started |
 | Hides passwords and keys before anything is kept | Not started |
