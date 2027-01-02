@@ -52,13 +52,15 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 
 - [ ] Both secrets are in GitHub: Settings, Secrets and variables, Actions shows `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Claude can't see this. If one is missing, 0.8.0 builds but can never update itself
 - [ ] `pluto.key` and its password are saved in two places outside this PC
-- [ ] The new `server/dist/pluto-api.js` is pasted into `pluto-api`
-- [ ] A yes to the version change
+- [ ] `server/dist/tables.sql` is run in the database `pluto-counts`, then the new `server/dist/pluto-api.js` is pasted into `pluto-api` (in this order)
+- [x] A yes to the version change (2027-01-02); Claude changes it once the two secrets are there
 
 **Before publishing the draft (owner, on a real PC)**
 
 - [ ] `latest.json` is among the draft's files. If not, don't publish
+- [ ] **First, in 0.7.4: Settings, Your data, Export everything.** 0.8.0 encrypts the database on its first start, and 0.7.4 can't open it afterwards
 - [ ] It installs over 0.7.4; notes, tasks and time are still there
+- [ ] Settings, Your data says "Encrypted on this computer"; save the recovery key on a USB stick
 - [ ] The pet can be dragged, thrown and right-clicked; the dashboard opens, closes and opens again
 - [ ] Time page, a project's setup and Hours tab, the vault with a made-up key
 - [ ] "Get my code" on the invites page answers
@@ -85,10 +87,12 @@ The release workflow sees the key, signs the installers, and adds `latest.json` 
 
 Do these in order. Switching to private first breaks every download button and every update.
 
-1. **Owner:** create a second, **public** repository that will hold only installers, for example `pluto-releases`, with a README and no code.
-2. **Owner:** make a fine-grained GitHub token that can write *Contents* of that one repository only. Save it in this repository under Settings, Secrets, Actions, with the name `RELEASES_TOKEN`. Never in a chat or a file.
-3. **Claude Code:** the release workflow puts the installers and `latest.json` there; the website, the counting server and the app's update address point there.
-4. **Owner:** publish 0.8.0 from there, install it, press Download on the website, press *Check now* in the app.
-5. Only then: Settings, General, Change visibility, Private. Try Download again in a private browser window.
+1. **Owner:** create a second, **public** repository named exactly `pluto-releases`, with a README and nothing else. 0.8.0 already looks there for updates first, and here second.
+2. **Owner:** make the token. GitHub, your picture, Settings, Developer settings, Personal access tokens, Fine-grained tokens, *Generate new token*. Expiration: a year. Repository access: *Only select repositories*, `pluto-releases`. Permissions, Repository: *Contents* = *Read and write*, nothing else.
+3. **Owner:** in **this** repository, Settings, Secrets and variables, Actions: a new *secret* `RELEASES_TOKEN` with that token (never in a chat or a file), and under the tab *Variables* a new variable `RELEASES_REPO` = `yokshith09/pluto-releases`. From now on release drafts appear there.
+4. **Owner:** publish 0.8.0 there. Then in Cloudflare, `pluto-api`, Settings, Variables: `DL_WINDOWS` and `DL_MAC` with `pluto-releases` in place of this repository's name.
+5. **Claude Code:** the website's and the server's remaining links.
+6. **Owner:** install 0.8.0 from the website's Download button, press *Check now* in the app.
+7. Only then: Settings, General, Change visibility, Private. Try Download again in a private browser window. People on 0.7.4 notice nothing: that version has no automatic updates.
 
 Worth knowing: checks on GitHub's computers are free for public repositories; private ones have a monthly allowance, and every push here runs several Windows and macOS jobs. Finish round R while the repository is public, and look at the billing page before switching.

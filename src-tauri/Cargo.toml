@@ -25,6 +25,8 @@ tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
+# The plugin's own message box, for the one message shown before there is a window (src/lib.rs).
+rfd = { version = "0.16", default-features = false }
 base64 = "0.22"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"

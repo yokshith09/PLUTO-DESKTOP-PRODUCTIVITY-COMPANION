@@ -12,6 +12,7 @@ export type PowerPlan = "saver" | "balanced" | "performance" | "other";
 /** `null`: not available on this computer. */
 export interface Controls { wifi: boolean | null; bluetooth: boolean | null; brightness: number | null; plan: PowerPlan | null }
 import type {
+  DataProtection,
   Account,
   CalendarView,
   Resources,
@@ -247,6 +248,9 @@ export const ipc = {
   workUpdateAdd: (taskId: string, body: string) => call<WorkUpdate>("work_update_add", { taskId, body }),
   workUpdateDelete: (id: string) => call<unknown>("work_update_delete", { id }),
   /** Opens the system "save" dialog and writes the export there. `null` if cancelled. */
+  dataProtection: () => call<DataProtection>("data_protection"),
+  /** `false`: the save dialog was cancelled. The key never comes to the page. */
+  dataRecoverySave: () => call<boolean>("data_recovery_save"),
   dataExport: () => call<{ path: string; bytes: number } | null>("data_export"),
   /** Opens the system "open" dialog and restores that export into an empty Pluto. `null` if cancelled. */
   dataImport: () => call<Record<string, number> | null>("data_import"),

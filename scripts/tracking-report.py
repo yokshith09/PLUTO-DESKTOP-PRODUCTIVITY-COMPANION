@@ -48,6 +48,9 @@ def main() -> None:
     path = database()
     if not path.exists():
         sys.exit(f"Pluto's database is not at {path}")
+    with path.open("rb") as f:
+        if f.read(15) != b"SQLite format 3":
+            sys.exit("This database is encrypted (Pluto 0.8.0 and later on Windows). Use Time, Export in Pluto instead.")
     conn = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     rows = conn.execute(
         "SELECT app, MAX(started_at, ?1), MIN(ended_at, ?2) FROM app_sessions"

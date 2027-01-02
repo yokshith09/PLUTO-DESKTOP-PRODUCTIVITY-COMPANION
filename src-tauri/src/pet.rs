@@ -442,6 +442,7 @@ pub fn pet_solid(rects: Vec<[f64; 4]>, holding: bool, state: State<'_, Arc<PetSt
 /// While the button is down Pluto looks where the window is, 60 times a second, and nothing else.
 #[tauri::command]
 pub async fn pet_grab(throws: bool, app: AppHandle) {
+    crate::count::used();
     grab(&app, throws);
 }
 

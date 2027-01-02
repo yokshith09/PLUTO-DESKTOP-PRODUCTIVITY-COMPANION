@@ -2,6 +2,7 @@
 import type { NoteColor, NoteInput as GeneratedNoteInput, NotePatch as GeneratedNotePatch, ReminderInput as GeneratedReminderInput, ReminderPatch as GeneratedReminderPatch } from "./generated";
 
 export type {
+  DataProtection,
   AppError, BinNote, DailyLog, ErrorCode, Label, LogEntry, LabelCount, Note, NoteColor, NoteSort, NoteSummary, Priority,
   ActionItem, ActionItemInput, Decision, DecisionInput, Meeting, MeetingFilters, MeetingInput, MeetingSummary,
   Reminder, Snapshot, Stats, Task, TaskEdit, TaskLink, LinkInput, Repeat, RepeatDay, TaskPlan, FocusSession, FocusSpan, FocusStart, FocusKind, FocusOutcome, LaunchReport, CalEvent, CalendarView, CalendarProblem, Resources, RetentionRules, RetentionCounts, TaskEvent, TaskFilters, TaskRow, TaskStatus, TaskView, WorkUpdate, AppUsage, DomainUsage, DomainSetting, TimeRange, TrackingStatus, UpdatePhase, UpdateStatus, UsageSummary, UsageDay, UsagePart, UsageSpan, UsageStretch, OpenTab, PetPack, PetSource, PetSpecial,

@@ -57,7 +57,9 @@
           <li><b>Windows:</b> <code>%APPDATA%\app.pluto.desktop</code></li>
           <li><b>macOS:</b> <code>~/Library/Application Support/app.pluto.desktop</code></li>
         </ul>
-        <p>It is never uploaded. You need no account, and Pluto's server holds none of it: only the anonymous count described below.</p>
+        <p>From the next version on, Pluto encrypts that file and its backups on Windows. The key is random and Windows keeps it for your account, so a copied file or a stolen disk shows nothing. You can save a recovery key in Settings; without it nobody can open your data if Windows loses the key, and that includes us. Programs running under your own account could still get at it, as with every app. On a Mac the file isn't encrypted by Pluto yet; FileVault covers a stolen Mac.</p>
+        <p>An export is a readable file, because it is yours to use anywhere.</p>
+        <p>Your data is never uploaded. You need no account, and Pluto's server holds none of it: only the anonymous count described below.</p>
       </div>
 
       <div class="prose-block" data-reveal>
@@ -91,8 +93,9 @@
         <ul>
           <li><b>A random install number</b> made on your computer the first time Pluto opens. It isn't linked to your name, email, computer or anything else, and a new install gets a new one.</li>
           <li><b>The app version</b> (for example 0.7.4) and <b>whether it is Windows or macOS</b>.</li>
+          <li><b>Whether you used it that day</b>, from the next version on: yes, if you opened Pluto's window or picked up the pet. Not when, how often or for what.</li>
         </ul>
-        <p>That is all: active today, or not. Never your tasks, notes, diary, tracked time, the apps and sites you use, or your files. The server keeps the install number only in scrambled form, so one person isn't counted twice, and does not store your IP address. Each day's records are added into totals and the daily records are deleted after 35 days. What stays, beside that scrambled number, is the day and hour it was first counted, the last day it was counted, the version and whether it is Windows or a Mac.</p>
+        <p>That is all: open today, and used or not. Never your tasks, notes, diary, tracked time, the apps and sites you use, or your files. The server keeps the install number only in scrambled form, so one person isn't counted twice, and does not store your IP address. Each day's records are added into totals and the daily records are deleted after 35 days. What stays, beside that scrambled number, is the day and hour it was first counted, the last day it was counted, the version and whether it is Windows or a Mac.</p>
         <p><b>Invite a friend</b>, from the next version on, is the one other thing, and it starts only when you press "Get my code" in the app. From then on, when you look at that page, Pluto sends the same random number, plus the friend's code if you type one. The server keeps your code, which scrambled numbers came through it, and the days that happened. From that it works out which characters are yours. It never learns who your friends are.</p>
       </div>
 

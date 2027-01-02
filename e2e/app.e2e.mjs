@@ -3,6 +3,9 @@
 // restarts Pluto to prove it was all saved.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Builder, By, Key, until } from "selenium-webdriver";
 
 const WAIT = 15_000;
@@ -65,6 +68,20 @@ async function click(xpath) {
 const xButton = (t) => `//button[normalize-space(.)=${q(t)} or @aria-label=${q(t)}]`;
 const xSidebar = (name) => `//aside//button[starts-with(normalize-space(.), ${q(name)})]`;
 const gone = async (xpath) => driver.wait(async () => (await driver.findElements(By.xpath(xpath))).length === 0, WAIT);
+
+/** Private memory of Pluto and its web view processes by kind, in MB. */
+function memory() {
+  const ask = "Get-CimInstance Win32_Process -Filter \"Name='pluto.exe' OR Name='msedgewebview2.exe'\" | Select-Object Name,CommandLine,PrivatePageCount | ConvertTo-Json -Compress";
+  const list = [JSON.parse(execFileSync("powershell", ["-NoProfile", "-Command", ask], { encoding: "utf8" }))].flat();
+  const out = { total: 0 };
+  for (const p of list) {
+    const kind = p.Name === "pluto.exe" ? "pluto" : (/--type=([\w-]+)/.exec(p.CommandLine ?? "")?.[1] ?? "browser");
+    const mb = Math.round(Number(p.PrivatePageCount) / 1048576);
+    out[kind] = (out[kind] ?? 0) + mb;
+    out.total += mb;
+  }
+  return out;
+}
 
 before(start);
 after(async () => { await driver?.quit(); });
@@ -129,5 +146,28 @@ describe("Pluto, end to end", () => {
     await click(xSidebar("Meetings"));
     await byLabel("Open meeting “E2E sync”");
     assert.ok(true);
+  });
+
+  // Windows keeps the key, so what was written above must not be readable in the files.
+  it("keeps the database encrypted on Windows", { skip: process.platform !== "win32" }, () => {
+    const files = readdirSync(process.env.PLUTO_DATA_DIR).filter((f) => f.startsWith("pluto.db"));
+    assert.ok(files.includes("pluto.db"));
+    for (const f of files) {
+      const bytes = readFileSync(join(process.env.PLUTO_DATA_DIR, f));
+      assert.ok(!bytes.includes("SQLite format 3"), `${f} is a plain database`);
+      assert.ok(!bytes.includes("E2E: write the report"), `${f} holds a readable task`);
+    }
+  });
+
+  // For a person to read, not a limit: this runner draws without a graphics card, so the GPU
+  // process says nothing about a real PC. The page's own process does.
+  it("says how much memory each page takes on Windows", { skip: process.platform !== "win32" }, async () => {
+    const seen = [];
+    for (const page of ["Today", "Tasks", "Notes", "Time", "Character", "Today"]) {
+      await click(xSidebar(page));
+      await driver.sleep(8000);
+      seen.push({ page, ...memory() });
+    }
+    console.table(seen);
   });
 });

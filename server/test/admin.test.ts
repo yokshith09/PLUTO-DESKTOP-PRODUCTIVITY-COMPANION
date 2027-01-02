@@ -28,6 +28,8 @@ describe("admin site", () => {
     expect(root.querySelector(".tile.kpi .value")?.textContent).toBe("4");
     expect(text).toContain("25% of downloads");
     expect(text).toContain("macOS");
+    // Nobody has told us about use yet: say so instead of showing a zero.
+    expect(text).toContain("Only versions from 0.8.0 tell us this");
     expect(text).toContain("0.6.1");
     // Active line, downloads by system, new installs, installs per hour.
     expect(root.querySelectorAll("svg.chart")).toHaveLength(4);
@@ -42,7 +44,9 @@ describe("admin site", () => {
     expect(root.querySelectorAll(".tile.kpi")).toHaveLength(6);
     expect(root.textContent).not.toContain("NaN");
     expect(root.textContent).not.toContain("undefined");
-    expect(root.querySelectorAll(".tile.kpi .value")[5]?.textContent).toMatch(/^\d+%$/);
+    // Open and used are two lines and two tiles: open alone can just be Pluto starting with the computer.
+    expect(root.querySelectorAll(".tile.kpi .value")[5]?.textContent).toBe("310");
+    expect(root.querySelector("[aria-label=\"Open and used per day\"] .legend")?.textContent).toBe("OpenUsed");
     // Two series (Windows, macOS) get a legend; retention cells use the one-hue scale.
     expect(root.querySelector("[aria-label=\"Website downloads per day\"] .legend")?.textContent).toContain("Windows");
     expect(root.querySelectorAll(".heat td[class^=l]").length).toBeGreaterThan(0);

@@ -5,11 +5,13 @@
 //! workflow sets it), so development and test runs are never counted.
 //!
 //! Every hour while Pluto is open it asks the core rule what to send today: hello on first open,
-//! otherwise at most one ping per UTC day. Failures are silent and retried an hour later.
+//! otherwise one ping per UTC day, and one more on a day somebody used it ([`used`]). Failures are silent and retried an hour later.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::Duration;
 
+use chrono::Datelike;
 use pluto_core::count::{self, Action, CountState};
 
 /// Set at build time, e.g. `https://pluto-api.<account>.workers.dev`. Unset: nothing is sent.
@@ -17,6 +19,26 @@ const BASE: Option<&str> = option_env!("PLUTO_COUNT_URL");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const EVERY: Duration = Duration::from_secs(60 * 60);
 const FIRST_DELAY: Duration = Duration::from_secs(20);
+
+/// The last UTC day somebody used Pluto, as a day number. Only the day: nothing about what or when.
+static USED: AtomicI32 = AtomicI32::new(i32::MIN);
+
+fn day_number(day: chrono::NaiveDate) -> i32 {
+    day.num_days_from_ce()
+}
+
+/// Somebody opened the dashboard or picked up the pet. Only a click or a key does that; Pluto
+/// starting with the computer does not.
+pub fn used() {
+    USED.store(
+        day_number(chrono::Utc::now().date_naive()),
+        Ordering::Relaxed,
+    );
+}
+
+fn used_on(day: chrono::NaiveDate) -> bool {
+    USED.load(Ordering::Relaxed) == day_number(day)
+}
 
 /// The server's address, in builds that have one. Invites (`invites.rs`) ask the same server.
 pub fn base() -> Option<String> {
@@ -53,6 +75,8 @@ pub fn start(data_dir: PathBuf) {
             return;
         }
         loop {
+            // Twice: on a day somebody used it, "open" goes first and "used" right after.
+            once(&client, &base, &data_dir, &mut state).await;
             once(&client, &base, &data_dir, &mut state).await;
             tokio::time::sleep(EVERY).await;
         }
@@ -61,10 +85,10 @@ pub fn start(data_dir: PathBuf) {
 
 async fn once(client: &reqwest::Client, base: &str, dir: &std::path::Path, state: &mut CountState) {
     let today = chrono::Utc::now().date_naive();
-    let action = count::next_action(state, today);
+    let action = count::next_action(state, today, used_on(today));
     let path = match action {
         Action::Hello => "/v1/hello",
-        Action::Ping => "/v1/ping",
+        Action::Ping | Action::PingUsed => "/v1/ping",
         Action::Nothing => return,
     };
     let Some(body) = count::body(state, action, count::os_name(), VERSION) else {
@@ -89,5 +113,18 @@ async fn once(client: &reqwest::Client, base: &str, dir: &std::path::Path, state
         if let Err(error) = count::save(dir, state) {
             tracing::warn!(%error, "anonymous count: couldn't save");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn use_counts_for_its_own_day_only() {
+        let today = chrono::Utc::now().date_naive();
+        used();
+        assert!(used_on(today));
+        assert!(!used_on(today + chrono::Days::new(1)));
     }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRecoveryKeyHint } from "@/features/settings/protection";
 import { useRoutineReminder } from "@/features/routine/useRoutine";
 import { useDailyGreeting } from "@/features/companion/useCompanion";
 import { useWellbeingNudges } from "@/features/wellbeing/useWellbeing";
@@ -62,6 +63,7 @@ function Screen() {
   const firstRun = useFirstRun();
   const tour = usePref(TOUR_PREF, parseTour);
   const role = usePref(ROLE_PREF, parseRole);
+  useRecoveryKeyHint(!firstRun.loading && !firstRun.show);
   // FR-85: "You have N daily routine tasks pending", once a day at the chosen time.
   useRoutineReminder();
   // FR-93/94: hello once a day, and birthdays.

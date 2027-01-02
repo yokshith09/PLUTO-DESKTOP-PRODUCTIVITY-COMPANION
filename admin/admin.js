@@ -199,24 +199,25 @@
     const prev = (a, k = 7) => sum(a.slice(Math.max(0, n - 2 * k), n - k));
     const dl = st.downloads.windows.map((w, i) => w + (st.downloads.macos[i] || 0));
     const tail = (a) => a.slice(-30);
-    const stick = st.totals.mau ? Math.round((st.totals.dau / st.totals.mau) * 100) : 0;
     const grid = el("div", { class: "tiles" });
 
     // Row 1: the headline numbers, each with its change and last 30 days.
     grid.append(
       kpi("Downloads, last 7 days", fmt(last(dl)), change(last(dl), prev(dl), "vs the 7 days before"), sparkline(tail(dl), C.one)),
       kpi("New installs, last 7 days", fmt(last(st.installs)), change(last(st.installs), prev(st.installs), "vs the 7 days before"), sparkline(tail(st.installs), C.one)),
-      kpi("Active today", fmt(st.totals.dau), change(st.totals.dau, st.active[n - 8] || 0, "vs same day last week"), sparkline(tail(st.active), C.one)),
-      kpi("Active this week", fmt(st.totals.wau), change(st.totals.wau, st.totals.wauPrev || 0, "vs last week")),
-      kpi("Active this month", fmt(st.totals.mau), el("p", { class: "change" }, "Installs open at least once in 30 days")),
-      kpi("Daily of monthly", `${stick}%`, el("p", { class: "change" }, "How many of this month's users came today")),
+      kpi("Open today", fmt(st.totals.dau), change(st.totals.dau, st.active[n - 8] || 0, "vs same day last week"), sparkline(tail(st.active), C.one)),
+      kpi("Open this week", fmt(st.totals.wau), change(st.totals.wau, st.totals.wauPrev || 0, "vs last week")),
+      kpi("Active installs", fmt(st.totals.mau), el("p", { class: "change" }, "Open at least once in 30 days. Nobody tells us when they remove Pluto")),
+      kpi("Used this week", st.usedSince ? fmt(st.totals.usedWeek) : "–", el("p", { class: "change" }, st.usedSince ? `Somebody opened the window or picked up the pet. ${fmt(st.totals.usedToday)} today` : "Only versions from 0.8.0 tell us this")),
     );
 
     // Row 2: active users over time, and the funnel.
-    const act = [{ label: "Active installs", values: st.active, colour: C.one }];
-    grid.append(tile(8, "Active installs per day", "Installs that were open that day. The dashed line is the 7-day average.",
-      lines(st.days, act, { average: true }), legend([[C.one, "Active installs", "line"], ["", "7-day average", "dash"]]),
-      asTable(["Day", "Active"], st.days.map((d, i) => [d, fmt(st.active[i])]).reverse())));
+    const act = [{ label: "Open", values: st.active, colour: C.one }];
+    if (st.usedSince) act.push({ label: "Used", values: st.used, colour: C.mac });
+    const usedNote = st.usedSince ? ` Used: somebody opened the window or picked up the pet (known since ${short(st.usedSince)}, from version 0.8.0 on).` : "";
+    grid.append(tile(8, "Open and used per day", `Open: Pluto was running; it can start with the computer, so that alone doesn't mean anybody used it.${usedNote}`,
+      lines(st.days, act, { average: !st.usedSince }), legend(st.usedSince ? [[C.one, "Open", "line"], [C.mac, "Used", "line"]] : [[C.one, "Open", "line"], ["", "7-day average", "dash"]]),
+      asTable(["Day", "Open", "Used"], st.days.map((d, i) => [d, fmt(st.active[i]), st.usedSince && d >= st.usedSince ? fmt(st.used[i]) : "–"]).reverse())));
     const f = st.funnel;
     const widest = Math.max(1, f.downloads, f.installs, f.active);
     const step = (label, value, rate) => { const bar = el("i"); bar.style.width = `${(value / widest) * 100}%`; return el("div", { class: "step" }, el("div", { class: "row" }, el("span", {}, label), el("b", {}, fmt(value))), el("div", { class: "track" }, bar), rate ? el("p", { class: "rate" }, rate) : null); };
@@ -323,8 +324,8 @@
     const s30 = (a) => a.slice(-30).reduce((t, n) => t + n, 0);
     const hours = Array.from({ length: 48 }, (_, h) => ({ hour: new Date(to.getTime() - (47 - h) * 36e5).toISOString().slice(0, 13), installs: 1 + ((h * 5) % 4) }));
     return {
-      from: list[0], to: list[list.length - 1], days: list, downloads: { windows, macos }, installs, active,
-      totals: { downloads: s30(windows) * 4, installs: s30(installs) * 3, dau: active[active.length - 1], wau: 420, wauPrev: 380, mau: 900 },
+      from: list[0], to: list[list.length - 1], days: list, downloads: { windows, macos }, installs, active, used: active.map((n) => Math.round(n * 0.7)), usedSince: list[0],
+      totals: { downloads: s30(windows) * 4, installs: s30(installs) * 3, dau: active[active.length - 1], wau: 420, wauPrev: 380, mau: 900, usedToday: Math.round(active[active.length - 1] * 0.7), usedWeek: 310, usedMonth: 640 },
       funnel: { downloads: s30(windows) + s30(macos), installs: s30(installs), active: 900 },
       versions: [{ version: "0.6.2", installs: 520 }, { version: "0.6.1", installs: 290 }, { version: "0.6.0", installs: 90 }],
       os: [{ os: "windows", installs: 640 }, { os: "macos", installs: 260 }],

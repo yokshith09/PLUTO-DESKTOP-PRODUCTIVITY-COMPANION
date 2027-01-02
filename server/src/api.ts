@@ -1,7 +1,8 @@
 /**
  * Pluto's counting server (MASTER_PLAN PW "Revised plan"; owner 2026-11-24). A Cloudflare Worker
  * with one D1 (SQLite) database. It keeps only:
- *  - which installs were open on which day (a scrambled install number, never the IP address),
+ *  - which installs were open on which day, and on which day somebody used them (a scrambled
+ *    install number, never the IP address),
  *  - when each install first and last opened, with its OS and version,
  *  - how many website Download clicks there were per day and OS,
  *  - who invited whom (scrambled install numbers, referral.ts),
@@ -10,7 +11,7 @@
  *
  * Routes (the admin site reaches the same Worker under /api on its own host):
  *   POST /v1/hello        first open: registers the install, returns its token
- *   POST /v1/ping         once a day while open: "active today"
+ *   POST /v1/ping         once a day while open: "open today"; once more when used: "used today"
  *   GET  /d/windows|mac   website Download button: +1, then redirect to the installer
  *   GET  /v1/admin/stats  the dashboard's numbers (the owner only)
  *   POST /v1/offer        the early offers page was opened, or a Buy button pressed: +1 (offers.ts)
@@ -98,7 +99,7 @@ export function keyAllowed(req: Request, env: Env): boolean {
   return key.length >= 32 && same(req.headers.get("x-pluto-admin-key") ?? "", key);
 }
 
-export interface CountBody { install_id: string; os: Os; version: string; token?: string }
+export interface CountBody { install_id: string; os: Os; version: string; token?: string; used?: true }
 
 /** Exactly these fields and nothing else; anything more is refused, so nothing extra is ever stored. */
 export function parseBody(raw: string, withToken: boolean): CountBody | null {
@@ -107,14 +108,15 @@ export function parseBody(raw: string, withToken: boolean): CountBody | null {
   try { v = JSON.parse(raw); } catch { return null; }
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
-  const allowed = withToken ? ["install_id", "os", "version", "token"] : ["install_id", "os", "version"];
+  const allowed = withToken ? ["install_id", "os", "version", "token", "used"] : ["install_id", "os", "version"];
   if (Object.keys(o).some((k) => !allowed.includes(k))) return null;
-  const { install_id, os, version, token } = o;
+  const { install_id, os, version, token, used } = o;
   if (typeof install_id !== "string" || !UUID.test(install_id)) return null;
   if (typeof os !== "string" || !(OS_VALUES as readonly string[]).includes(os)) return null;
   if (typeof version !== "string" || !VERSION.test(version)) return null;
   if (withToken && (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token))) return null;
-  return withToken ? { install_id, os: os as Os, version, token: token as string } : { install_id, os: os as Os, version };
+  if (used !== undefined && used !== true) return null;
+  return withToken ? { install_id, os: os as Os, version, token: token as string, ...(used ? { used } : {}) } : { install_id, os: os as Os, version };
 }
 
 // ---- routes --------------------------------------------------------------------------------
@@ -164,7 +166,11 @@ export async function handle(req: Request, env: Env, opts: Options = {}): Promis
   }
 }
 
-/** Hello (first open) and ping (once a day). Both mark the install active today. */
+/**
+ * Hello (first open) and ping (once a day). Both mark the install open today. A ping with `used`
+ * also says somebody opened Pluto's window or picked the pet up: open alone can just mean that
+ * Pluto starts with the computer.
+ */
 async function count(req: Request, env: Env, now: Date, ping: boolean): Promise<Response> {
   if (!env.ID_KEY || !env.TOKEN_KEY) return json({ error: "Not set up." }, 503);
   const body = parseBody(await req.text(), ping);
@@ -184,7 +190,8 @@ async function count(req: Request, env: Env, now: Date, ping: boolean): Promise<
     ).bind(id, today, hourOf(now), today, body.os, body.version),
     env.DB.prepare("INSERT OR IGNORE INTO daily_active (day, id_hash) VALUES (?, ?)").bind(today, id),
   ]);
-  // Counting must work even if this fails (for example before migration 0002 has been run).
+  // Counting must work even if these fail (before migration 0002 or 0003 has been run).
+  if (body.used) await env.DB.prepare("INSERT OR IGNORE INTO daily_used (day, id_hash) VALUES (?, ?)").bind(today, id).run().catch(() => undefined);
   await activate(env.DB, id, today).catch(() => undefined);
   return ping ? nothing() : json({ token });
 }
@@ -257,8 +264,11 @@ export interface Stats {
   downloads: { windows: number[]; macos: number[] };
   installs: number[];
   active: number[];
+  /** Installs somebody used that day, and the first day any version told us (null: none yet). */
+  used: number[];
+  usedSince: string | null;
   /** wauPrev: installs open in the 7 days before this week (for the change on the dashboard). */
-  totals: { downloads: number; installs: number; dau: number; wau: number; wauPrev: number; mau: number };
+  totals: { downloads: number; installs: number; dau: number; wau: number; wauPrev: number; mau: number; usedToday: number; usedWeek: number; usedMonth: number };
   /** The last 30 days: website downloads, new installs, and installs open at least once. */
   funnel: { downloads: number; installs: number; active: number };
   versions: { version: string; installs: number }[];
@@ -299,6 +309,21 @@ export async function stats(db: D1Like, now: Date, days: number): Promise<Stats>
     const i = index.get(String(r.day));
     if (i !== undefined) active[i] = num(r.n);
   }
+  // Before migration 0003 there are no such tables: then nothing is known about use.
+  const used = zeros();
+  let usedSince: string | null = null;
+  let usedWeek = 0;
+  let usedMonth = 0;
+  try {
+    for (const r of await all("SELECT day, used AS n FROM daily_used_totals WHERE day >= ? UNION ALL SELECT day, COUNT(*) AS n FROM daily_used WHERE day >= ? GROUP BY day", from, from)) {
+      const i = index.get(String(r.day));
+      if (i !== undefined) used[i] = num(r.n);
+    }
+    const first = await db.prepare("SELECT MIN(day) AS day FROM (SELECT day FROM daily_used_totals UNION ALL SELECT day FROM daily_used)").first<Row>();
+    usedSince = first?.day ? String(first.day) : null;
+    usedWeek = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -6));
+    usedMonth = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -29));
+  } catch { /* not there yet */ }
   const wau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -6));
   const mau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -29));
   const wauPrev = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ? AND day < ?", addDays(to, -13), addDays(to, -6));
@@ -322,11 +347,12 @@ export async function stats(db: D1Like, now: Date, days: number): Promise<Stats>
   }
 
   return {
-    from, to, days: list, downloads, installs, active,
+    from, to, days: list, downloads, installs, active, used, usedSince,
     totals: {
       downloads: await one("SELECT COALESCE(SUM(count), 0) AS n FROM downloads"),
       installs: await one("SELECT COUNT(*) AS n FROM installs"),
       dau: active[active.length - 1] ?? 0, wau, wauPrev, mau,
+      usedToday: used[used.length - 1] ?? 0, usedWeek, usedMonth,
     },
     funnel: { downloads: sum(downloads.windows, lastMonth) + sum(downloads.macos, lastMonth), installs: sum(installs, lastMonth), active: mau },
     versions: (await all("SELECT version, COUNT(*) AS n FROM installs WHERE last_seen >= ? GROUP BY version ORDER BY n DESC, version DESC", month))
@@ -354,5 +380,12 @@ export async function rollUp(db: D1Like, now: Date): Promise<void> {
     ).bind(cutoff),
     db.prepare("DELETE FROM daily_active WHERE day < ?").bind(cutoff),
   ]);
+  await db.batch([
+    db.prepare(
+      "INSERT INTO daily_used_totals (day, used) SELECT day, COUNT(*) FROM daily_used WHERE day < ? GROUP BY day " +
+        "ON CONFLICT(day) DO UPDATE SET used = excluded.used",
+    ).bind(cutoff),
+    db.prepare("DELETE FROM daily_used WHERE day < ?").bind(cutoff),
+  ]).catch(() => undefined);
   await forgetTries(db, dayOf(now)).catch(() => undefined);
 }

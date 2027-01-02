@@ -166,6 +166,20 @@ pub fn bridge_main() -> Option<i32> {
     store::check(&args).or_else(|| mcp::bridge_main(&args))
 }
 
+/// The data can't be opened. Say why in a system message and stop: there is no window to say it in,
+/// and carrying on would mean starting empty.
+fn cannot_start(message: &str) -> ! {
+    tracing::error!("couldn't open the database, so Pluto stopped");
+    #[cfg(any(windows, target_os = "macos"))]
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Pluto can't start")
+        .set_description(message)
+        .show();
+    eprintln!("{message}");
+    std::process::exit(1);
+}
+
 pub fn run() {
     let mut context = tauri::generate_context!();
     forward_webview_args(&mut context);
@@ -397,6 +411,8 @@ pub fn run() {
             tabs::pet_close_tab,
             tabs::pet_tabs_report,
             ipc::data_export,
+            ipc::data_protection,
+            ipc::data_recovery_save,
             ipc::data_import,
             ipc::data_delete_all,
             ipc::open_url,
@@ -449,6 +465,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             if let WindowEvent::Focused(focused) = event {
                 tracking::mac::set_focused(window.label(), *focused);
+            }
+            // The dashboard left open overnight is used again when somebody comes back to it.
+            if window.label() == "main" && matches!(event, WindowEvent::Focused(true)) {
+                count::used();
             }
             // Closing the main window hides it; the process keeps running (R0-03).
             if window.label() == pet::LABEL {
@@ -536,7 +556,19 @@ pub fn run() {
 
             let bus = EventBus::default();
             let clock = Arc::new(SystemClock::new());
-            let db = Arc::new(Database::open(&data_dir.join("pluto.db"), bus.clone())?);
+            // Encrypted on Windows, where the system keeps the key without asking (owner
+            // 2027-01-02). Not on a Mac yet: until Pluto is signed by an Apple developer account,
+            // macOS would ask for the login password after every update before Pluto could start.
+            let keys = vault_os::key_store();
+            let keys = cfg!(windows).then_some(&*keys);
+            let (db, protection) =
+                match pluto_core::db::cipher::open(&data_dir.join("pluto.db"), keys, bus.clone()) {
+                    Ok(opened) => opened,
+                    Err(error) => cannot_start(&error.message),
+                };
+            tracing::info!(encrypted = protection.encrypted, "opened the database");
+            app.manage(protection);
+            let db = Arc::new(db);
 
             let settings = Arc::new(SettingsService::new(db.clone(), clock.clone()));
             app.manage(settings.clone());

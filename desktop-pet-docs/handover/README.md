@@ -51,6 +51,7 @@ For the next card change the number in all places. When a pull request is up, te
 
 ```
 pnpm typecheck && pnpm lint && pnpm test
+# Windows, once: cargo needs Perl now (the encrypted database builds OpenSSL):  winget install StrawberryPerl.StrawberryPerl
 cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
 pnpm check:core-deps

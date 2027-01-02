@@ -3,6 +3,7 @@
 //! This module opens and migrates the database. The single writer thread and the read pool
 //! build on it (F0-05).
 
+pub mod cipher;
 pub mod handle;
 pub mod migrate;
 
@@ -12,12 +13,21 @@ use std::time::Duration;
 use rusqlite::Connection;
 
 use crate::error::{AppError, Result};
+use crate::vault::Key;
 pub use handle::Database;
 pub use migrate::{Migration, MIGRATIONS};
 
 /// Open `path` and set the PRAGMAs every Pluto connection needs (Schema §1).
 pub fn open_connection(path: &Path) -> Result<Connection> {
+    open_connection_with(path, None)
+}
+
+/// The same for an encrypted database ([`cipher`]).
+fn open_connection_with(path: &Path, key: Option<&Key>) -> Result<Connection> {
     let conn = Connection::open(path)?;
+    if let Some(key) = key {
+        cipher::unlock(&conn, key)?;
+    }
     configure(&conn)?;
     Ok(conn)
 }
@@ -44,8 +54,12 @@ fn configure(conn: &Connection) -> Result<()> {
 /// A damaged file is left exactly as found; the error names the newest backup, if there is one,
 /// so the blocking screen (S-90) can offer to restore it.
 pub fn open_and_migrate(path: &Path) -> Result<Connection> {
+    open_and_migrate_with(path, None)
+}
+
+fn open_and_migrate_with(path: &Path, key: Option<&Key>) -> Result<Connection> {
     let existed = path.exists();
-    let mut conn = open_connection(path).map_err(|_| damaged(path))?;
+    let mut conn = open_connection_with(path, key).map_err(|_| damaged(path))?;
     if existed && quick_check(&conn).is_err() {
         return Err(damaged(path));
     }

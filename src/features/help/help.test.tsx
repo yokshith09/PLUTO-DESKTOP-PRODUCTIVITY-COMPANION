@@ -65,7 +65,7 @@ describe("Help page", () => {
 
   it("every name in quotes is a name the app really uses", () => {
     const src = (f: string) => readFileSync(resolve(import.meta.dirname, "../../..", f), "utf8");
-    const all = ["src-tauri/src/tray.rs", "src/features/character/CharacterPage.tsx", "src/features/settings/DataSection.tsx", "src/features/time/TrackingSettings.tsx", "src/features/time/TimePage.tsx", "src/features/diary/DiaryPage.tsx"].map(src).join("\n");
+    const all = ["src-tauri/src/tray.rs", "src/features/character/CharacterPage.tsx", "src/features/settings/DataSection.tsx", "src/features/settings/protection.tsx", "src/features/time/TrackingSettings.tsx", "src/features/time/TimePage.tsx", "src/features/diary/DiaryPage.tsx"].map(src).join("\n");
     const names = ANSWERS.flatMap((g) => g.items).flatMap((i) => [...i.a.matchAll(/“([^”]+)”/g)].map((m) => m[1] ?? ""));
     expect(names.length).toBeGreaterThan(5);
     for (const n of names) expect(all, n).toContain(n);

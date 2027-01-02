@@ -225,14 +225,15 @@ function parseBody(raw, withToken) {
   }
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const o = v;
-  const allowed = withToken ? ["install_id", "os", "version", "token"] : ["install_id", "os", "version"];
+  const allowed = withToken ? ["install_id", "os", "version", "token", "used"] : ["install_id", "os", "version"];
   if (Object.keys(o).some((k) => !allowed.includes(k))) return null;
-  const { install_id, os, version, token } = o;
+  const { install_id, os, version, token, used } = o;
   if (typeof install_id !== "string" || !UUID.test(install_id)) return null;
   if (typeof os !== "string" || !OS_VALUES.includes(os)) return null;
   if (typeof version !== "string" || !VERSION.test(version)) return null;
   if (withToken && (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token))) return null;
-  return withToken ? { install_id, os, version, token } : { install_id, os, version };
+  if (used !== void 0 && used !== true) return null;
+  return withToken ? { install_id, os, version, token, ...used ? { used } : {} } : { install_id, os, version };
 }
 async function handle(req, env, opts = {}) {
   const now = opts.now ?? /* @__PURE__ */ new Date();
@@ -295,6 +296,7 @@ async function count(req, env, now, ping) {
     ).bind(id, today, hourOf(now), today, body.os, body.version),
     env.DB.prepare("INSERT OR IGNORE INTO daily_active (day, id_hash) VALUES (?, ?)").bind(today, id)
   ]);
+  if (body.used) await env.DB.prepare("INSERT OR IGNORE INTO daily_used (day, id_hash) VALUES (?, ?)").bind(today, id).run().catch(() => void 0);
   await activate(env.DB, id, today).catch(() => void 0);
   return ping ? nothing() : json({ token });
 }
@@ -371,6 +373,21 @@ async function stats(db, now, days) {
     const i = index.get(String(r.day));
     if (i !== void 0) active[i] = num(r.n);
   }
+  const used = zeros();
+  let usedSince = null;
+  let usedWeek = 0;
+  let usedMonth = 0;
+  try {
+    for (const r of await all("SELECT day, used AS n FROM daily_used_totals WHERE day >= ? UNION ALL SELECT day, COUNT(*) AS n FROM daily_used WHERE day >= ? GROUP BY day", from, from)) {
+      const i = index.get(String(r.day));
+      if (i !== void 0) used[i] = num(r.n);
+    }
+    const first = await db.prepare("SELECT MIN(day) AS day FROM (SELECT day FROM daily_used_totals UNION ALL SELECT day FROM daily_used)").first();
+    usedSince = first?.day ? String(first.day) : null;
+    usedWeek = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -6));
+    usedMonth = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_used WHERE day >= ?", addDays(to, -29));
+  } catch {
+  }
   const wau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -6));
   const mau = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ?", addDays(to, -29));
   const wauPrev = await one("SELECT COUNT(DISTINCT id_hash) AS n FROM daily_active WHERE day >= ? AND day < ?", addDays(to, -13), addDays(to, -6));
@@ -397,13 +414,18 @@ async function stats(db, now, days) {
     downloads,
     installs,
     active,
+    used,
+    usedSince,
     totals: {
       downloads: await one("SELECT COALESCE(SUM(count), 0) AS n FROM downloads"),
       installs: await one("SELECT COUNT(*) AS n FROM installs"),
       dau: active[active.length - 1] ?? 0,
       wau,
       wauPrev,
-      mau
+      mau,
+      usedToday: used[used.length - 1] ?? 0,
+      usedWeek,
+      usedMonth
     },
     funnel: { downloads: sum(downloads.windows, lastMonth) + sum(downloads.macos, lastMonth), installs: sum(installs, lastMonth), active: mau },
     versions: (await all("SELECT version, COUNT(*) AS n FROM installs WHERE last_seen >= ? GROUP BY version ORDER BY n DESC, version DESC", month)).map((r) => ({ version: String(r.version), installs: num(r.n) })),
@@ -423,6 +445,12 @@ async function rollUp(db, now) {
     ).bind(cutoff),
     db.prepare("DELETE FROM daily_active WHERE day < ?").bind(cutoff)
   ]);
+  await db.batch([
+    db.prepare(
+      "INSERT INTO daily_used_totals (day, used) SELECT day, COUNT(*) FROM daily_used WHERE day < ? GROUP BY day ON CONFLICT(day) DO UPDATE SET used = excluded.used"
+    ).bind(cutoff),
+    db.prepare("DELETE FROM daily_used WHERE day < ?").bind(cutoff)
+  ]).catch(() => void 0);
   await forgetTries(db, dayOf(now)).catch(() => void 0);
 }
 

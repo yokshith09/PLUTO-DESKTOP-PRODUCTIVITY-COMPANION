@@ -1014,6 +1014,8 @@ export function createMock() {
       return [...count.values()].sort((x, y) => y.n - x.n || x.name.localeCompare(y.name)).slice(0, 8).map((v) => v.name);
     },
     notification_settings_open: () => null,
+    data_protection: () => ({ encrypted: true, reason: "", plain_copies: 0, id: "3f9a11c0" }),
+    data_recovery_save: () => true,
     data_export: () => ({ path: "C:\\Users\\you\\Documents\\pluto-export.json", bytes: 48_213 }),
     data_import: () => {
       if (notes.length || tasks.length || reminders.length) fail("CONFLICT", "Import only works into an empty Pluto. Delete all data first, then import.");

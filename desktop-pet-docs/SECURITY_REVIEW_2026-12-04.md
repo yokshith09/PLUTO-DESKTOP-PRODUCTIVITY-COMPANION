@@ -15,7 +15,7 @@ Pluto is **not certified** against any standard. ISO 27001, SOC 2 and similar ce
 | Assistant changes | ✅ | Settings changes need your Allow on the pet; optional "ask before every change"; activity list with Undo; rate limit [Certain] |
 | Approve commands from the pet | ✅ new | Off by default; only an exact "Allow once" press allows; everything else falls back to the terminal (`APPROVE_FROM_PET_DESIGN.md`). **Unverified** |
 | Diary | ✅ | XChaCha20-Poly1305, key from Argon2id, held only while unlocked; recovery key [Certain] |
-| Other data at rest | ⚠️ | Tasks, notes, time tracking, settings: a plain SQLite file in your app-data folder, protected by your Windows account and disk encryption (BitLocker / FileVault), not by Pluto [Certain] |
+| Other data at rest | ✅ Windows, ⚠️ Mac | From 0.8.0 on Windows the database, its log and its backups are encrypted (SQLCipher, AES-256, random key in Credential Manager; `crates/pluto-core/src/db/cipher.rs`). On a Mac still a plain SQLite file, protected by your account and FileVault [Certain in code; Unverified on a real PC] |
 | Clipboard history | ✅ | Off by default, memory only, skips copies marked secret; Windows only [Certain] |
 | Network | ✅ | Only the anonymous daily count (https only, no content) and calendar links you add (https/webcal, 5 MB cap). Assistant use reads local logs only [Certain] |
 | Dependencies | ✅ fixed | `cargo audit` + `pnpm audit --prod` run in CI weekly and on every lockfile change (`audit.yml`). Run today: **1 vulnerability, now fixed**: calamine RUSTSEC-2026-0628 (crafted spreadsheets could crash Pluto or use unbounded memory), 0.38 → 0.39. 11 warnings remain (unmaintained crates such as chrono, zbus_names; yanked pin-project-lite): none is a known vulnerability [Certain] |
@@ -39,7 +39,7 @@ Pluto is **not certified** against any standard. ISO 27001, SOC 2 and similar ce
 ## Still open (in order)
 1. **Code signing** (owner): Azure Trusted Signing (about $10 a month) or a code-signing certificate (about $100–400 a year) for Windows; an Apple Developer ID ($99 a year) for macOS.
 2. **Allow-list per window** instead of the deny-list: safer, but needs a list of every command each window uses, checked on a real PC.
-3. **Optional encryption of the whole database** (e.g. SQLCipher) for people without disk encryption. Costs: a password at start or the OS keychain; migration.
+3. *(Built 2027-01-02 for Windows.)* **Encryption of the whole database** (SQLCipher) for people without disk encryption. Costs: a password at start or the OS keychain; migration.
 4. **Auto-update with signed updates** (Tauri updater with its own signing key), so fixes reach people.
 5. Replace unmaintained crates when maintained versions are ready (chrono's warning is about maintenance, not a vulnerability).
 
@@ -60,4 +60,4 @@ Done by Claude, by reading code and asking the live servers. Not an outside audi
 
 **Not checked:** a real attack on a running Windows PC; sign-in with a real server and mail; payments (not built); macOS beyond CI.
 
-**Still open:** installers are not signed; the window list above is a list of what is *refused*, so a new command is open to the pet until somebody adds it (a list of what is *allowed* is safer); tasks and notes are not encrypted on disk; the owner should switch on GitHub's secret scanning and push protection.
+**Still open:** installers are not signed; the window list above is a list of what is *refused*, so a new command is open to the pet until somebody adds it (a list of what is *allowed* is safer); tasks and notes are encrypted on Windows from 0.8.0, not on a Mac; the owner should switch on GitHub's secret scanning and push protection.

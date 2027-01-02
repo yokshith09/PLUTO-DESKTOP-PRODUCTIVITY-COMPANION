@@ -9,6 +9,7 @@ use pluto_core::clock::Clock;
 use pluto_core::courses::{self, Course, CourseLinks, Exam, WeeklyReport};
 use pluto_core::daily_log::{self, DailyLog};
 use pluto_core::data;
+use pluto_core::db::cipher::{self, DataProtection};
 use pluto_core::diary::{self, DiaryHit, DiaryStatus};
 use pluto_core::error::{AppError, Result};
 use pluto_core::events::Event;
@@ -928,6 +929,44 @@ pub async fn data_export(app: AppHandle, core: State<'_, Core>) -> Result<Option
         path: shown,
         bytes: size,
     }))
+}
+
+/// Whether the database is encrypted on disk, for Settings › Data.
+#[tauri::command]
+pub fn data_protection(state: State<'_, DataProtection>) -> DataProtection {
+    state.inner().clone()
+}
+
+/// Ask where to save the recovery key and write it there. `false` if the dialog was cancelled.
+/// The key goes straight from the system's key store to that file, never through the page.
+#[tauri::command]
+pub async fn data_recovery_save(app: AppHandle) -> Result<bool> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let text = cipher::recovery_text(&*crate::vault_os::key_store())?;
+        let Some(chosen) = app
+            .dialog()
+            .file()
+            .set_file_name(cipher::RECOVERY_FILE)
+            .add_filter("Text", &["txt"])
+            .blocking_save_file()
+        else {
+            return Ok(false);
+        };
+        let path = chosen
+            .into_path()
+            .map_err(|_| AppError::io("Pluto can't save to that place."))?;
+        // Beside the database it would protect nothing, and the next start would take it away.
+        if path.parent() == Some(tauri::Manager::state::<AppPaths>(&app).data_dir.as_path()) {
+            return Err(AppError::io(
+                "That is Pluto's own data folder. Save the key somewhere else, best of all not on this computer.",
+            ));
+        }
+        std::fs::write(path, text.as_bytes())
+            .map_err(|_| AppError::io("Pluto couldn't save the file there."))?;
+        Ok(true)
+    })
+    .await
+    .map_err(|_| AppError::internal("The save dialog stopped unexpectedly."))?
 }
 
 /// Ask for an export file and restore it into an empty Pluto. `None` if the dialog was cancelled.

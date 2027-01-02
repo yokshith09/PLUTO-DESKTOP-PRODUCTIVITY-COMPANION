@@ -94,6 +94,7 @@ Updates come second because every later fix depends on them: turn them on before
 | Class reminders and exam countdown | Built |
 | Focus sessions with a timer by the pet | Built |
 | Locked, encrypted diary | Built |
+| Whole database encrypted, with a recovery key (Windows) | Built, Unverified |
 | Habits, stretch and water reminders | Built |
 | Guided tour, quiz and roles | Built |
 | "Now strip" beside the pet: task, timer, next deadline | On hold |

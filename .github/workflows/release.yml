@@ -22,6 +22,11 @@ name: Release build
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD in the repository, the packages are signed for Pluto's updater
 # and latest.json is added to the draft. Without them this builds the same installers as before.
 #
+# Where the release goes: this repository, until the owner sets the repository variable RELEASES_REPO
+# (for example yokshith09/pluto-releases) and the secret RELEASES_TOKEN, a token that can write only
+# that one. Then the draft is made there, so this repository can become private while the installers
+# and latest.json stay public (UPDATES.md, "Before the repository goes private").
+#
 # The certificates for Windows and macOS are a different thing. That signing is NOT set up: it needs
 # the owner's certificates. Unsigned installers work, but Windows SmartScreen and macOS Gatekeeper
 # will warn. To sign, add the secrets listed below to the
@@ -54,8 +59,8 @@ jobs:
       - uses: actions/checkout@v4
       - id: v
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
+          REPO: ${{ vars.RELEASES_REPO || github.repository }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           EVENT: ${{ github.event_name }}
@@ -163,15 +168,22 @@ jobs:
       - name: Write latest.json, the file Pluto asks for updates (only if the packages are signed)
         env:
           TAG: ${{ needs.plan.outputs.tag }}
-          REPO: ${{ github.repository }}
+          REPO: ${{ vars.RELEASES_REPO || github.repository }}
         run: node scripts/updates/latest-json.mjs --dir dist --tag "$TAG" --repo "$REPO"
       - name: Create (or refresh) the draft release with the installers
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-          REPO: ${{ github.repository }}
+          REPO: ${{ vars.RELEASES_REPO || github.repository }}
+          HERE: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
+          # Another repository doesn't have this commit, and its notes must not name what is in this one.
+          if [ "$REPO" = "$HERE" ]; then
+            target=(--target "$SHA"); notes=(--generate-notes)
+          else
+            target=(); notes=(--notes "Install it over the version you have; your data stays. What changed: Pluto, What's new.")
+          fi
           # Fixed-name copies, so one link always downloads the newest installer directly
           # (the website's Download buttons, through the counting server's /d/windows and /d/mac).
           exe=$(find dist -type f -name '*-setup.exe' | head -1)
@@ -183,11 +195,11 @@ jobs:
           if gh release list --repo "$REPO" --limit 100 --json tagName -q '.[].tagName' | grep -qx "$TAG"; then
             gh release upload "$TAG" "${files[@]}" --repo "$REPO" --clobber
             # A draft keeps the commit it was first made from; move it to the one just built.
-            if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft)" = "true" ]; then
-              gh release edit "$TAG" --repo "$REPO" --target "$SHA"
+            if [ "${#target[@]}" -gt 0 ] && [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft)" = "true" ]; then
+              gh release edit "$TAG" --repo "$REPO" "${target[@]}"
             fi
           else
-            flags=(--draft --generate-notes --target "$SHA")
+            flags=(--draft "${notes[@]}" "${target[@]}")
             case "$TAG" in *-*) flags+=(--prerelease);; esac
             gh release create "$TAG" "${files[@]}" --repo "$REPO" --title "Pluto $TAG" "${flags[@]}"
           fi

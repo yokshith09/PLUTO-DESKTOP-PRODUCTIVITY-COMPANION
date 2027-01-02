@@ -2,8 +2,10 @@
 //!
 //! What the app sends, and only this: a random install number (made here on first run, linked to
 //! nothing), the OS name and Pluto's version. On first open it says hello and gets a token back;
-//! after that it pings at most once per day (UTC, the server's day) while Pluto is open. The server
-//! learns "this install was open today", nothing else (website/privacy.html, "The one thing we keep").
+//! after that it pings once per day (UTC, the server's day) while Pluto is open, and once more on a day
+//! somebody used it: opened the dashboard or picked up the pet. Being open alone proves little, since
+//! Pluto can start with the computer. The server learns "open today" and "used today", nothing else:
+//! not when, how often or for what (website/privacy.html, "The one thing we keep").
 //!
 //! This module is the pure rule plus the small file it keeps (`count.json` beside the database,
 //! deliberately not in the database: a backup restored on another computer must not carry the
@@ -30,6 +32,9 @@ pub struct CountState {
     /// The last UTC day the server counted this install (hello or ping).
     #[serde(default)]
     pub last_day: Option<NaiveDate>,
+    /// The last UTC day the server was told somebody used Pluto.
+    #[serde(default)]
+    pub last_used_day: Option<NaiveDate>,
 }
 
 impl CountState {
@@ -38,6 +43,7 @@ impl CountState {
             install_id: uuid::Uuid::new_v4().to_string(),
             token: None,
             last_day: None,
+            last_used_day: None,
         }
     }
 }
@@ -55,20 +61,28 @@ pub enum Action {
     Hello,
     /// Already registered, not yet counted today.
     Ping,
+    /// Counted as open today; somebody has used it since.
+    PingUsed,
     /// Counted today already.
     Nothing,
 }
 
-/// The rule: hello until there is a token, then one ping per UTC day.
-pub fn next_action(state: &CountState, today: NaiveDate) -> Action {
-    match (&state.token, state.last_day) {
-        (None, _) => Action::Hello,
-        (Some(_), Some(day)) if day >= today => Action::Nothing,
-        (Some(_), _) => Action::Ping,
+/// The rule: hello until there is a token, then one ping per UTC day, and one more on a day somebody
+/// used it. Kept apart on purpose: a server that doesn't know "used" yet still counts "open".
+pub fn next_action(state: &CountState, today: NaiveDate, used_today: bool) -> Action {
+    let told = |day: Option<NaiveDate>| day.is_some_and(|d| d >= today);
+    if state.token.is_none() {
+        Action::Hello
+    } else if !told(state.last_day) {
+        Action::Ping
+    } else if used_today && !told(state.last_used_day) {
+        Action::PingUsed
+    } else {
+        Action::Nothing
     }
 }
 
-/// The JSON body for [`Action::Hello`] or [`Action::Ping`]: exactly the fields the server accepts
+/// The JSON body for what is sent: exactly the fields the server accepts
 /// (`server/src/api.ts`, `parseBody`), nothing more.
 pub fn body(state: &CountState, action: Action, os: &str, version: &str) -> Option<String> {
     let mut o = serde_json::Map::new();
@@ -79,6 +93,10 @@ pub fn body(state: &CountState, action: Action, os: &str, version: &str) -> Opti
         Action::Hello => {}
         Action::Ping => {
             o.insert("token".into(), state.token.clone()?.into());
+        }
+        Action::PingUsed => {
+            o.insert("token".into(), state.token.clone()?.into());
+            o.insert("used".into(), true.into());
         }
         Action::Nothing => return None,
     }
@@ -92,6 +110,8 @@ pub enum Reply {
     Registered(String),
     /// Ping worked.
     Counted,
+    /// The ping that says "used" worked.
+    CountedUsed,
     /// The server doesn't know this install or its token any more (for example its keys were
     /// changed): forget the token and say hello again next time.
     Forgotten,
@@ -108,7 +128,8 @@ pub fn read_reply(action: Action, status: u16, body: &str) -> Reply {
             .filter(|t| t.len() == 64 && t.bytes().all(|b| b.is_ascii_hexdigit()))
             .map_or(Reply::TryLater, Reply::Registered),
         (Action::Ping, 200..=204) => Reply::Counted,
-        (Action::Ping, 403 | 409) => Reply::Forgotten,
+        (Action::PingUsed, 200..=204) => Reply::CountedUsed,
+        (Action::Ping | Action::PingUsed, 403 | 409) => Reply::Forgotten,
         _ => Reply::TryLater,
     }
 }
@@ -123,6 +144,10 @@ pub fn apply(state: &mut CountState, reply: &Reply, today: NaiveDate) -> bool {
         }
         Reply::Counted => {
             state.last_day = Some(today);
+            true
+        }
+        Reply::CountedUsed => {
+            state.last_used_day = Some(today);
             true
         }
         Reply::Forgotten => {
@@ -180,20 +205,52 @@ mod tests {
     fn hello_first_then_one_ping_a_day() {
         let mut s = CountState::new();
         let today = day("2026-12-01");
-        assert_eq!(next_action(&s, today), Action::Hello);
+        assert_eq!(next_action(&s, today, false), Action::Hello);
         let reply = read_reply(Action::Hello, 200, &format!(r#"{{"token":"{TOKEN}"}}"#));
         assert!(apply(&mut s, &reply, today));
         assert_eq!(
-            next_action(&s, today),
+            next_action(&s, today, false),
             Action::Nothing,
             "hello counts as today"
         );
         let tomorrow = day("2026-12-02");
-        assert_eq!(next_action(&s, tomorrow), Action::Ping);
+        assert_eq!(next_action(&s, tomorrow, false), Action::Ping);
         assert!(apply(&mut s, &read_reply(Action::Ping, 204, ""), tomorrow));
-        assert_eq!(next_action(&s, tomorrow), Action::Nothing);
+        assert_eq!(next_action(&s, tomorrow, false), Action::Nothing);
         // Offline for a week: one ping when back, not seven.
-        assert_eq!(next_action(&s, day("2026-12-09")), Action::Ping);
+        assert_eq!(next_action(&s, day("2026-12-09"), false), Action::Ping);
+    }
+
+    #[test]
+    fn a_day_somebody_used_it_gets_one_more_message_and_a_quiet_day_does_not() {
+        let mut s = CountState {
+            token: Some(TOKEN.into()),
+            ..CountState::new()
+        };
+        let today = day("2027-01-05");
+        // Open comes first, whatever happened; then used, once.
+        assert_eq!(next_action(&s, today, true), Action::Ping);
+        apply(&mut s, &read_reply(Action::Ping, 204, ""), today);
+        assert_eq!(next_action(&s, today, false), Action::Nothing);
+        assert_eq!(next_action(&s, today, true), Action::PingUsed);
+        // A server that doesn't know "used" yet refuses it; "open" stays counted.
+        assert!(!apply(
+            &mut s,
+            &read_reply(Action::PingUsed, 400, ""),
+            today
+        ));
+        assert_eq!(s.last_day, Some(today));
+        apply(&mut s, &read_reply(Action::PingUsed, 204, ""), today);
+        assert_eq!(next_action(&s, today, true), Action::Nothing);
+        assert_eq!(
+            next_action(&s, day("2027-01-06"), false),
+            Action::Ping,
+            "a new day starts over"
+        );
+        let sent: serde_json::Value =
+            serde_json::from_str(&body(&s, Action::PingUsed, "windows", "0.8.0").unwrap()).unwrap();
+        assert_eq!(sent["used"], true);
+        assert_eq!(sent.as_object().unwrap().len(), 5);
     }
 
     #[test]
@@ -248,7 +305,7 @@ mod tests {
             s.token = Some(TOKEN.into());
             assert_eq!(read_reply(Action::Ping, status, ""), Reply::Forgotten);
             apply(&mut s, &Reply::Forgotten, day("2026-12-01"));
-            assert_eq!(next_action(&s, day("2026-12-01")), Action::Hello);
+            assert_eq!(next_action(&s, day("2026-12-01"), false), Action::Hello);
         }
         assert_eq!(s.install_id, id);
     }

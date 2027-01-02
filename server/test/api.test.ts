@@ -44,6 +44,36 @@ describe("counting server: hello and ping", () => {
     expect(await rows(e, "SELECT COUNT(*) AS n FROM installs")).toEqual([{ n: 1 }]);
   });
 
+  it("keeps open and used apart: used is counted once a day, only with a true, and never lowers anything", async () => {
+    const e = env();
+    const { token } = (await (await hello(e, ID, "2026-12-01")).json()) as { token: string };
+    const say = async (day: string, used?: unknown) =>
+      (await handle(post("/v1/ping", { install_id: ID, os: "windows", version: "0.8.0", token, ...(used === undefined ? {} : { used }) }), e, { now: at(day) })).status;
+    expect(await say("2026-12-02")).toBe(204);
+    expect(await rows(e, "SELECT * FROM daily_used")).toEqual([]);
+    expect([await say("2026-12-02", true), await say("2026-12-02", true), await say("2026-12-02")]).toEqual([204, 204, 204]);
+    for (const bad of [false, 1, "yes", null]) expect(await say("2026-12-03", bad)).toBe(400);
+    expect(await rows(e, "SELECT day FROM daily_used")).toEqual([{ day: "2026-12-02" }]);
+    const { stats } = await import("../src/api");
+    const s = await stats(e.DB, at("2026-12-02", 12), 7);
+    expect([s.active.at(-1), s.used.at(-1), s.usedSince, s.totals.usedWeek, s.totals.usedMonth]).toEqual([1, 1, "2026-12-02", 1, 1]);
+    // After 35 days only the day's total is left.
+    await rollUp(e.DB, at("2027-02-01"));
+    expect(await rows(e, "SELECT * FROM daily_used")).toEqual([]);
+    expect(await rows(e, "SELECT day, used FROM daily_used_totals")).toEqual([{ day: "2026-12-02", used: 1 }]);
+  });
+
+  it("counts as before when the tables for used aren't there yet", async () => {
+    const e = env({ DB: d1(["0001_init.sql", "0002_waitlist_referrals.sql"]) });
+    const { token } = (await (await hello(e, ID, "2026-12-01")).json()) as { token: string };
+    const res = await handle(post("/v1/ping", { install_id: ID, os: "windows", version: "0.8.0", token, used: true }), e, { now: at("2026-12-02") });
+    expect(res.status).toBe(204);
+    const { stats } = await import("../src/api");
+    const s = await stats(e.DB, at("2026-12-02", 12), 7);
+    expect([s.totals.dau, s.totals.usedToday, s.usedSince]).toEqual([1, 0, null]);
+    await expect(rollUp(e.DB, at("2027-02-01"))).resolves.toBeUndefined();
+  });
+
   it("admin numbers open with the admin key, only a long one, never a guess (owner 2026-12-03)", async () => {
     const key = "s".repeat(40);
     const req = (k?: string) => new Request("https://api.example/v1/admin/stats", k ? { headers: { "x-pluto-admin-key": k } } : {});
@@ -142,7 +172,7 @@ describe("counting server: the dashboard's numbers", () => {
     expect(s.installs[i("2026-12-20")]).toBe(1);
     expect(s.active[i("2026-12-20")]).toBe(2);
     expect(s.active[i("2026-12-08")]).toBe(1);
-    expect(s.totals).toEqual({ downloads: 3, installs: 2, dau: 2, wau: 2, wauPrev: 1, mau: 2 });
+    expect(s.totals).toEqual({ downloads: 3, installs: 2, dau: 2, wau: 2, wauPrev: 1, mau: 2, usedToday: 0, usedWeek: 0, usedMonth: 0 });
     expect(s.funnel).toEqual({ downloads: 3, installs: 2, active: 2 });
     expect(s.versions).toEqual([{ version: "0.6.2", installs: 1 }, { version: "0.6.1", installs: 1 }]);
     expect(s.os).toEqual([{ os: "windows", installs: 2 }]);
