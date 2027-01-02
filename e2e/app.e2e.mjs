@@ -83,6 +83,25 @@ function memory() {
   return out;
 }
 
+/** Processor use of the same processes over `ms`, by kind, in percent of one core. */
+async function processor(ms) {
+  const ask = "Get-CimInstance Win32_Process -Filter \"Name='pluto.exe' OR Name='msedgewebview2.exe'\" | Select-Object ProcessId,Name,CommandLine,KernelModeTime,UserModeTime | ConvertTo-Json -Compress";
+  const read = () => new Map([JSON.parse(execFileSync("powershell", ["-NoProfile", "-Command", ask], { encoding: "utf8" }))].flat().map((p) => [p.ProcessId, p]));
+  const [from, t0] = [read(), Date.now()];
+  await driver.sleep(ms);
+  const [to, t1] = [read(), Date.now()];
+  const out = { total: 0 };
+  for (const [id, p] of to) {
+    const old = from.get(id);
+    if (!old) continue;
+    const kind = p.Name === "pluto.exe" ? "pluto" : (/--type=([\w-]+)/.exec(p.CommandLine ?? "")?.[1] ?? "browser");
+    const used = (Number(p.KernelModeTime) + Number(p.UserModeTime) - Number(old.KernelModeTime) - Number(old.UserModeTime)) / 1e4 / (t1 - t0) * 100;
+    out[kind] = Math.round(((out[kind] ?? 0) + used) * 10) / 10;
+    out.total = Math.round((out.total + used) * 10) / 10;
+  }
+  return out;
+}
+
 before(start);
 after(async () => { await driver?.quit(); });
 
@@ -169,6 +188,13 @@ describe("Pluto, end to end", () => {
       seen.push({ page, ...memory() });
     }
     console.table(seen);
+  });
+
+  // For a person to read: 120% of a core on the owner's PC with nobody touching Pluto (2027-01-02).
+  it("says what Pluto costs the processor while nobody touches it on Windows", { skip: process.platform !== "win32" }, async () => {
+    await click(xSidebar("Today"));
+    await driver.sleep(5000);
+    console.table([{ when: "idle, dashboard open", ...(await processor(15_000)) }]);
   });
 
   // Owner 2027-01-02: memory climbed with every switch. Pluto cleans up once you stop (useTidyMemory).
